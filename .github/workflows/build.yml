@@ -66,13 +66,11 @@ jobs:
       - name: Build frontend
         run: pnpm build
 
-      - name: Check Rust
-        working-directory: src-tauri
-        run: cargo check --locked
-
+      # Match `tauri build`'s profile and features so the DMG step reuses
+      # these artifacts instead of compiling MLX and every crate again.
       - name: Test Rust
         working-directory: src-tauri
-        run: cargo test --locked
+        run: cargo test --release --features tauri/custom-protocol --locked
 
       - name: Build Tauri DMG
         run: pnpm tauri build --bundles dmg --ci --verbose
