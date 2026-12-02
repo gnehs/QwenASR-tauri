@@ -6,7 +6,7 @@ QwenASR Studio is a local speech-to-text desktop app for macOS. Drag and drop au
 
 Audio, video, and transcription results are processed locally on your machine and are not uploaded to this project.
 
-This app is built on [alan890104/qwen3-asr-rs](https://github.com/alan890104/qwen3-asr-rs) and wrapped as a desktop application.
+This app is built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) and wrapped as a desktop application.
 
 ## Requirements
 
@@ -126,7 +126,7 @@ Thank you for your interest. For bug reports, feature ideas, or code changes, ch
 ## License and Credits
 
 - This project is licensed under the [MIT License](LICENSE).
-- QwenASR Studio is built on [alan890104/qwen3-asr-rs](https://github.com/alan890104/qwen3-asr-rs), which is also open source.
+- QwenASR Studio is built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs), which is also open source.
 - The app uses models from the Qwen3-ASR family provided by QwenLM.
 - The JA Anime/Galgame model options are fine-tuned checkpoints published by [jaykwok](https://huggingface.co/jaykwok).
 

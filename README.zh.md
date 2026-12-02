@@ -6,7 +6,7 @@ QwenASR Studio 是在 Mac 上執行的本機語音轉文字工具。把音訊或
 
 音訊、影片與轉錄結果都留在你的電腦上處理，不會上傳到本專案。
 
-本程式基於 [alan890104/qwen3-asr-rs](https://github.com/alan890104/qwen3-asr-rs) 開發，整合成桌面應用介面。
+本程式基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) 開發，整合成桌面應用介面。
 
 ## 你需要準備什麼
 
@@ -126,7 +126,7 @@ SRT 的精準時間軸由 ForcedAligner 產生，目前支援中文、英文、�
 ## 授權與致謝
 
 - 本專案採用 [MIT License](LICENSE) 授權。
-- QwenASR Studio 基於 [alan890104/qwen3-asr-rs](https://github.com/alan890104/qwen3-asr-rs) 開發，該專案亦為開源授權。
+- QwenASR Studio 基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) 開發，該專案亦為開源授權。
 - 本程式所使用的模型來自 QwenLM 所提供的 Qwen3-ASR 家族。
 - JA Anime/Galgame 模型選項使用 [jaykwok](https://huggingface.co/jaykwok) 發布的微調 checkpoint。
 
