@@ -38,35 +38,38 @@ test("only searches the requested Cargo profile", (t) => {
   assert.deepEqual(findMetallibs([targetRoot], ["debug"]), [debugPath]);
 });
 
-test("falls back to the CMake build tree when lib/ has no metallib", (t) => {
+test("finds metallibs in the Cargo 1.100 per-package build layout", (t) => {
   const targetRoot = fs.mkdtempSync(
     path.join(os.tmpdir(), "qwenasr-metallib-"),
   );
   t.after(() => fs.rmSync(targetRoot, { recursive: true, force: true }));
 
-  const buildTreePath = createMetallib(
+  const nestedPath = createMetallib(
     targetRoot,
     "release",
-    "qwen3-asr-rs-build-tree",
-    ["build", "_deps", "mlx-build", "mlx", "backend", "metal", "kernels"],
+    path.join("qwen3-asr-rs", "0123456789abcdef"),
+  );
+  fs.mkdirSync(
+    path.join(targetRoot, "release", "build", "qwen3-asr-rs", "fedcba", "out"),
+    { recursive: true },
+  );
+  createMetallib(
+    targetRoot,
+    "release",
+    path.join("unrelated-crate", "0123456789abcdef"),
   );
 
-  assert.deepEqual(findMetallibs([targetRoot], ["release"]), [buildTreePath]);
+  assert.deepEqual(findMetallibs([targetRoot], ["release"]), [nestedPath]);
 });
 
-function createMetallib(
-  targetRoot,
-  profile,
-  buildDirectory,
-  location = ["lib"],
-) {
+function createMetallib(targetRoot, profile, buildDirectory) {
   const metallibPath = path.join(
     targetRoot,
     profile,
     "build",
     buildDirectory,
     "out",
-    ...location,
+    "lib",
     "mlx.metallib",
   );
   fs.mkdirSync(path.dirname(metallibPath), { recursive: true });
