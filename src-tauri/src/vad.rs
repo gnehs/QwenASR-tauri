@@ -34,7 +34,6 @@ const N_FFT: usize = 512;
 const PRE_EMPHASIS: f32 = 0.97;
 const ONNX_WINDOW_FRAMES: usize = 1_500;
 const ONNX_OVERLAP_FRAMES: usize = 100;
-const MAX_ONNX_INFERENCE_WORKERS: usize = 4;
 
 const SPEECH_THRESHOLD: f32 = 0.4;
 const SMOOTH_WINDOW_SIZE: usize = 5;
@@ -519,7 +518,6 @@ fn onnx_worker_count(window_count: usize) -> usize {
     thread::available_parallelism()
         .map(|count| count.get())
         .unwrap_or(1)
-        .min(MAX_ONNX_INFERENCE_WORKERS)
         .min(window_count)
         .max(1)
 }

@@ -77,6 +77,11 @@ impl TextDecoder {
         })
     }
 
+    /// Activation dtype that matches the weights, so matmuls never upcast them.
+    pub fn dtype(&self) -> DType {
+        self.embed_tokens.kind()
+    }
+
     pub fn embed(&self, input_ids: &Tensor) -> Tensor {
         Tensor::embedding(&self.embed_tokens, input_ids)
     }
@@ -137,7 +142,8 @@ impl TextDecoder {
             let block_cos = cos.narrow(0, block_start, block_len);
             let block_sin = sin.narrow(0, block_start, block_len);
             let past_len = kv_cache.seq_len();
-            let mask = create_causal_mask(block_len, past_len, hidden_states.device());
+            let mask = create_causal_mask(block_len, past_len, hidden_states.device())
+                .to_dtype(hidden_states.kind());
             let hidden =
                 self.forward_layers(&block_hidden, &block_cos, &block_sin, kv_cache, Some(&mask));
 

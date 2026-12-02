@@ -213,7 +213,10 @@ impl AsrInference {
         // Audio placeholders are contiguous. Replace the whole range at once so
         // MLX does not build one full-sequence slice-update node per audio token.
         let prefix = token_embeds.narrow(1, 0, audio_positions.start as i64);
-        let audio = audio_embeds.unsqueeze(0);
+        // Mixing F32 activations into BF16 weights would promote every decoder
+        // matmul to F32 and copy each weight matrix on every generated token.
+        let compute_dtype = self.text_decoder.dtype();
+        let audio = audio_embeds.to_dtype(compute_dtype).unsqueeze(0);
         let suffix = token_embeds.narrow(
             1,
             audio_positions.end as i64,
@@ -238,6 +241,8 @@ impl AsrInference {
             text_config.mrope_interleaved(),
             self.device,
         );
+        let all_cos = all_cos.to_dtype(compute_dtype);
+        let all_sin = all_sin.to_dtype(compute_dtype);
 
         // Prefill cos/sin: positions 0..seq_len
         let cos = all_cos.narrow(0, 0, seq_len as i64);

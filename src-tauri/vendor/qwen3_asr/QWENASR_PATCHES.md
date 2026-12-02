@@ -20,3 +20,15 @@ QwenASR Studio adds a backward-compatible streaming samples API that reports a
 cumulative parsed transcript after each generated token. Its callback can stop
 before the next decoder step, which lets the desktop app stream partial text and
 cancel an active chunk without changing the final transcription API.
+
+## Decoder activation dtype
+
+Upstream builds RoPE tables, causal masks, and audio-encoder output as F32 while
+the safetensors weights are BF16. MLX promotes each mixed matmul to F32, so every
+decoder step converted every weight matrix to a fresh F32 copy. QwenASR Studio
+casts those inputs to the text decoder's weight dtype (`TextDecoder::dtype`),
+matching Qwen's BF16 reference inference. On a 17-minute recording with the
+1.7B model this cut decode time from about 111 ms to 15 ms per token.
+
+`Tensor::to_vec_i64` reads a whole integer tensor in one transfer; the forced
+aligner uses it to collect timestamp bins without one GPU sync per timestamp.

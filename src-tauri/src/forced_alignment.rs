@@ -155,7 +155,8 @@ impl ForcedAlignerInference {
         let input_tensor = Tensor::from_slice_i64(&input_ids).to_device(self.device);
         let token_embeds = self.text_decoder.embed(&input_tensor).unsqueeze(0);
         let prefix = token_embeds.narrow(1, 0, audio_positions.start as i64);
-        let audio = audio_embeds.unsqueeze(0);
+        let compute_dtype = self.text_decoder.dtype();
+        let audio = audio_embeds.to_dtype(compute_dtype).unsqueeze(0);
         let suffix = token_embeds.narrow(
             1,
             audio_positions.end as i64,
@@ -174,24 +175,20 @@ impl ForcedAlignerInference {
             text_config.mrope_interleaved(),
             self.device,
         );
-        let mask = create_causal_mask(seq_len as i64, 0, self.device);
+        let cos = cos.to_dtype(compute_dtype);
+        let sin = sin.to_dtype(compute_dtype);
+        let mask = create_causal_mask(seq_len as i64, 0, self.device).to_dtype(compute_dtype);
         let mut cache = KvCache::new(text_config.num_hidden_layers);
         let logits = self
             .text_decoder
             .forward(&hidden_states, &cos, &sin, &mut cache, Some(&mask));
-        logits.eval();
-
+        // Read every position's bin in one transfer instead of one GPU sync per timestamp.
+        let bins = logits.argmax(-1, false).to_vec_i64();
         let timestamp_bins = input_ids
             .iter()
-            .enumerate()
-            .filter(|(_, token_id)| **token_id == self.config.timestamp_token_id)
-            .map(|(position, _)| {
-                logits
-                    .narrow(1, position as i64, 1)
-                    .squeeze_dim(1)
-                    .argmax(-1, false)
-                    .int64_value(&[0])
-            })
+            .zip(bins)
+            .filter(|(token_id, _)| **token_id == self.config.timestamp_token_id)
+            .map(|(_, bin)| bin)
             .collect::<Vec<_>>();
         let timestamp_ms = timestamp_bins
             .into_iter()
