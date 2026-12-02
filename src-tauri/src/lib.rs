@@ -8,6 +8,12 @@ mod srt;
 mod transcription;
 mod vad;
 
+#[doc(hidden)]
+pub mod benchmark {
+    pub use crate::models::{TranscribeOptions, TranscriptionResult};
+    pub use crate::transcription::benchmark_transcribe_file;
+}
+
 use error::AppResult;
 use models::{
     FfmpegStatus, ModelStatus, TranscribeBatchRequest, TranscribeFileRequest, TranscriptionResult,

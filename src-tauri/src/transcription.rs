@@ -431,6 +431,40 @@ fn transcribe_file_inner(
     Ok(result)
 }
 
+struct BenchmarkEmitter {
+    stream: bool,
+}
+
+impl ProgressEmitter for BenchmarkEmitter {
+    fn send(&self, _progress: TranscriptionProgress) {}
+
+    fn streams_partial_transcript(&self) -> bool {
+        self.stream
+    }
+}
+
+#[doc(hidden)]
+pub fn benchmark_transcribe_file(
+    audio_path: &str,
+    options: TranscribeOptions,
+    stream_partial_transcript: bool,
+) -> AppResult<TranscriptionResult> {
+    let emitter = BenchmarkEmitter {
+        stream: stream_partial_transcript,
+    };
+    let request = TranscribeFileRequest {
+        task_id: "benchmark".to_string(),
+        audio_path: audio_path.to_string(),
+        options,
+    };
+    transcribe_file_inner(
+        &emitter,
+        Instant::now(),
+        request,
+        &Arc::new(AtomicBool::new(false)),
+    )
+}
+
 pub fn transcribe_batch(
     app: AppHandle,
     request: TranscribeBatchRequest,
