@@ -38,14 +38,35 @@ test("only searches the requested Cargo profile", (t) => {
   assert.deepEqual(findMetallibs([targetRoot], ["debug"]), [debugPath]);
 });
 
-function createMetallib(targetRoot, profile, buildDirectory) {
+test("falls back to the CMake build tree when lib/ has no metallib", (t) => {
+  const targetRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "qwenasr-metallib-"),
+  );
+  t.after(() => fs.rmSync(targetRoot, { recursive: true, force: true }));
+
+  const buildTreePath = createMetallib(
+    targetRoot,
+    "release",
+    "qwen3-asr-rs-build-tree",
+    ["build", "_deps", "mlx-build", "mlx", "backend", "metal", "kernels"],
+  );
+
+  assert.deepEqual(findMetallibs([targetRoot], ["release"]), [buildTreePath]);
+});
+
+function createMetallib(
+  targetRoot,
+  profile,
+  buildDirectory,
+  location = ["lib"],
+) {
   const metallibPath = path.join(
     targetRoot,
     profile,
     "build",
     buildDirectory,
     "out",
-    "lib",
+    ...location,
     "mlx.metallib",
   );
   fs.mkdirSync(path.dirname(metallibPath), { recursive: true });
