@@ -14,7 +14,7 @@ This app is built on [alan890104/qwen3-asr-rs](https://github.com/alan890104/qwe
 - Network connection (required when downloading models for the first time)
 - [FFmpeg](https://ffmpeg.org/) for reading and preparing audio
 
-The easiest way to install FFmpeg is with [Homebrew](https://brew.sh/). If Homebrew is already installed, run:
+If you install QwenASR Studio with Homebrew (see below), FFmpeg is installed automatically. Otherwise, the easiest way to install FFmpeg is with [Homebrew](https://brew.sh/). If Homebrew is already installed, run:
 
 ```bash
 brew install ffmpeg
@@ -32,7 +32,22 @@ If Homebrew is installed, you can install QwenASR Studio with:
 brew install --cask gnehs/tap/qwenasr-studio
 ```
 
-You can then open QwenASR Studio from your Applications folder.
+You can then open QwenASR Studio from your Applications folder. The cask also installs FFmpeg and clears the macOS quarantine flag, so you do not need to run `xattr` yourself.
+
+To update to the latest release:
+
+```bash
+brew update
+brew upgrade --cask qwenasr-studio
+```
+
+To uninstall:
+
+```bash
+brew uninstall --cask qwenasr-studio
+```
+
+Uninstalling does not remove FFmpeg. If no other app needs it, remove it separately with `brew uninstall ffmpeg`.
 
 Alternatively, download the latest release from GitHub Releases and install it directly:
 

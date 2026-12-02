@@ -14,7 +14,7 @@ QwenASR Studio 是在 Mac 上執行的本機語音轉文字工具。把音訊或
 - 網路連線（第一次下載語音辨識模型時需要）
 - [FFmpeg](https://ffmpeg.org/)：用來讀取與整理音訊
 
-安裝 FFmpeg 最簡單的方式是使用 [Homebrew](https://brew.sh/)。如果你已經安裝 Homebrew，請開啟「終端機」並輸入：
+如果你用 Homebrew 安裝 QwenASR Studio（見下方），FFmpeg 會一併自動安裝。否則，安裝 FFmpeg 最簡單的方式是使用 [Homebrew](https://brew.sh/)。如果你已經安裝 Homebrew，請開啟「終端機」並輸入：
 
 ```bash
 brew install ffmpeg
@@ -32,7 +32,22 @@ brew install ffmpeg
 brew install --cask gnehs/tap/qwenasr-studio
 ```
 
-安裝完成後，就能從「應用程式」資料夾開啟 QwenASR Studio。
+安裝完成後，就能從「應用程式」資料夾開啟 QwenASR Studio。透過 Homebrew 安裝會一併安裝 FFmpeg，並自動解除 macOS 的隔離標記，不需要再手動執行 `xattr`。
+
+更新到最新版：
+
+```bash
+brew update
+brew upgrade --cask qwenasr-studio
+```
+
+移除程式：
+
+```bash
+brew uninstall --cask qwenasr-studio
+```
+
+移除時不會一併移除 FFmpeg。如果沒有其他程式需要它，可以另外執行 `brew uninstall ffmpeg` 移除。
 
 你也可以直接到 GitHub Releases 下載最新正式版：
 
