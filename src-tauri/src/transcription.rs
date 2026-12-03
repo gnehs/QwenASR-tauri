@@ -8,7 +8,7 @@ use std::sync::{
 use std::thread;
 use std::time::{Duration, Instant};
 
-use opencc_rs::{Config, OpenCC};
+use ferrous_opencc::{config::BuiltinConfig, OpenCC};
 use qwen3_asr::{
     inference::{
         AsrInference, BatchStep, InferenceTimings, StreamingControl, StreamingStatus,
@@ -63,7 +63,7 @@ const BATCH_PREFILL_PROGRESS_SHARE: f64 = 0.5;
 const ASR_ENGINE_IDLE_TTL: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
 const MLX_CACHE_LIMIT_BYTES: usize = 1024 * 1024 * 1024;
-static S2TW_CONVERTER: OnceLock<Mutex<Option<OpenCC>>> = OnceLock::new();
+static S2TW_CONVERTER: OnceLock<OpenCC> = OnceLock::new();
 static INFERENCE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static ASR_ENGINE_CACHE: OnceLock<Mutex<Option<CachedAsrEngine>>> = OnceLock::new();
 static ASR_CACHE_REAPER: OnceLock<Option<mpsc::Sender<u64>>> = OnceLock::new();
@@ -2291,28 +2291,18 @@ fn convert_simplified_to_traditional_chinese(text: &str) -> AppResult<String> {
         return Ok(String::new());
     }
 
-    if text.contains('\0') {
-        return Err(AppError::Transcription(
-            "OpenCC cannot convert transcript text containing NUL bytes.".into(),
-        ));
+    Ok(s2tw_converter()?.convert(text))
+}
+
+fn s2tw_converter() -> AppResult<&'static OpenCC> {
+    if let Some(converter) = S2TW_CONVERTER.get() {
+        return Ok(converter);
     }
 
-    let mut converter = S2TW_CONVERTER
-        .get_or_init(|| Mutex::new(None))
-        .lock()
-        .map_err(|_| AppError::Transcription("OpenCC converter lock poisoned.".into()))?;
-
-    if converter.is_none() {
-        *converter = Some(OpenCC::new([Config::S2TW]).map_err(|error| {
-            AppError::Transcription(format!("OpenCC converter initialization failed: {error}"))
-        })?);
-    }
-
-    converter
-        .as_ref()
-        .expect("OpenCC converter should be initialized")
-        .convert(text)
-        .map_err(|error| AppError::Transcription(format!("OpenCC conversion failed: {error}")))
+    let converter = OpenCC::from_config(BuiltinConfig::S2tw).map_err(|error| {
+        AppError::Transcription(format!("OpenCC converter initialization failed: {error}"))
+    })?;
+    Ok(S2TW_CONVERTER.get_or_init(|| converter))
 }
 
 fn parse_auto_asr_text(raw: &str) -> Option<&str> {
