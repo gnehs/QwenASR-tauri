@@ -35,7 +35,7 @@ pub const KNOWN_MODELS: &[KnownModel] = &[
         ],
         description: "快速、適合大多數單次與批次轉錄工作。",
         size_hint: "~1.9 GB",
-        recommended: true,
+        recommended: false,
         role: ModelRole::Transcription,
     },
     KnownModel {
@@ -69,7 +69,7 @@ pub const KNOWN_MODELS: &[KnownModel] = &[
         ],
         description: "較高準確度，適合重要錄音或較複雜的聲學環境。",
         size_hint: "~4.7 GB",
-        recommended: false,
+        recommended: true,
         role: ModelRole::Transcription,
     },
     KnownModel {
@@ -158,6 +158,7 @@ pub enum AsrPrecision {
     #[default]
     Full,
     Int8,
+    Int4,
 }
 
 impl AsrPrecision {
@@ -165,6 +166,7 @@ impl AsrPrecision {
         match self {
             Self::Full => None,
             Self::Int8 => Some(8),
+            Self::Int4 => Some(4),
         }
     }
 }
@@ -336,6 +338,23 @@ mod tests {
 
         assert_eq!(options.asr_precision, AsrPrecision::Int8);
         assert_eq!(options.asr_precision.quantization_bits(), Some(8));
+    }
+
+    #[test]
+    fn deserializes_int4_asr_precision() {
+        let options: TranscribeOptions = serde_json::from_str(
+            r#"{"modelId":"qwen3-asr-1.7b","language":"auto","writeSrt":true,"asrPrecision":"int4","outputDir":null}"#,
+        )
+        .unwrap();
+
+        assert_eq!(options.asr_precision, AsrPrecision::Int4);
+        assert_eq!(options.asr_precision.quantization_bits(), Some(4));
+    }
+
+    #[test]
+    fn marks_only_the_1_7b_model_as_recommended() {
+        assert!(find_known_model("qwen3-asr-1.7b").unwrap().recommended);
+        assert!(!find_known_model("qwen3-asr-0.6b").unwrap().recommended);
     }
 
     #[test]

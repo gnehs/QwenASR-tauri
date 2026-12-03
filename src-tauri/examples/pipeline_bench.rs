@@ -5,7 +5,7 @@ use qwenasr_tauri_lib::benchmark::{benchmark_transcribe_file, AsrPrecision, Tran
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     let Some(audio_path) = args.first() else {
-        return Err("Usage: pipeline_bench <audio_path> [model_id] [language|auto] [--no-stream] [--no-srt] [--no-skip] [--int8]".into());
+        return Err("Usage: pipeline_bench <audio_path> [model_id] [language|auto] [--no-stream] [--no-srt] [--no-skip] [--int8|--int4]".into());
     };
     let positional = args
         .iter()
@@ -34,7 +34,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         write_json: false,
         segment_by_punctuation: true,
         auto_skip_non_speech: !args.iter().any(|arg| arg == "--no-skip"),
-        asr_precision: if args.iter().any(|arg| arg == "--int8") {
+        asr_precision: if args.iter().any(|arg| arg == "--int4") {
+            AsrPrecision::Int4
+        } else if args.iter().any(|arg| arg == "--int8") {
             AsrPrecision::Int8
         } else {
             AsrPrecision::Full
