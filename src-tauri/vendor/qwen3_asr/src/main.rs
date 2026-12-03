@@ -65,7 +65,7 @@ fn main() -> Result<()> {
     };
 
     // Load model
-    let model = AsrInference::load(model_dir, device).context("Failed to load model")?;
+    let model = AsrInference::load(model_dir, device, None).context("Failed to load model")?;
 
     // Run transcription
     tracing::info!("Transcribing: {}", audio_file);

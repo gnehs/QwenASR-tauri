@@ -32,3 +32,18 @@ matching Qwen's BF16 reference inference. On a 17-minute recording with the
 
 `Tensor::to_vec_i64` reads a whole integer tensor in one transfer; the forced
 aligner uses it to collect timestamp bins without one GPU sync per timestamp.
+
+## Decoder quantization
+
+Upstream runs the text decoder in BF16 only. QwenASR Studio adds optional
+load-time affine quantization (group size 64) of the decoder's projections and
+LM head, built from the existing BF16 weights with MLX `quantize` and
+`quantized_matmul` (`Linear::quantize`, `TextDecoderLayer::quantize`,
+`TextDecoder::quantize`, `QuantizedTensor`). The audio encoder and embedding
+lookup stay dense. The code is gated on the `mlx` feature.
+
+`AsrInference::load` takes a `decoder_quantization_bits: Option<i32>` argument.
+`None` keeps the BF16 decoder. `Some(bits)` quantizes it at load, and non-MLX
+builds ignore it. The app passes `Some(8)` for its "Fast mode (8-bit)" setting,
+which decodes about 1.7x faster with about 1.5% of characters differing from
+BF16.

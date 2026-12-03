@@ -90,7 +90,7 @@ fn main() -> Result<()> {
     let prepared_audio = prepare_audio(audio_path)?;
 
     let started = Instant::now();
-    let engine = AsrInference::load(&model_dir, default_device())?;
+    let engine = AsrInference::load(&model_dir, default_device(), None)?;
     let load_elapsed = started.elapsed();
 
     let started = Instant::now();

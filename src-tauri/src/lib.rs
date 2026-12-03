@@ -10,7 +10,7 @@ mod vad;
 
 #[doc(hidden)]
 pub mod benchmark {
-    pub use crate::models::{TranscribeOptions, TranscriptionResult};
+    pub use crate::models::{AsrPrecision, TranscribeOptions, TranscriptionResult};
     pub use crate::transcription::benchmark_transcribe_file;
 }
 

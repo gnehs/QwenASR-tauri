@@ -46,7 +46,11 @@ pub struct AsrInference {
 
 impl AsrInference {
     /// Load model from directory containing config.json, model.safetensors, tokenizer.json
-    pub fn load(model_dir: &Path, device: Device) -> Result<Self> {
+    pub fn load(
+        model_dir: &Path,
+        device: Device,
+        decoder_quantization_bits: Option<i32>,
+    ) -> Result<Self> {
         tracing::info!("Loading model from {:?}", model_dir);
 
         // Load config
@@ -79,15 +83,13 @@ impl AsrInference {
         )
         .context("Failed to load text decoder")?;
 
-        // Experimental: QWENASR_QUANT_BITS=8|4 quantizes the decoder at load.
         #[cfg(feature = "mlx")]
-        if let Some(bits) = std::env::var("QWENASR_QUANT_BITS")
-            .ok()
-            .and_then(|value| value.parse::<i32>().ok())
-        {
+        if let Some(bits) = decoder_quantization_bits {
             tracing::info!("Quantizing text decoder to {bits}-bit");
             text_decoder.quantize(64, bits);
         }
+        #[cfg(not(feature = "mlx"))]
+        let _ = decoder_quantization_bits;
 
         // Load tokenizer
         tracing::info!("Loading tokenizer...");

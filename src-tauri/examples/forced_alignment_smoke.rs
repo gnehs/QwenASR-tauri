@@ -32,7 +32,7 @@ fn main() -> Result<()> {
 
     let device = default_device();
     let started = Instant::now();
-    let asr = AsrInference::load(&asr_model_dir, device)?;
+    let asr = AsrInference::load(&asr_model_dir, device, None)?;
     let asr_load_elapsed = started.elapsed();
 
     let started = Instant::now();

@@ -152,6 +152,23 @@ pub struct FfmpegStatus {
     pub version: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AsrPrecision {
+    #[default]
+    Full,
+    Int8,
+}
+
+impl AsrPrecision {
+    pub fn quantization_bits(self) -> Option<i32> {
+        match self {
+            Self::Full => None,
+            Self::Int8 => Some(8),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TranscribeOptions {
@@ -168,6 +185,8 @@ pub struct TranscribeOptions {
     pub segment_by_punctuation: bool,
     #[serde(default = "default_true")]
     pub auto_skip_non_speech: bool,
+    #[serde(default)]
+    pub asr_precision: AsrPrecision,
     pub output_dir: Option<String>,
 }
 
@@ -291,7 +310,7 @@ pub struct TranscriptionProgress {
 
 #[cfg(test)]
 mod tests {
-    use super::{find_known_model, ModelRole, TranscribeOptions};
+    use super::{find_known_model, AsrPrecision, ModelRole, TranscribeOptions};
 
     #[test]
     fn defaults_punctuation_segmentation_for_older_requests() {
@@ -302,9 +321,21 @@ mod tests {
 
         assert!(options.segment_by_punctuation);
         assert!(options.auto_skip_non_speech);
+        assert_eq!(options.asr_precision, AsrPrecision::Full);
         assert!(options.context.is_empty());
         assert!(!options.write_txt);
         assert!(!options.write_json);
+    }
+
+    #[test]
+    fn deserializes_int8_asr_precision() {
+        let options: TranscribeOptions = serde_json::from_str(
+            r#"{"modelId":"qwen3-asr-0.6b","language":"auto","writeSrt":true,"asrPrecision":"int8","outputDir":null}"#,
+        )
+        .unwrap();
+
+        assert_eq!(options.asr_precision, AsrPrecision::Int8);
+        assert_eq!(options.asr_precision.quantization_bits(), Some(8));
     }
 
     #[test]

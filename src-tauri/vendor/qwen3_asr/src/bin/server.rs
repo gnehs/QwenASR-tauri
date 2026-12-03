@@ -286,7 +286,7 @@ async fn main() -> Result<()> {
 
     // Load model
     tracing::info!("Loading model from {:?}", model_dir);
-    let model = AsrInference::load(model_dir, device).context("Failed to load model")?;
+    let model = AsrInference::load(model_dir, device, None).context("Failed to load model")?;
     tracing::info!("Model loaded successfully");
 
     let state = AppState {

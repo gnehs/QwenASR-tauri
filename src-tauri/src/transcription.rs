@@ -24,9 +24,9 @@ use crate::audio;
 use crate::error::{AppError, AppResult};
 use crate::forced_alignment::{tokenize_alignment_units, AlignedUnit, ForcedAlignerInference};
 use crate::models::{
-    TranscribeBatchRequest, TranscribeFileRequest, TranscribeOptions, TranscriptSegment,
-    TranscriptWord, TranscriptionProgress, TranscriptionResult, TranscriptionTimings,
-    FORCED_ALIGNER_MODEL_ID,
+    AsrPrecision, TranscribeBatchRequest, TranscribeFileRequest, TranscribeOptions,
+    TranscriptSegment, TranscriptWord, TranscriptionProgress, TranscriptionResult,
+    TranscriptionTimings, FORCED_ALIGNER_MODEL_ID,
 };
 use crate::paths::{model_dir, model_status};
 use crate::srt;
@@ -323,7 +323,7 @@ fn transcribe_file_inner(
 
     let device = default_device();
     let mut memory_guard = MlxTaskMemoryGuard::new();
-    let engine = load_engine_for_task(&model_path, device)?;
+    let engine = load_engine_for_task(&model_path, device, request.options.asr_precision)?;
     check_cancelled(cancel)?;
     let asr_range_end = if use_forced_aligner {
         progress_between(
@@ -368,7 +368,7 @@ fn transcribe_file_inner(
         drop(engine);
         release_mlx_cache("ASR model unloaded");
     } else {
-        if cache_engine(model_path.clone(), engine) {
+        if cache_engine(model_path.clone(), request.options.asr_precision, engine) {
             memory_guard.preserve_cache();
         } else {
             memory_guard.clear_now("ASR model cache unavailable");
@@ -547,7 +547,7 @@ pub fn transcribe_batch(
 
     let device = default_device();
     let mut memory_guard = MlxTaskMemoryGuard::new();
-    let engine = load_engine_for_task(&model_path, device)?;
+    let engine = load_engine_for_task(&model_path, device, request.options.asr_precision)?;
     let total = request.audio_paths.len();
     let mut pending_results = Vec::with_capacity(total);
 
@@ -636,7 +636,7 @@ pub fn transcribe_batch(
         drop(engine);
         release_mlx_cache("ASR model unloaded before batch alignment");
     } else {
-        if cache_engine(model_path.clone(), engine) {
+        if cache_engine(model_path.clone(), request.options.asr_precision, engine) {
             memory_guard.preserve_cache();
         } else {
             memory_guard.clear_now("ASR model cache unavailable");
@@ -903,8 +903,12 @@ fn ensure_model(model_id: &str) -> AppResult<PathBuf> {
     model_dir(model_id)
 }
 
-fn load_engine(model_path: &Path, device: Device) -> AppResult<AsrInference> {
-    AsrInference::load(model_path, device).map_err(|error| {
+fn load_engine(
+    model_path: &Path,
+    device: Device,
+    precision: AsrPrecision,
+) -> AppResult<AsrInference> {
+    AsrInference::load(model_path, device, precision.quantization_bits()).map_err(|error| {
         AppError::Model(format!(
             "Failed to load model from {}: {error}",
             model_path.display()
@@ -914,6 +918,7 @@ fn load_engine(model_path: &Path, device: Device) -> AppResult<AsrInference> {
 
 struct CachedAsrEngine {
     model_path: PathBuf,
+    precision: AsrPrecision,
     engine: AsrInference,
     last_used: Instant,
     generation: u64,
@@ -932,16 +937,30 @@ fn take_cached_engine() -> Option<CachedAsrEngine> {
 
 fn should_reuse_cached_engine(
     cached_model_path: &Path,
+    cached_precision: AsrPrecision,
     requested_model_path: &Path,
+    requested_precision: AsrPrecision,
     idle: Duration,
 ) -> bool {
-    cached_model_path == requested_model_path && idle <= ASR_ENGINE_IDLE_TTL
+    cached_model_path == requested_model_path
+        && cached_precision == requested_precision
+        && idle <= ASR_ENGINE_IDLE_TTL
 }
 
-fn load_engine_for_task(model_path: &Path, device: Device) -> AppResult<AsrInference> {
+fn load_engine_for_task(
+    model_path: &Path,
+    device: Device,
+    precision: AsrPrecision,
+) -> AppResult<AsrInference> {
     if let Some(cached) = take_cached_engine() {
         ASR_CACHE_GENERATION.fetch_add(1, Ordering::AcqRel);
-        if should_reuse_cached_engine(&cached.model_path, model_path, cached.last_used.elapsed()) {
+        if should_reuse_cached_engine(
+            &cached.model_path,
+            cached.precision,
+            model_path,
+            precision,
+            cached.last_used.elapsed(),
+        ) {
             return Ok(cached.engine);
         }
 
@@ -949,10 +968,10 @@ fn load_engine_for_task(model_path: &Path, device: Device) -> AppResult<AsrInfer
         release_mlx_cache("stale or different ASR model unloaded");
     }
 
-    load_engine(model_path, device)
+    load_engine(model_path, device, precision)
 }
 
-fn cache_engine(model_path: PathBuf, engine: AsrInference) -> bool {
+fn cache_engine(model_path: PathBuf, precision: AsrPrecision, engine: AsrInference) -> bool {
     let Some(reaper) = asr_cache_reaper() else {
         drop(engine);
         return false;
@@ -963,6 +982,7 @@ fn cache_engine(model_path: PathBuf, engine: AsrInference) -> bool {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .replace(CachedAsrEngine {
             model_path,
+            precision,
             engine,
             last_used: Instant::now(),
             generation,
@@ -2686,21 +2706,48 @@ mod tests {
     #[test]
     fn reuses_only_the_same_asr_model_within_the_idle_ttl() {
         let cached = Path::new("/models/qwen3-asr-0.6b");
+        let full = AsrPrecision::Full;
 
         assert!(should_reuse_cached_engine(
             cached,
+            full,
             cached,
+            full,
             ASR_ENGINE_IDLE_TTL - Duration::from_secs(1)
         ));
         assert!(!should_reuse_cached_engine(
             cached,
+            full,
             Path::new("/models/qwen3-asr-1.7b"),
+            full,
             Duration::ZERO
         ));
         assert!(!should_reuse_cached_engine(
             cached,
+            full,
             cached,
+            full,
             ASR_ENGINE_IDLE_TTL + Duration::from_secs(1)
+        ));
+    }
+
+    #[test]
+    fn does_not_reuse_a_cached_engine_with_a_different_precision() {
+        let cached = Path::new("/models/qwen3-asr-0.6b");
+
+        assert!(!should_reuse_cached_engine(
+            cached,
+            AsrPrecision::Full,
+            cached,
+            AsrPrecision::Int8,
+            Duration::ZERO
+        ));
+        assert!(!should_reuse_cached_engine(
+            cached,
+            AsrPrecision::Int8,
+            cached,
+            AsrPrecision::Full,
+            Duration::ZERO
         ));
     }
 
@@ -3429,6 +3476,7 @@ mod tests {
             write_json: false,
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
+            asr_precision: AsrPrecision::Full,
             output_dir: None,
         };
 
@@ -3446,6 +3494,7 @@ mod tests {
             write_json: true,
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
+            asr_precision: AsrPrecision::Full,
             output_dir: None,
         };
 
@@ -3527,6 +3576,7 @@ mod tests {
             write_json: true,
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
+            asr_precision: AsrPrecision::Full,
             output_dir: Some(directory.to_string_lossy().into_owned()),
         };
 
