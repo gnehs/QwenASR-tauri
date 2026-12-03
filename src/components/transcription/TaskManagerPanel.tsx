@@ -91,6 +91,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TranscriptionProgressPanel } from "@/components/transcription/TranscriptionProgressPanel";
+import { QualityField } from "@/components/transcription/QualityField";
 import { SupportBanner } from "@/components/transcription/SupportBanner";
 import { localizeLanguageGroups } from "@/lib/app-constants";
 import {
@@ -420,14 +421,6 @@ export function TaskManagerPanel({
   const hasRunningTasks = tasks.some((task) => task.status === "running");
   const shouldShowSupportBanner =
     transcribedFileCount > 10 && !isSupportBannerDismissed;
-  const modelItems = useMemo(
-    () =>
-      models.map((model) => ({
-        label: model.title,
-        value: model.id,
-      })),
-    [models],
-  );
   const localizedLanguageGroups = useMemo(() => localizeLanguageGroups(_), [_]);
   const localizedLanguageItems = useMemo(
     () => localizedLanguageGroups.flatMap((group) => group.items),
@@ -614,36 +607,12 @@ export function TaskManagerPanel({
 
           <div className="grid max-h-[min(620px,calc(100vh-220px))] min-h-0 scroll-fade grid-cols-1 gap-x-6 gap-y-5 overflow-x-hidden overflow-y-auto p-1 md:grid-cols-2">
             <FieldGroup className="min-w-0">
-              <Field>
-                <FieldLabel>
-                  <Trans>轉錄模型</Trans>
-                </FieldLabel>
-                <Select
-                  items={modelItems}
-                  value={taskDraft.modelId}
-                  onValueChange={(value) =>
-                    onTaskDraftChange((current) => ({
-                      ...current,
-                      modelId: String(value),
-                    }))
-                  }
-                >
-                  <SelectTrigger className="w-full" aria-label={t`轉錄模型`}>
-                    <SelectValue>
-                      {draftModel?.title ?? <Trans>選擇轉錄模型</Trans>}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    <SelectGroup>
-                      {models.map((model) => (
-                        <SelectItem key={model.id} value={model.id}>
-                          {model.title}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
+              <QualityField
+                models={models}
+                modelId={taskDraft.modelId}
+                precision={taskDraft.options.asrPrecision}
+                onTaskDraftChange={onTaskDraftChange}
+              />
 
               <Field>
                 <FieldLabel>

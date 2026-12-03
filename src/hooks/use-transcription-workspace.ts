@@ -15,7 +15,6 @@ import { toast } from "sonner";
 import { defaultOptions, languageItems } from "@/lib/app-constants";
 import { basename, formatInvokeError, uniquePaths } from "@/lib/format";
 import type {
-  AsrPrecision,
   DownloadProgress,
   FfmpegStatus,
   ModelStatus,
@@ -999,18 +998,6 @@ export function useTranscriptionWorkspace() {
     }));
   }
 
-  function setAsrPrecision(asrPrecision: AsrPrecision) {
-    setOptions((current) => {
-      const next = { ...current, asrPrecision };
-      writeStoredTranscriptionOptions(next);
-      return next;
-    });
-    setTaskDraft((current) => ({
-      ...current,
-      options: { ...current.options, asrPrecision },
-    }));
-  }
-
   async function cancelTask(taskId: string) {
     const task = tasks.find((item) => item.id === taskId);
     if (task?.status !== "running" || cancellingTaskIdRef.current) return;
@@ -1084,7 +1071,6 @@ export function useTranscriptionWorkspace() {
     outputDir,
     options,
     setAutoSkipNonSpeech,
-    setAsrPrecision,
     downloadProgress,
     downloadMovingAverageSpeedBytesPerSec,
     isDownloading,

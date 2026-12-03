@@ -25,7 +25,6 @@ import { SettingsSection } from "@/components/transcription/SettingsSection";
 import { Switch } from "@/components/ui/switch";
 import { activateLocale, locales, type Locale } from "@/i18n";
 import type {
-  AsrPrecision,
   DownloadProgress,
   FfmpegStatus,
   ModelStatus,
@@ -53,8 +52,6 @@ export function SettingsPanel({
   isTranscribing,
   autoSkipNonSpeech,
   onAutoSkipNonSpeechChange,
-  asrPrecision,
-  onAsrPrecisionChange,
   ffmpeg,
   onDownload,
   onDeleteModel,
@@ -70,8 +67,6 @@ export function SettingsPanel({
   isTranscribing: boolean;
   autoSkipNonSpeech: boolean;
   onAutoSkipNonSpeechChange: (checked: boolean) => void;
-  asrPrecision: AsrPrecision;
-  onAsrPrecisionChange: (precision: AsrPrecision) => void;
   ffmpeg: FfmpegStatus;
   onDownload: (modelId?: string) => void;
   onDeleteModel: (modelId: string) => Promise<boolean>;
@@ -81,7 +76,6 @@ export function SettingsPanel({
 }) {
   const { t } = useLingui();
   const autoSkipNonSpeechId = useId();
-  const asrPrecisionId = useId();
   const [isChangingLocale, setIsChangingLocale] = useState(false);
   const [isThemeMounted, setIsThemeMounted] = useState(false);
   const { setTheme, theme } = useTheme();
@@ -201,27 +195,6 @@ export function SettingsPanel({
             aria-describedby={`${autoSkipNonSpeechId}-description`}
             checked={autoSkipNonSpeech}
             onCheckedChange={onAutoSkipNonSpeechChange}
-          />
-        </Field>
-        <Field orientation="horizontal">
-          <FieldContent>
-            <FieldTitle id={`${asrPrecisionId}-label`}>
-              <Trans>快速模式（8-bit）</Trans>
-            </FieldTitle>
-            <FieldDescription id={`${asrPrecisionId}-description`}>
-              <Trans>
-                將語音辨識模型量化為
-                8-bit，轉錄更快且更省記憶體，但辨識準確度可能略為下降。時間戳記對齊不受影響。
-              </Trans>
-            </FieldDescription>
-          </FieldContent>
-          <Switch
-            aria-labelledby={`${asrPrecisionId}-label`}
-            aria-describedby={`${asrPrecisionId}-description`}
-            checked={asrPrecision === "int8"}
-            onCheckedChange={(checked) =>
-              onAsrPrecisionChange(checked ? "int8" : "full")
-            }
           />
         </Field>
       </SettingsSection>
