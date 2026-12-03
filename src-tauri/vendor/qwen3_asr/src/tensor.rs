@@ -409,10 +409,16 @@ impl Tensor {
         ))
     }
 
-    /// Apply rotary position embeddings using cos/sin tensors.
+    /// Apply rotary position embeddings to `[B, H, T, D]`.
+    ///
+    /// `cos`/`sin` are `[T, D]` when every sequence shares positions, or
+    /// `[B, T, D]` when each batch row has its own positions.
     pub fn apply_rope(&self, cos: &Tensor, sin: &Tensor) -> Tensor {
-        let cos = cos.unsqueeze(0).unsqueeze(0);
-        let sin = sin.unsqueeze(0).unsqueeze(0);
+        let (cos, sin) = if cos.dim() == 3 {
+            (cos.unsqueeze(1), sin.unsqueeze(1))
+        } else {
+            (cos.unsqueeze(0).unsqueeze(0), sin.unsqueeze(0).unsqueeze(0))
+        };
         let half = self.size().last().unwrap() / 2;
         let x1 = self.narrow(-1, 0, half);
         let x2 = self.narrow(-1, half, half);
@@ -958,10 +964,16 @@ impl Tensor {
         }
     }
 
-    /// Apply rotary position embeddings using cos/sin tensors.
+    /// Apply rotary position embeddings to `[B, H, T, D]`.
+    ///
+    /// `cos`/`sin` are `[T, D]` when every sequence shares positions, or
+    /// `[B, T, D]` when each batch row has its own positions.
     pub fn apply_rope(&self, cos: &Tensor, sin: &Tensor) -> Tensor {
-        let cos = cos.unsqueeze(0).unsqueeze(0);
-        let sin = sin.unsqueeze(0).unsqueeze(0);
+        let (cos, sin) = if cos.dim() == 3 {
+            (cos.unsqueeze(1), sin.unsqueeze(1))
+        } else {
+            (cos.unsqueeze(0).unsqueeze(0), sin.unsqueeze(0).unsqueeze(0))
+        };
         let half = self.size().last().unwrap() / 2;
         let x1 = self.narrow(-1, 0, half);
         let x2 = self.narrow(-1, half, half);
