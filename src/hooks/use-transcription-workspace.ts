@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { defaultOptions, languageItems } from "@/lib/app-constants";
 import { basename, formatInvokeError, uniquePaths } from "@/lib/format";
 import type {
+  AsrPrecision,
   DownloadProgress,
   FfmpegStatus,
   ModelStatus,
@@ -119,6 +120,10 @@ function readStoredTranscriptionOptions(): OptionsState {
       typeof stored.autoSkipNonSpeech === "boolean"
         ? stored.autoSkipNonSpeech
         : defaultOptions.autoSkipNonSpeech;
+    const asrPrecision =
+      stored.asrPrecision === "full" || stored.asrPrecision === "int8"
+        ? stored.asrPrecision
+        : defaultOptions.asrPrecision;
 
     return {
       language,
@@ -128,6 +133,7 @@ function readStoredTranscriptionOptions(): OptionsState {
       writeJson,
       segmentByPunctuation,
       autoSkipNonSpeech,
+      asrPrecision,
     };
   } catch {
     return { ...defaultOptions };
@@ -185,6 +191,7 @@ function buildOptionsPayload(task: TranscriptionTask) {
     writeJson: task.options.writeJson,
     segmentByPunctuation: task.options.segmentByPunctuation,
     autoSkipNonSpeech: task.options.autoSkipNonSpeech,
+    asrPrecision: task.options.asrPrecision,
     outputDir: task.outputDir || null,
   };
 }
@@ -990,6 +997,18 @@ export function useTranscriptionWorkspace() {
     }));
   }
 
+  function setAsrPrecision(asrPrecision: AsrPrecision) {
+    setOptions((current) => {
+      const next = { ...current, asrPrecision };
+      writeStoredTranscriptionOptions(next);
+      return next;
+    });
+    setTaskDraft((current) => ({
+      ...current,
+      options: { ...current.options, asrPrecision },
+    }));
+  }
+
   async function cancelTask(taskId: string) {
     const task = tasks.find((item) => item.id === taskId);
     if (task?.status !== "running" || cancellingTaskIdRef.current) return;
@@ -1063,6 +1082,7 @@ export function useTranscriptionWorkspace() {
     outputDir,
     options,
     setAutoSkipNonSpeech,
+    setAsrPrecision,
     downloadProgress,
     downloadMovingAverageSpeedBytesPerSec,
     isDownloading,

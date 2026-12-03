@@ -145,6 +145,8 @@ function App() {
                       isTranscribing={workspace.isTranscribing}
                       autoSkipNonSpeech={workspace.options.autoSkipNonSpeech}
                       onAutoSkipNonSpeechChange={workspace.setAutoSkipNonSpeech}
+                      asrPrecision={workspace.options.asrPrecision}
+                      onAsrPrecisionChange={workspace.setAsrPrecision}
                       ffmpeg={workspace.ffmpeg}
                       onDownload={workspace.downloadSelectedModel}
                       onDeleteModel={workspace.deleteModel}

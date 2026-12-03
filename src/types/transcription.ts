@@ -107,6 +107,8 @@ export type TranscriptionProgress = {
   timings: TranscriptionTimings | null;
 };
 
+export type AsrPrecision = "full" | "int8";
+
 export type OptionsState = {
   language: string;
   context: string;
@@ -115,6 +117,7 @@ export type OptionsState = {
   writeJson: boolean;
   segmentByPunctuation: boolean;
   autoSkipNonSpeech: boolean;
+  asrPrecision: AsrPrecision;
 };
 
 export type TaskStatus =
