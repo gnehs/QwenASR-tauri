@@ -38,7 +38,7 @@ jobs:
           version: 11.7.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -94,7 +94,7 @@ jobs:
 
     steps:
       - name: Download macOS DMG
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: qwenasr-studio-macos-arm64-dmg
           path: release-assets
