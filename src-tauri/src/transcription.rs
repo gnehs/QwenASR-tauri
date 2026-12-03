@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use opencc_rs::{Config, OpenCC};
 use qwen3_asr::{
     inference::{
-        AsrInference, InferenceTimings, StreamingControl, StreamingStatus,
+        AsrInference, BatchStep, InferenceTimings, StreamingControl, StreamingStatus,
         TranscribeResult as QwenTranscribeResult,
     },
     tensor::Device,
@@ -20,6 +20,7 @@ use serde::Serialize;
 use tauri::{ipc::Channel, AppHandle, Emitter};
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::asr_batch::asr_batch_size_for_model;
 use crate::audio;
 use crate::error::{AppError, AppResult};
 use crate::forced_alignment::{tokenize_alignment_units, AlignedUnit, ForcedAlignerInference};
@@ -58,6 +59,7 @@ const STREAM_UPDATE_INTERVAL_MS: u128 = 75;
 // toward, but never reach, the chunk boundary until decoding actually finishes.
 const STREAM_PROGRESS_TOKEN_SCALE: f64 = 16.0;
 const STREAM_PROGRESS_MAX_RATIO: f64 = 0.9;
+const BATCH_ENCODE_PROGRESS_SHARE: f64 = 0.5;
 const ASR_ENGINE_IDLE_TTL: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
 const MLX_CACHE_LIMIT_BYTES: usize = 1024 * 1024 * 1024;
@@ -342,6 +344,7 @@ fn transcribe_file_inner(
         app,
         started,
         &engine,
+        &model_path,
         &request.audio_path,
         &request.options,
         1,
@@ -577,6 +580,7 @@ pub fn transcribe_batch(
             &app,
             started,
             &engine,
+            &model_path,
             audio_path,
             &request.options,
             file_index,
@@ -1224,6 +1228,7 @@ fn transcribe_with_context(
     app: &dyn ProgressEmitter,
     progress_started: Instant,
     engine: &AsrInference,
+    model_path: &Path,
     audio_path: &str,
     options: &TranscribeOptions,
     file_index: usize,
@@ -1380,16 +1385,34 @@ fn transcribe_with_context(
         vad_estimated_segments: Vec::new(),
     };
 
-    for (index, chunk) in chunks.iter().enumerate() {
-        transcribe_chunk(
-            &mut stage,
-            engine,
-            &normalized_samples,
-            &options.context,
-            index + 1,
-            *chunk,
-            cancel,
-        )?;
+    let batch_size = options.asr_batch_size_override.unwrap_or_else(|| {
+        asr_batch_size_for_model(model_path, options.asr_precision, total_chunks)
+    });
+    stage.timings.asr_batch_size = batch_size;
+    if batch_size <= 1 {
+        for (index, chunk) in chunks.iter().enumerate() {
+            transcribe_chunk(
+                &mut stage,
+                engine,
+                &normalized_samples,
+                &options.context,
+                index + 1,
+                *chunk,
+                cancel,
+            )?;
+        }
+    } else {
+        for (batch_index, group) in chunks.chunks(batch_size).enumerate() {
+            transcribe_chunk_batch(
+                &mut stage,
+                engine,
+                &normalized_samples,
+                &options.context,
+                batch_index * batch_size + 1,
+                group,
+                cancel,
+            )?;
+        }
     }
 
     let AsrStage {
@@ -1737,6 +1760,129 @@ fn transcribe_chunk(
     stage.timings.asr_chunk_count = stage.timings.asr_chunk_count.saturating_add(1);
 
     stage.finish_chunk(chunk_index, chunk, &raw_result)
+}
+
+/// Transcribes consecutive chunks with one batched decode. No partial text
+/// streams; progress advances with prompt encoding and decoded tokens, then
+/// each chunk finishes in order exactly as on the per-chunk path.
+fn transcribe_chunk_batch(
+    stage: &mut AsrStage,
+    engine: &AsrInference,
+    normalized_samples: &[i16],
+    context: &str,
+    first_chunk_index: usize,
+    chunks: &[AudioRange],
+    cancel: &CancellationToken,
+) -> AppResult<()> {
+    check_cancelled(cancel)?;
+    let total_chunks = stage.total_chunks;
+    let last_chunk_index = first_chunk_index + chunks.len() - 1;
+    let batch_work_ms = chunks
+        .iter()
+        .map(|chunk| chunk_work_ms(*chunk))
+        .sum::<u64>();
+    let before_percent = stage.percent_at(stage.processed_asr_work_ms);
+    let after_percent = stage.percent_at(stage.processed_asr_work_ms.saturating_add(batch_work_ms));
+    let before_eta_ms = stage.remaining_ms();
+    let message =
+        format!("轉錄第 {first_chunk_index}–{last_chunk_index} / {total_chunks} 個有聲片段");
+    stage.emit(
+        first_chunk_index,
+        chunks[0],
+        before_percent,
+        before_eta_ms,
+        &message,
+        Some(stage.vad_estimated_segments.len()),
+        Some(Vec::new()),
+    );
+
+    let batch_started = Instant::now();
+    let samples = chunks
+        .iter()
+        .map(|chunk| {
+            normalized_i16_to_f32(&normalized_samples[chunk.start_sample..chunk.end_sample])
+        })
+        .collect::<Vec<_>>();
+    let samples = samples.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    let stage_view = &*stage;
+    let mut last_emit = None::<Instant>;
+    let batch = engine
+        .transcribe_samples_batch(
+            &samples,
+            context,
+            stage_view.asr_language.as_deref(),
+            |step| {
+                if cancel.load(Ordering::Acquire) {
+                    return StreamingControl::Stop;
+                }
+                if last_emit
+                    .is_some_and(|last| last.elapsed().as_millis() < STREAM_UPDATE_INTERVAL_MS)
+                {
+                    return StreamingControl::Continue;
+                }
+                stage_view.emit(
+                    first_chunk_index,
+                    chunks[0],
+                    progress_between(before_percent, after_percent, batch_progress_ratio(step)),
+                    before_eta_ms
+                        .map(|eta_ms| eta_ms.saturating_sub(batch_started.elapsed().as_millis())),
+                    &message,
+                    None,
+                    None,
+                );
+                last_emit = Some(Instant::now());
+                StreamingControl::Continue
+            },
+        )
+        .map_err(|error| {
+            AppError::Transcription(format!(
+                "Qwen3-ASR failed to transcribe chunks {first_chunk_index}-{last_chunk_index}/{total_chunks}: {error}"
+            ))
+        })?;
+    for (chunk_index, sequence) in (first_chunk_index..).zip(&batch.sequences) {
+        match sequence.status {
+            StreamingStatus::Completed => {}
+            StreamingStatus::StoppedByCallback => {
+                check_cancelled(cancel)?;
+                return Err(unexpected_stop_error(chunk_index, total_chunks));
+            }
+            StreamingStatus::ReachedTokenLimit => {
+                return Err(token_limit_error(chunk_index, total_chunks));
+            }
+        }
+    }
+    check_cancelled(cancel)?;
+    stage.timings.asr_ms = stage
+        .timings
+        .asr_ms
+        .saturating_add(batch_started.elapsed().as_millis());
+    add_inference_timings(&mut stage.timings, &batch.timings);
+    stage.timings.asr_chunk_count = stage.timings.asr_chunk_count.saturating_add(chunks.len());
+
+    for ((chunk_index, chunk), sequence) in (first_chunk_index..).zip(chunks).zip(batch.sequences) {
+        stage.finish_chunk(chunk_index, *chunk, &sequence.transcription)?;
+    }
+    Ok(())
+}
+
+/// Share of a batch's work done: encoding every prompt, then decoding, where
+/// each row advances like a streamed chunk until it emits EOS.
+fn batch_progress_ratio(step: &BatchStep) -> f64 {
+    let rows = step.sequences.len().max(1) as f64;
+    let encoded = step.encoded_prompts as f64 / rows;
+    let decoded = step
+        .sequences
+        .iter()
+        .map(|sequence| {
+            if sequence.finished {
+                1.0
+            } else {
+                estimated_stream_progress_ratio(sequence.generated_tokens)
+            }
+        })
+        .sum::<f64>()
+        / rows;
+    BATCH_ENCODE_PROGRESS_SHARE * encoded + (1.0 - BATCH_ENCODE_PROGRESS_SHARE) * decoded
 }
 
 fn finalize_transcription_with_context(
@@ -2793,6 +2939,38 @@ mod tests {
     }
 
     #[test]
+    fn batch_progress_advances_through_encoding_and_decoding() {
+        use qwen3_asr::inference::SequenceProgress;
+        let running = |generated_tokens| SequenceProgress {
+            generated_tokens,
+            finished: false,
+        };
+        let done = SequenceProgress {
+            generated_tokens: 40,
+            finished: true,
+        };
+        let ratio = |encoded_prompts, sequences: &[SequenceProgress]| {
+            batch_progress_ratio(&BatchStep {
+                encoded_prompts,
+                step: 0,
+                sequences,
+            })
+        };
+
+        let ratios = [
+            ratio(0, &[running(0), running(0)]),
+            ratio(1, &[running(0), running(0)]),
+            ratio(2, &[running(0), running(0)]),
+            ratio(2, &[running(8), running(8)]),
+            ratio(2, &[done, running(64)]),
+            ratio(2, &[done, done]),
+        ];
+        assert_eq!(ratios[0], 0.0);
+        assert!(ratios.windows(2).all(|pair| pair[0] < pair[1]));
+        assert_roughly_eq(ratios[5], 1.0);
+    }
+
+    #[test]
     fn estimates_eta_from_observed_asr_work() {
         assert_eq!(
             estimate_remaining_ms_from_elapsed(10_000, 25_000, 100_000),
@@ -3579,6 +3757,7 @@ mod tests {
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
             asr_precision: AsrPrecision::Full,
+            asr_batch_size_override: None,
             output_dir: None,
         };
 
@@ -3597,6 +3776,7 @@ mod tests {
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
             asr_precision: AsrPrecision::Full,
+            asr_batch_size_override: None,
             output_dir: None,
         };
 
@@ -3679,6 +3859,7 @@ mod tests {
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
             asr_precision: AsrPrecision::Full,
+            asr_batch_size_override: None,
             output_dir: Some(directory.to_string_lossy().into_owned()),
         };
 

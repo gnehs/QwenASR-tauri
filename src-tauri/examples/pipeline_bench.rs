@@ -42,6 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             AsrPrecision::Full
         },
         output_dir: Some(output_dir.to_string_lossy().into_owned()),
+        asr_batch_size_override: None,
     };
     let result = benchmark_transcribe_file(audio_path, options, stream)?;
     let timings = serde_json::to_value(&result.timings)?;

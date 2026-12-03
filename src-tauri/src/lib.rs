@@ -1,3 +1,4 @@
+mod asr_batch;
 mod audio;
 mod downloader;
 mod error;

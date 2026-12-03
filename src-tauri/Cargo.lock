@@ -4395,6 +4395,7 @@ dependencies = [
  "dirs",
  "hf-hub",
  "hound",
+ "libc",
  "objc2-app-kit",
  "opencc-rs",
  "qwen3-asr-rs",

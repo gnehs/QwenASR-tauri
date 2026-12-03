@@ -36,6 +36,7 @@ rustfft = "6.4"
 tauri-plugin-notification = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 objc2-app-kit = { version = "0.3.2", features = ["NSColor", "NSWindow", "objc2-core-foundation"] }
 qwen3_asr = { package = "qwen3-asr-rs", path = "vendor/qwen3_asr", default-features = false, features = ["mlx"] }
 

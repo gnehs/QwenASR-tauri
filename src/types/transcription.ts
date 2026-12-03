@@ -59,6 +59,7 @@ export type TranscriptionTimings = {
   alignmentMs: number;
   finalizeMs: number;
   asrChunkCount: number;
+  asrBatchSize?: number;
   asrGeneratedTokens: number;
   totalMs: number;
 };

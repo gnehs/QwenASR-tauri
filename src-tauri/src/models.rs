@@ -190,6 +190,10 @@ pub struct TranscribeOptions {
     #[serde(default)]
     pub asr_precision: AsrPrecision,
     pub output_dir: Option<String>,
+    /// Benchmark-only: forces how many VAD chunks decode together. The app
+    /// always leaves it unset and sizes batches from system memory.
+    #[serde(skip)]
+    pub asr_batch_size_override: Option<usize>,
 }
 
 fn default_true() -> bool {
@@ -242,6 +246,7 @@ pub struct TranscriptionTimings {
     pub alignment_ms: u128,
     pub finalize_ms: u128,
     pub asr_chunk_count: usize,
+    pub asr_batch_size: usize,
     pub asr_generated_tokens: usize,
     pub total_ms: u128,
 }
@@ -261,6 +266,7 @@ impl Default for TranscriptionTimings {
             alignment_ms: 0,
             finalize_ms: 0,
             asr_chunk_count: 0,
+            asr_batch_size: 0,
             asr_generated_tokens: 0,
             total_ms: 0,
         }
