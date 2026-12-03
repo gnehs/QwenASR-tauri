@@ -57,6 +57,13 @@ pub struct mlx_optional_float {
     pub has_value: bool,
 }
 
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mlx_optional_int {
+    pub value: c_int,
+    pub has_value: bool,
+}
+
 extern "C" {
     // -----------------------------------------------------------------------
     // Array lifecycle
@@ -157,6 +164,28 @@ extern "C" {
 
     // Matrix multiplication
     pub fn mlx_matmul(res: *mut mlx_array, a: mlx_array, b: mlx_array, s: mlx_stream) -> c_int;
+
+    // Quantization
+    pub fn mlx_quantize(
+        res: *mut mlx_vector_array,
+        w: mlx_array,
+        group_size: mlx_optional_int,
+        bits: mlx_optional_int,
+        mode: *const c_char,
+        s: mlx_stream,
+    ) -> c_int;
+    pub fn mlx_quantized_matmul(
+        res: *mut mlx_array,
+        x: mlx_array,
+        w: mlx_array,
+        scales: mlx_array,
+        biases: mlx_array,
+        transpose: bool,
+        group_size: mlx_optional_int,
+        bits: mlx_optional_int,
+        mode: *const c_char,
+        s: mlx_stream,
+    ) -> c_int;
 
     // Shape manipulation
     pub fn mlx_reshape(
@@ -595,4 +624,6 @@ extern "C" {
     pub fn mlx_vector_array_new() -> mlx_vector_array;
     pub fn mlx_vector_array_free(vec: mlx_vector_array) -> c_int;
     pub fn mlx_vector_array_append_value(vec: mlx_vector_array, val: mlx_array) -> c_int;
+    pub fn mlx_vector_array_size(vec: mlx_vector_array) -> usize;
+    pub fn mlx_vector_array_get(res: *mut mlx_array, vec: mlx_vector_array, idx: usize) -> c_int;
 }

@@ -71,12 +71,23 @@ impl AsrInference {
 
         // Load text decoder
         tracing::info!("Loading text decoder...");
-        let text_decoder = TextDecoder::load(
+        #[allow(unused_mut)]
+        let mut text_decoder = TextDecoder::load(
             &all_weights,
             "thinker.model",
             &config.thinker_config.text_config,
         )
         .context("Failed to load text decoder")?;
+
+        // Experimental: QWENASR_QUANT_BITS=8|4 quantizes the decoder at load.
+        #[cfg(feature = "mlx")]
+        if let Some(bits) = std::env::var("QWENASR_QUANT_BITS")
+            .ok()
+            .and_then(|value| value.parse::<i32>().ok())
+        {
+            tracing::info!("Quantizing text decoder to {bits}-bit");
+            text_decoder.quantize(64, bits);
+        }
 
         // Load tokenizer
         tracing::info!("Loading tokenizer...");

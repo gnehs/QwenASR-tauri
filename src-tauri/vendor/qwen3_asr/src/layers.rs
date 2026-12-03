@@ -55,27 +55,52 @@ impl RmsNorm {
 // ============================================================================
 
 pub struct Linear {
-    pub weight_t: Tensor, // Pre-transposed weight for matmul
+    weight: LinearWeight,
     pub bias: Option<Tensor>,
+}
+
+enum LinearWeight {
+    /// Pre-transposed `[in, out]` weight for a plain matmul.
+    Dense(Tensor),
+    #[cfg(feature = "mlx")]
+    Quantized(crate::tensor::QuantizedTensor),
 }
 
 impl Linear {
     pub fn load(weights: &HashMap<String, Tensor>, prefix: &str) -> Result<Self> {
         let weight = get_weight(weights, prefix, "weight")?;
-        Ok(Self {
-            weight_t: weight.tr(), // Pre-transpose at load time
-            bias: get_weight_opt(weights, prefix, "bias"),
-        })
+        Ok(Self::from_weight(weight, get_weight_opt(weights, prefix, "bias")))
+    }
+
+    /// Build from an `[out, in]` weight.
+    pub fn from_weight(weight: Tensor, bias: Option<Tensor>) -> Self {
+        Self {
+            weight: LinearWeight::Dense(weight.tr()), // Pre-transpose at load time
+            bias,
+        }
+    }
+
+    /// Replace the dense weight with an affine-quantized copy.
+    #[cfg(feature = "mlx")]
+    pub fn quantize(&mut self, group_size: i32, bits: i32) {
+        if let LinearWeight::Dense(weight_t) = &self.weight {
+            let quantized = weight_t.tr().quantize(group_size, bits);
+            quantized.eval();
+            self.weight = LinearWeight::Quantized(quantized);
+        }
     }
 
     pub fn forward(&self, x: &Tensor) -> Tensor {
-        let out = x.matmul(&self.weight_t);
+        let out = match &self.weight {
+            LinearWeight::Dense(weight_t) => x.matmul(weight_t),
+            #[cfg(feature = "mlx")]
+            LinearWeight::Quantized(weight) => weight.matmul_t(x),
+        };
         match &self.bias {
             Some(b) => out + b,
             None => out,
         }
     }
-
 }
 
 // ============================================================================
@@ -593,4 +618,24 @@ fn build_interleaved_dim_map(sections: &[usize], total: usize) -> Vec<usize> {
     }
 
     map
+}
+
+#[cfg(feature = "mlx")]
+impl TextDecoderLayer {
+    /// Quantize every projection in this layer.
+    pub fn quantize(&mut self, group_size: i32, bits: i32) {
+        let attn = &mut self.self_attn;
+        let mlp = &mut self.mlp;
+        for linear in [
+            &mut attn.q_proj,
+            &mut attn.k_proj,
+            &mut attn.v_proj,
+            &mut attn.o_proj,
+            &mut mlp.gate_proj,
+            &mut mlp.up_proj,
+            &mut mlp.down_proj,
+        ] {
+            linear.quantize(group_size, bits);
+        }
+    }
 }

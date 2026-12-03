@@ -550,6 +550,53 @@ impl Tensor {
 
 // ===== MLX backend implementation =====
 
+/// Weights packed by MLX affine quantization, used as `x @ w.T`.
+#[cfg(feature = "mlx")]
+pub struct QuantizedTensor {
+    w: crate::backend::mlx::array::MlxArray,
+    scales: crate::backend::mlx::array::MlxArray,
+    biases: crate::backend::mlx::array::MlxArray,
+    group_size: i32,
+    bits: i32,
+}
+
+#[cfg(feature = "mlx")]
+impl QuantizedTensor {
+    /// `x @ w.T` for the original `[out, in]` weight.
+    pub fn matmul_t(&self, x: &Tensor) -> Tensor {
+        Tensor::from_mlx(crate::backend::mlx::ops::quantized_matmul(
+            &x.inner,
+            &self.w,
+            &self.scales,
+            &self.biases,
+            self.group_size,
+            self.bits,
+        ))
+    }
+
+    pub fn eval(&self) {
+        self.w.eval();
+        self.scales.eval();
+        self.biases.eval();
+    }
+}
+
+#[cfg(feature = "mlx")]
+impl Tensor {
+    /// Quantize an `[out, in]` weight along `in` for [`QuantizedTensor::matmul_t`].
+    pub fn quantize(&self, group_size: i32, bits: i32) -> QuantizedTensor {
+        let (w, scales, biases) =
+            crate::backend::mlx::ops::quantize(&self.inner, group_size, bits);
+        QuantizedTensor {
+            w,
+            scales,
+            biases,
+            group_size,
+            bits,
+        }
+    }
+}
+
 #[cfg(feature = "mlx")]
 #[allow(dead_code)]
 impl Tensor {

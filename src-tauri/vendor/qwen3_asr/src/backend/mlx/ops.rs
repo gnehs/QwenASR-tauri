@@ -80,6 +80,75 @@ pub fn matmul(a: &MlxArray, b: &MlxArray) -> MlxArray {
 }
 
 // ---------------------------------------------------------------------------
+// Quantization (affine mode)
+// ---------------------------------------------------------------------------
+
+const AFFINE_MODE: &std::ffi::CStr = c"affine";
+
+fn optional_int(value: i32) -> ffi::mlx_optional_int {
+    ffi::mlx_optional_int {
+        value,
+        has_value: true,
+    }
+}
+
+/// Quantize `w` along its last axis. Returns (packed weights, scales, biases).
+pub fn quantize(w: &MlxArray, group_size: i32, bits: i32) -> (MlxArray, MlxArray, MlxArray) {
+    let mut vec = unsafe { ffi::mlx_vector_array_new() };
+    unsafe {
+        ffi::mlx_quantize(
+            &mut vec,
+            w.ptr,
+            optional_int(group_size),
+            optional_int(bits),
+            AFFINE_MODE.as_ptr(),
+            default_stream(),
+        )
+    };
+    let size = unsafe { ffi::mlx_vector_array_size(vec) };
+    assert_eq!(size, 3, "affine quantize returns weights, scales and biases");
+    let mut parts = (0..3).map(|idx| {
+        let mut part = MlxArray::empty();
+        unsafe { ffi::mlx_vector_array_get(&mut part.ptr, vec, idx) };
+        part
+    });
+    let result = (
+        parts.next().unwrap(),
+        parts.next().unwrap(),
+        parts.next().unwrap(),
+    );
+    unsafe { ffi::mlx_vector_array_free(vec) };
+    result
+}
+
+/// `x @ w.T` against weights packed by [`quantize`].
+pub fn quantized_matmul(
+    x: &MlxArray,
+    w: &MlxArray,
+    scales: &MlxArray,
+    biases: &MlxArray,
+    group_size: i32,
+    bits: i32,
+) -> MlxArray {
+    let mut res = MlxArray::empty();
+    unsafe {
+        ffi::mlx_quantized_matmul(
+            &mut res.ptr,
+            x.ptr,
+            w.ptr,
+            scales.ptr,
+            biases.ptr,
+            true,
+            optional_int(group_size),
+            optional_int(bits),
+            AFFINE_MODE.as_ptr(),
+            default_stream(),
+        )
+    };
+    res
+}
+
+// ---------------------------------------------------------------------------
 // Shape manipulation
 // ---------------------------------------------------------------------------
 

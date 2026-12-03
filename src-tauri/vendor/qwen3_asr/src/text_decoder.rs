@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use crate::tensor::{DType, Device, Tensor};
 
 use crate::config::TextDecoderConfig;
-use crate::layers::{LayerKvCache, RmsNorm, TextDecoderLayer};
+use crate::layers::{LayerKvCache, Linear, RmsNorm, TextDecoderLayer};
 use crate::weights::get_weight;
 
 /// Bound prompt activations and attention masks while staying aligned with the
@@ -34,7 +34,7 @@ pub struct TextDecoder {
     embed_tokens: Tensor,
     layers: Vec<TextDecoderLayer>,
     norm: RmsNorm,
-    lm_head_weight_t: Tensor, // Pre-transposed for matmul
+    lm_head: Linear,
     config: TextDecoderConfig,
 }
 
@@ -72,9 +72,19 @@ impl TextDecoder {
             embed_tokens,
             layers,
             norm,
-            lm_head_weight_t: lm_head_weight.tr(), // Pre-transpose at load time
+            lm_head: Linear::from_weight(lm_head_weight, None),
             config: config.clone(),
         })
+    }
+
+    /// Quantize every decoder projection and the LM head. The embedding table
+    /// stays dense for token lookup.
+    #[cfg(feature = "mlx")]
+    pub fn quantize(&mut self, group_size: i32, bits: i32) {
+        for layer in &mut self.layers {
+            layer.quantize(group_size, bits);
+        }
+        self.lm_head.quantize(group_size, bits);
     }
 
     /// Activation dtype that matches the weights, so matmuls never upcast them.
@@ -94,8 +104,8 @@ impl TextDecoder {
         kv_cache: &mut KvCache,
         mask: Option<&Tensor>,
     ) -> Tensor {
-        self.forward_hidden(hidden_states, cos, sin, kv_cache, mask)
-            .matmul(&self.lm_head_weight_t)
+        self.lm_head
+            .forward(&self.forward_hidden(hidden_states, cos, sin, kv_cache, mask))
     }
 
     /// Run a prefill while projecting only its final position to vocabulary logits.
@@ -109,9 +119,7 @@ impl TextDecoder {
     ) -> Tensor {
         let hidden = self.forward_hidden(hidden_states, cos, sin, kv_cache, mask);
         let last_position = hidden.size()[1] - 1;
-        hidden
-            .narrow(1, last_position, 1)
-            .matmul(&self.lm_head_weight_t)
+        self.lm_head.forward(&hidden.narrow(1, last_position, 1))
     }
 
     /// Prefill a long prompt in fixed-size blocks while reusing the KV cache.
@@ -149,9 +157,7 @@ impl TextDecoder {
 
             if block_end == seq_len {
                 let hidden = self.norm.forward(&hidden);
-                return hidden
-                    .narrow(1, block_len - 1, 1)
-                    .matmul(&self.lm_head_weight_t);
+                return self.lm_head.forward(&hidden.narrow(1, block_len - 1, 1));
             }
 
             // MLX records operations lazily. Evaluate once per prefill block so
