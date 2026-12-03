@@ -83,6 +83,21 @@ struct Run {
 }
 
 impl Run {
+    fn new(label: String) -> Self {
+        Run {
+            label,
+            texts: Vec::new(),
+            tokens: Vec::new(),
+            encoder_ms: 0,
+            prefill_ms: 0,
+            decode_ms: 0,
+            wall_ms: 0,
+            decode_steps: 0,
+            slot_steps: 0,
+            peak_bytes: 0,
+        }
+    }
+
     fn print(&self) {
         let useful: usize = self.tokens.iter().sum();
         let waste = self.slot_steps.saturating_sub(useful);
@@ -112,18 +127,7 @@ fn encoder_ms(result: &TranscribeResult) -> u128 {
 fn run_sequential(asr: &AsrInference, chunks: &[&[f32]], language: &str) -> Result<Run> {
     memory::reset_peak().map_err(|s| format!("reset_peak failed: {s}"))?;
     let started = Instant::now();
-    let mut run = Run {
-        label: "sequential".to_string(),
-        texts: Vec::new(),
-        tokens: Vec::new(),
-        encoder_ms: 0,
-        prefill_ms: 0,
-        decode_ms: 0,
-        wall_ms: 0,
-        decode_steps: 0,
-        slot_steps: 0,
-        peak_bytes: 0,
-    };
+    let mut run = Run::new("sequential".to_string());
     for chunk in chunks {
         let result = asr.transcribe_samples_with_context(chunk, "", Some(language))?;
         run.encoder_ms += encoder_ms(&result);
@@ -152,18 +156,7 @@ fn run_batched(
     let started = Instant::now();
     let mut texts = vec![String::new(); chunks.len()];
     let mut tokens = vec![0; chunks.len()];
-    let mut run = Run {
-        label,
-        texts: Vec::new(),
-        tokens: Vec::new(),
-        encoder_ms: 0,
-        prefill_ms: 0,
-        decode_ms: 0,
-        wall_ms: 0,
-        decode_steps: 0,
-        slot_steps: 0,
-        peak_bytes: 0,
-    };
+    let mut run = Run::new(label);
     for group in order.chunks(batch) {
         let samples: Vec<&[f32]> = group.iter().map(|&i| chunks[i]).collect();
         let results = asr.transcribe_samples_batch(&samples, "", Some(language))?;
