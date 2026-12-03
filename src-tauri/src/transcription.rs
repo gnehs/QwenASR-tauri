@@ -433,10 +433,24 @@ fn transcribe_file_inner(
 
 struct BenchmarkEmitter {
     stream: bool,
+    chunk_ranges_ms: std::sync::Mutex<std::collections::BTreeSet<(u64, u64)>>,
 }
 
 impl ProgressEmitter for BenchmarkEmitter {
-    fn send(&self, _progress: TranscriptionProgress) {}
+    fn send(&self, progress: TranscriptionProgress) {
+        if let (Some(speech_ms), Some(skipped_ms), Some(0)) = (
+            progress.total_speech_ms,
+            progress.skipped_silence_ms,
+            progress.processed_audio_ms,
+        ) {
+            eprintln!("vad: speech {speech_ms} ms, skipped {skipped_ms} ms");
+        }
+        if let (Some(start_ms), Some(end_ms)) = (progress.chunk_start_ms, progress.chunk_end_ms) {
+            if let Ok(mut ranges) = self.chunk_ranges_ms.lock() {
+                ranges.insert((start_ms, end_ms));
+            }
+        }
+    }
 
     fn streams_partial_transcript(&self) -> bool {
         self.stream
@@ -451,18 +465,25 @@ pub fn benchmark_transcribe_file(
 ) -> AppResult<TranscriptionResult> {
     let emitter = BenchmarkEmitter {
         stream: stream_partial_transcript,
+        chunk_ranges_ms: Default::default(),
     };
     let request = TranscribeFileRequest {
         task_id: "benchmark".to_string(),
         audio_path: audio_path.to_string(),
         options,
     };
-    transcribe_file_inner(
+    let result = transcribe_file_inner(
         &emitter,
         Instant::now(),
         request,
         &Arc::new(AtomicBool::new(false)),
-    )
+    );
+    if let Ok(ranges) = emitter.chunk_ranges_ms.lock() {
+        for (start_ms, end_ms) in ranges.iter() {
+            eprintln!("vad-chunk {start_ms} {end_ms}");
+        }
+    }
+    result
 }
 
 pub fn transcribe_batch(
