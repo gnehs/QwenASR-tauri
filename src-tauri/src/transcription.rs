@@ -1402,7 +1402,7 @@ fn transcribe_with_context(
                         }
 
                         let partial_text = if language_forced {
-                            partial.text.trim()
+                            truncate_repeated_language_turn(partial.text.trim())
                         } else if let Some(text) = parse_auto_asr_text(&partial.raw_output) {
                             text
                         } else {
@@ -1988,7 +1988,7 @@ fn should_use_forced_aligner(options: &TranscribeOptions) -> bool {
 
 fn normalize_asr_text(result: &QwenTranscribeResult, language_forced: bool) -> String {
     let text = if language_forced {
-        result.text.trim()
+        truncate_repeated_language_turn(result.text.trim())
     } else {
         parse_auto_asr_text(&result.raw_output).unwrap_or_else(|| result.text.trim())
     };
@@ -2050,16 +2050,39 @@ fn convert_simplified_to_traditional_chinese(text: &str) -> AppResult<String> {
 fn parse_auto_asr_text(raw: &str) -> Option<&str> {
     let rest = raw.trim().strip_prefix("language ")?;
     if let Some((_, text)) = rest.split_once("<asr_text>") {
-        return Some(text.trim());
+        return Some(truncate_repeated_language_turn(text.trim()));
     }
 
     for language in ASR_LANGUAGES {
         if let Some(text) = rest.strip_prefix(language) {
-            let text = text.trim_start();
-            return Some(text.trim());
+            return Some(truncate_repeated_language_turn(text.trim()));
         }
     }
     None
+}
+
+/// The model sometimes skips EOS after a transcript and starts another
+/// `language <Name>` turn that repeats the tail. Cut the text there. A marker
+/// only counts after punctuation, a line break, or non-ASCII text, so speech
+/// like "my second language English" stays intact.
+fn truncate_repeated_language_turn(text: &str) -> &str {
+    const MARKER: &str = "language ";
+    let mut search_from = 0;
+    while let Some(offset) = text[search_from..].find(MARKER) {
+        let start = search_from + offset;
+        let rest = &text[start + MARKER.len()..];
+        let names_language = ASR_LANGUAGES
+            .iter()
+            .any(|language| rest.starts_with(language));
+        let after_boundary = text[..start].chars().next_back().is_some_and(|previous| {
+            previous == '\n' || !previous.is_ascii() || previous.is_ascii_punctuation()
+        });
+        if names_language && after_boundary {
+            return text[..start].trim_end();
+        }
+        search_from = start + MARKER.len();
+    }
+    text
 }
 
 fn parse_auto_asr_language(raw: &str) -> Option<&'static str> {
@@ -2702,6 +2725,28 @@ mod tests {
         let raw = "language Chinese<asr_text>AI幫你股票賺了很多錢嗎？";
 
         assert_eq!(parse_auto_asr_text(raw), Some("AI幫你股票賺了很多錢嗎？"));
+    }
+
+    #[test]
+    fn drops_a_repeated_language_turn_after_the_text() {
+        let raw = "language Chinese理你，OK。\nlanguage Chinese理你，OK。";
+
+        assert_eq!(parse_auto_asr_text(raw), Some("理你，OK。"));
+        assert_eq!(
+            truncate_repeated_language_turn("拜拜。language Chinese歡迎給我五星評價"),
+            "拜拜。"
+        );
+        assert_eq!(
+            truncate_repeated_language_turn("理你language Chinese理你"),
+            "理你"
+        );
+    }
+
+    #[test]
+    fn keeps_spoken_mentions_of_a_language() {
+        let text = "My second language English is better than my third.";
+
+        assert_eq!(truncate_repeated_language_turn(text), text);
     }
 
     #[test]
