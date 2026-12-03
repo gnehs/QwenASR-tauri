@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui as useLinguiRuntime } from "@lingui/react";
@@ -605,254 +605,288 @@ export function TaskManagerPanel({
             </DialogTitle>
           </DialogHeader>
 
-          <div className="grid max-h-[min(620px,calc(100vh-220px))] min-h-0 scroll-fade grid-cols-1 gap-x-6 gap-y-5 overflow-x-hidden overflow-y-auto p-1 md:grid-cols-2">
-            <FieldGroup className="min-w-0">
-              <QualityField
-                models={models}
-                modelId={taskDraft.modelId}
-                precision={taskDraft.options.asrPrecision}
-                onTaskDraftChange={onTaskDraftChange}
-              />
+          <div className="flex max-h-[min(640px,calc(100vh-220px))] min-h-0 scroll-fade flex-col gap-6 overflow-x-hidden overflow-y-auto p-1">
+            <TaskDraftSection
+              id="task-draft-files"
+              title={<Trans>檔案</Trans>}
+              description={
+                <Trans>已選取 {taskDraft.files.length} 個檔案</Trans>
+              }
+            >
+              <ScrollArea
+                className="max-h-32 max-w-full min-w-0 rounded-lg border"
+                viewportClassName="max-h-32 overflow-x-hidden"
+              >
+                {isTaskDialogOpen
+                  ? taskDraft.files.map((file) => (
+                      <div
+                        key={file}
+                        className="flex w-full max-w-full min-w-0 items-center gap-2 overflow-hidden border-b px-3 py-2 text-sm last:border-b-0"
+                      >
+                        <FileAudioIcon className="shrink-0 text-muted-foreground" />
+                        <span className="truncate">{basename(file)}</span>
+                      </div>
+                    ))
+                  : null}
+              </ScrollArea>
+            </TaskDraftSection>
 
-              <Field>
-                <FieldLabel>
-                  <Trans>轉錄語言</Trans>
-                </FieldLabel>
-                <Select
-                  items={localizedLanguageItems}
-                  value={taskDraft.options.language}
-                  onValueChange={(value) =>
-                    onTaskDraftChange((current) => ({
-                      ...current,
-                      options: {
-                        ...current.options,
-                        language: String(value),
-                      },
-                    }))
-                  }
-                >
-                  <SelectTrigger className="w-full" aria-label={t`轉錄語言`}>
-                    <SelectValue>{selectedLanguage.label}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    {localizedLanguageGroups.map((group) => (
-                      <SelectGroup key={group.id}>
-                        <SelectLabel>{group.label}</SelectLabel>
-                        {group.items.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+            <Separator />
 
-              <Field>
-                <div className="flex items-center justify-between gap-3">
-                  <FieldLabel htmlFor="task-output-dir">
-                    <Trans>輸出資料夾</Trans>
-                  </FieldLabel>
-                  {taskDraft.outputDir ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      onClick={() =>
+            <div className="grid min-w-0 grid-cols-1 gap-y-6 md:grid-cols-2 md:divide-x md:[&>*]:px-6 md:[&>*:first-child]:pl-0 md:[&>*:last-child]:pr-0">
+              <TaskDraftSection
+                id="task-draft-recognition"
+                title={<Trans>辨識</Trans>}
+                description={
+                  <Trans>選擇模型品質、語言，並提供辨識提示。</Trans>
+                }
+              >
+                <FieldGroup className="min-w-0">
+                  <QualityField
+                    models={models}
+                    modelId={taskDraft.modelId}
+                    precision={taskDraft.options.asrPrecision}
+                    onTaskDraftChange={onTaskDraftChange}
+                  />
+
+                  <Field>
+                    <FieldLabel>
+                      <Trans>轉錄語言</Trans>
+                    </FieldLabel>
+                    <Select
+                      items={localizedLanguageItems}
+                      value={taskDraft.options.language}
+                      onValueChange={(value) =>
                         onTaskDraftChange((current) => ({
                           ...current,
-                          outputDir: "",
+                          options: {
+                            ...current.options,
+                            language: String(value),
+                          },
                         }))
                       }
                     >
-                      <RotateCcwIcon data-icon="inline-start" />
-                      <Trans>重置</Trans>
-                    </Button>
-                  ) : null}
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    id="task-output-dir"
-                    readOnly
-                    value={taskDraft.outputDir}
-                    placeholder={t`預設使用來源檔案所在資料夾`}
-                  />
-                  <Button variant="outline" onClick={onPickOutputDir}>
-                    <FolderOpenIcon data-icon="inline-start" />
-                    <Trans>選取</Trans>
-                  </Button>
-                </div>
-              </Field>
+                      <SelectTrigger
+                        className="w-full"
+                        aria-label={t`轉錄語言`}
+                      >
+                        <SelectValue>{selectedLanguage.label}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent alignItemWithTrigger={false}>
+                        {localizedLanguageGroups.map((group) => (
+                          <SelectGroup key={group.id}>
+                            <SelectLabel>{group.label}</SelectLabel>
+                            {group.items.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
 
-              <Field>
-                <FieldLabel htmlFor="task-context">
-                  <Trans>辨識提示詞</Trans>
-                </FieldLabel>
-                <Textarea
-                  id="task-context"
-                  className="min-h-24 resize-y"
-                  value={taskDraft.options.context}
-                  placeholder={t`例如：AI、LLM、台灣`}
-                  onChange={(event) =>
-                    onTaskDraftChange((current) => ({
-                      ...current,
-                      options: {
-                        ...current.options,
-                        context: event.target.value,
-                      },
-                    }))
-                  }
-                />
-                <FieldDescription>
-                  <Trans>
-                    輸入容易辨識錯誤的人名、專有名詞或對話背景，幫助模型選擇正確用字。
-                  </Trans>
-                </FieldDescription>
-              </Field>
-            </FieldGroup>
-
-            <FieldGroup className="min-w-0">
-              <FieldSet>
-                <FieldLegend variant="label">
-                  <Trans>輸出格式</Trans>
-                </FieldLegend>
-                <FieldDescription>
-                  <Trans>可同時輸出多種格式至指定資料夾。</Trans>
-                </FieldDescription>
-                <FieldGroup className="gap-3">
-                  <Field orientation="horizontal">
-                    <FieldLabel htmlFor={`${outputId}-txt`}>
-                      <FieldContent>
-                        <FieldTitle>
-                          TXT <Trans>文字</Trans>
-                        </FieldTitle>
-                        <FieldDescription id={`${outputId}-txt-description`}>
-                          <Trans>輸出純文字逐字稿。</Trans>
-                        </FieldDescription>
-                      </FieldContent>
+                  <Field>
+                    <FieldLabel htmlFor="task-context">
+                      <Trans>辨識提示詞</Trans>
                     </FieldLabel>
-                    <Checkbox
-                      id={`${outputId}-txt`}
-                      aria-describedby={`${outputId}-txt-description`}
-                      checked={taskDraft.options.writeTxt}
-                      onCheckedChange={(checked) =>
+                    <Textarea
+                      id="task-context"
+                      className="min-h-24 resize-y"
+                      value={taskDraft.options.context}
+                      placeholder={t`例如：AI、LLM、台灣`}
+                      onChange={(event) =>
                         onTaskDraftChange((current) => ({
                           ...current,
                           options: {
                             ...current.options,
-                            writeTxt: checked === true,
+                            context: event.target.value,
                           },
                         }))
                       }
                     />
+                    <FieldDescription>
+                      <Trans>
+                        輸入容易辨識錯誤的人名、專有名詞或對話背景，幫助模型選擇正確用字。
+                      </Trans>
+                    </FieldDescription>
                   </Field>
+                </FieldGroup>
+              </TaskDraftSection>
+
+              <TaskDraftSection
+                id="task-draft-output"
+                title={<Trans>輸出</Trans>}
+                description={<Trans>決定結果存放的位置與檔案格式。</Trans>}
+              >
+                <FieldGroup className="min-w-0">
+                  <Field>
+                    <div className="flex items-center justify-between gap-3">
+                      <FieldLabel htmlFor="task-output-dir">
+                        <Trans>輸出資料夾</Trans>
+                      </FieldLabel>
+                      {taskDraft.outputDir ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          onClick={() =>
+                            onTaskDraftChange((current) => ({
+                              ...current,
+                              outputDir: "",
+                            }))
+                          }
+                        >
+                          <RotateCcwIcon data-icon="inline-start" />
+                          <Trans>重置</Trans>
+                        </Button>
+                      ) : null}
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        id="task-output-dir"
+                        readOnly
+                        value={taskDraft.outputDir}
+                        placeholder={t`預設使用來源檔案所在資料夾`}
+                      />
+                      <Button variant="outline" onClick={onPickOutputDir}>
+                        <FolderOpenIcon data-icon="inline-start" />
+                        <Trans>選取</Trans>
+                      </Button>
+                    </div>
+                  </Field>
+
+                  <FieldSet>
+                    <FieldLegend variant="label">
+                      <Trans>輸出格式</Trans>
+                    </FieldLegend>
+                    <FieldDescription>
+                      <Trans>可同時輸出多種格式至指定資料夾。</Trans>
+                    </FieldDescription>
+                    <FieldGroup className="gap-3">
+                      <Field orientation="horizontal">
+                        <FieldLabel htmlFor={`${outputId}-txt`}>
+                          <FieldContent>
+                            <FieldTitle>
+                              TXT <Trans>文字</Trans>
+                            </FieldTitle>
+                            <FieldDescription
+                              id={`${outputId}-txt-description`}
+                            >
+                              <Trans>輸出純文字逐字稿。</Trans>
+                            </FieldDescription>
+                          </FieldContent>
+                        </FieldLabel>
+                        <Checkbox
+                          id={`${outputId}-txt`}
+                          aria-describedby={`${outputId}-txt-description`}
+                          checked={taskDraft.options.writeTxt}
+                          onCheckedChange={(checked) =>
+                            onTaskDraftChange((current) => ({
+                              ...current,
+                              options: {
+                                ...current.options,
+                                writeTxt: checked === true,
+                              },
+                            }))
+                          }
+                        />
+                      </Field>
+                      <Field orientation="horizontal">
+                        <FieldLabel htmlFor={`${outputId}-srt`}>
+                          <FieldContent>
+                            <FieldTitle>
+                              SRT <Trans>字幕</Trans>
+                            </FieldTitle>
+                            <FieldDescription
+                              id={`${outputId}-srt-description`}
+                            >
+                              <Trans>
+                                建立字幕檔，首次使用時需下載約 1.8 GB
+                                的對齊模型。
+                              </Trans>
+                            </FieldDescription>
+                          </FieldContent>
+                        </FieldLabel>
+                        <Checkbox
+                          id={`${outputId}-srt`}
+                          aria-describedby={`${outputId}-srt-description`}
+                          checked={taskDraft.options.writeSrt}
+                          onCheckedChange={(checked) =>
+                            onTaskDraftChange((current) => ({
+                              ...current,
+                              options: {
+                                ...current.options,
+                                writeSrt: checked === true,
+                              },
+                            }))
+                          }
+                        />
+                      </Field>
+                      <Field orientation="horizontal">
+                        <FieldLabel htmlFor={`${outputId}-json`}>
+                          <FieldContent>
+                            <FieldTitle>
+                              JSON <Trans>資料</Trans>
+                            </FieldTitle>
+                            <FieldDescription
+                              id={`${outputId}-json-description`}
+                            >
+                              <Trans>
+                                輸出含分段資料，支援語言會附逐字時間戳。
+                              </Trans>
+                            </FieldDescription>
+                          </FieldContent>
+                        </FieldLabel>
+                        <Checkbox
+                          id={`${outputId}-json`}
+                          aria-describedby={`${outputId}-json-description`}
+                          checked={taskDraft.options.writeJson}
+                          onCheckedChange={(checked) =>
+                            onTaskDraftChange((current) => ({
+                              ...current,
+                              options: {
+                                ...current.options,
+                                writeJson: checked === true,
+                              },
+                            }))
+                          }
+                        />
+                      </Field>
+                    </FieldGroup>
+                  </FieldSet>
+
                   <Field orientation="horizontal">
-                    <FieldLabel htmlFor={`${outputId}-srt`}>
-                      <FieldContent>
-                        <FieldTitle>
-                          SRT <Trans>字幕</Trans>
-                        </FieldTitle>
-                        <FieldDescription id={`${outputId}-srt-description`}>
-                          <Trans>
-                            建立字幕檔，首次使用時需下載約 1.8 GB 的對齊模型。
-                          </Trans>
-                        </FieldDescription>
-                      </FieldContent>
-                    </FieldLabel>
-                    <Checkbox
-                      id={`${outputId}-srt`}
-                      aria-describedby={`${outputId}-srt-description`}
-                      checked={taskDraft.options.writeSrt}
+                    <FieldContent>
+                      <FieldTitle id={`${segmentId}-label`}>
+                        <Trans>依標點符號斷句</Trans>
+                      </FieldTitle>
+                      <FieldDescription id={`${segmentId}-description`}>
+                        <Trans>
+                          自動依句號、逗號等標點符號斷句，適用於 SRT
+                          字幕產生等情況。
+                        </Trans>
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      aria-labelledby={`${segmentId}-label`}
+                      aria-describedby={`${segmentId}-description`}
+                      checked={taskDraft.options.segmentByPunctuation}
                       onCheckedChange={(checked) =>
                         onTaskDraftChange((current) => ({
                           ...current,
                           options: {
                             ...current.options,
-                            writeSrt: checked === true,
-                          },
-                        }))
-                      }
-                    />
-                  </Field>
-                  <Field orientation="horizontal">
-                    <FieldLabel htmlFor={`${outputId}-json`}>
-                      <FieldContent>
-                        <FieldTitle>
-                          JSON <Trans>資料</Trans>
-                        </FieldTitle>
-                        <FieldDescription id={`${outputId}-json-description`}>
-                          <Trans>
-                            輸出含分段資料，支援語言會附逐字時間戳。
-                          </Trans>
-                        </FieldDescription>
-                      </FieldContent>
-                    </FieldLabel>
-                    <Checkbox
-                      id={`${outputId}-json`}
-                      aria-describedby={`${outputId}-json-description`}
-                      checked={taskDraft.options.writeJson}
-                      onCheckedChange={(checked) =>
-                        onTaskDraftChange((current) => ({
-                          ...current,
-                          options: {
-                            ...current.options,
-                            writeJson: checked === true,
+                            segmentByPunctuation: checked,
                           },
                         }))
                       }
                     />
                   </Field>
                 </FieldGroup>
-              </FieldSet>
-
-              <Field orientation="horizontal">
-                <FieldContent>
-                  <FieldTitle id={`${segmentId}-label`}>
-                    <Trans>依標點符號斷句</Trans>
-                  </FieldTitle>
-                  <FieldDescription id={`${segmentId}-description`}>
-                    <Trans>
-                      自動依句號、逗號等標點符號斷句，適用於 SRT
-                      字幕產生等情況。
-                    </Trans>
-                  </FieldDescription>
-                </FieldContent>
-                <Switch
-                  aria-labelledby={`${segmentId}-label`}
-                  aria-describedby={`${segmentId}-description`}
-                  checked={taskDraft.options.segmentByPunctuation}
-                  onCheckedChange={(checked) =>
-                    onTaskDraftChange((current) => ({
-                      ...current,
-                      options: {
-                        ...current.options,
-                        segmentByPunctuation: checked,
-                      },
-                    }))
-                  }
-                />
-              </Field>
-            </FieldGroup>
-
-            <Separator className="md:col-span-2" />
-
-            <ScrollArea
-              className="h-40 max-w-full min-w-0 rounded-lg border md:col-span-2"
-              viewportClassName="overflow-x-hidden"
-            >
-              {isTaskDialogOpen
-                ? taskDraft.files.map((file) => (
-                    <div
-                      key={file}
-                      className="flex w-full max-w-full min-w-0 items-center gap-2 overflow-hidden border-b p-2 text-sm last:border-b-0"
-                    >
-                      <FileAudioIcon />
-                      <span className="truncate">{basename(file)}</span>
-                    </div>
-                  ))
-                : null}
-            </ScrollArea>
+              </TaskDraftSection>
+            </div>
           </div>
 
           <DialogFooter>
@@ -962,6 +996,30 @@ export function TaskManagerPanel({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function TaskDraftSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex min-w-0 flex-col gap-4" aria-labelledby={id}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h3 id={id} className="font-sans text-base font-semibold">
+          {title}
+        </h3>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
   );
 }
 

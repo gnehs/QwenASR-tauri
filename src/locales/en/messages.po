@@ -33,7 +33,7 @@ msgid "{0} 更多操作"
 msgstr "{0} More actions"
 
 #. placeholder {0}: partialSegments.length
-#: src/components/transcription/TaskManagerPanel.tsx:1070
+#: src/components/transcription/TaskManagerPanel.tsx:1128
 msgid "{0} 段"
 msgstr "{0} segments"
 
@@ -81,7 +81,7 @@ msgstr "0.6B model, 8-bit. The fastest and smallest download, but more likely to
 
 #: src/components/transcription/QualityField.tsx:48
 msgid "1.7B 模型・4-bit。比「最快」準確，速度也比「均衡」快。"
-msgstr "1.7B model, 4-bit. More accurate than "Fastest" and faster than "Balanced"."
+msgstr "1.7B model, 4-bit. More accurate than \"Fastest\" and faster than \"Balanced\"."
 
 #: src/components/transcription/QualityField.tsx:52
 msgid "1.7B 模型・8-bit。準確度幾乎等同最高品質，速度更快。"
@@ -133,7 +133,7 @@ msgid "SRT 字幕"
 msgstr "SRT subtitles"
 
 #. placeholder {0}: result.srtPath
-#: src/components/transcription/TaskManagerPanel.tsx:1195
+#: src/components/transcription/TaskManagerPanel.tsx:1253
 msgid "SRT: {0}"
 msgstr "SRT: {0}"
 
@@ -145,8 +145,12 @@ msgstr "TXT text"
 msgid "VAD"
 msgstr "VAD"
 
+#: src/components/transcription/SettingsPanel.tsx:113
+msgid "一般"
+msgstr "General"
+
 #: src/components/transcription/ModelPanel.tsx:214
-#: src/components/transcription/TaskManagerPanel.tsx:958
+#: src/components/transcription/TaskManagerPanel.tsx:992
 msgid "下載中"
 msgstr "Downloading"
 
@@ -156,11 +160,11 @@ msgid "下載大小{0}"
 msgstr "Download size {0}"
 
 #: src/components/transcription/ModelPanel.tsx:226
-#: src/components/transcription/TaskManagerPanel.tsx:895
+#: src/components/transcription/TaskManagerPanel.tsx:929
 msgid "下載模型"
 msgstr "Download model"
 
-#: src/components/transcription/TaskManagerPanel.tsx:924
+#: src/components/transcription/TaskManagerPanel.tsx:958
 msgid "下載速度 {taskModelDownloadSpeed}"
 msgstr "Download speed {taskModelDownloadSpeed}"
 
@@ -176,20 +180,20 @@ msgstr "Danish"
 msgid "主要語言"
 msgstr "Main languages"
 
-#: src/components/transcription/SettingsPanel.tsx:144
-#: src/components/transcription/SettingsPanel.tsx:158
+#: src/components/transcription/SettingsPanel.tsx:160
+#: src/components/transcription/SettingsPanel.tsx:174
 msgid "主題配色"
 msgstr "Theme"
 
-#: src/components/transcription/SettingsPanel.tsx:88
+#: src/components/transcription/SettingsPanel.tsx:89
 msgid "亮色"
 msgstr "Light"
 
-#: src/components/transcription/SettingsPanel.tsx:111
+#: src/components/transcription/SettingsPanel.tsx:127
 msgid "介面"
 msgstr "Interface"
 
-#: src/components/transcription/SettingsPanel.tsx:127
+#: src/components/transcription/SettingsPanel.tsx:143
 msgid "介面語言"
 msgstr "Interface language"
 
@@ -206,7 +210,7 @@ msgid "估算中"
 msgstr "Estimating"
 
 #: src/components/transcription/ResultsPanel.tsx:126
-#: src/components/transcription/TaskManagerPanel.tsx:1129
+#: src/components/transcription/TaskManagerPanel.tsx:1187
 msgid "估算時間"
 msgstr "Estimated timing"
 
@@ -214,7 +218,7 @@ msgstr "Estimated timing"
 msgid "來源資料夾"
 msgstr "Source folder"
 
-#: src/components/transcription/TaskManagerPanel.tsx:696
+#: src/components/transcription/TaskManagerPanel.tsx:698
 msgid "例如：AI、LLM、台灣"
 msgstr "For example: AI, LLM, Taiwan"
 
@@ -223,7 +227,7 @@ msgid "依標點斷句"
 msgstr "Split by punctuation"
 
 #: src/components/transcription/OptionsPanel.tsx:209
-#: src/components/transcription/TaskManagerPanel.tsx:812
+#: src/components/transcription/TaskManagerPanel.tsx:863
 msgid "依標點符號斷句"
 msgstr "Segment by punctuation"
 
@@ -236,7 +240,7 @@ msgid "俄文 / Russian"
 msgstr "Russian"
 
 #: src/components/transcription/ResultsPanel.tsx:105
-#: src/components/transcription/TaskManagerPanel.tsx:1123
+#: src/components/transcription/TaskManagerPanel.tsx:1181
 msgid "偵測語言"
 msgstr "Detected language"
 
@@ -272,21 +276,21 @@ msgstr "Hindi"
 msgid "印尼文 / Indonesian"
 msgstr "Indonesian"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1066
+#: src/components/transcription/TaskManagerPanel.tsx:1124
 msgid "即時逐字稿"
 msgstr "Live transcript"
 
 #: src/components/transcription/ModelPanel.tsx:267
-#: src/components/transcription/TaskManagerPanel.tsx:863
+#: src/components/transcription/TaskManagerPanel.tsx:897
 msgid "取消"
 msgstr "Cancel"
 
-#: src/components/transcription/SettingsPanel.tsx:188
+#: src/components/transcription/SettingsPanel.tsx:204
 msgid "可以自動跳過非說話片段，加速語音轉錄流程，但可能某些說話片段會被意外跳過。"
 msgstr "Automatically skip non-speech segments to speed up transcription, but some speech segments may be skipped accidentally."
 
 #: src/components/transcription/OptionsPanel.tsx:140
-#: src/components/transcription/TaskManagerPanel.tsx:721
+#: src/components/transcription/TaskManagerPanel.tsx:765
 msgid "可同時輸出多種格式至指定資料夾。"
 msgstr "Export multiple formats to the selected folder."
 
@@ -302,7 +306,7 @@ msgstr "Wu Chinese"
 msgid "四川方言 / Sichuan"
 msgstr "Sichuan dialect"
 
-#: src/components/transcription/TaskManagerPanel.tsx:939
+#: src/components/transcription/TaskManagerPanel.tsx:973
 msgid "回到任務設定"
 msgstr "Back to task settings"
 
@@ -338,8 +342,8 @@ msgstr "Tianjin dialect"
 msgid "失敗"
 msgstr "Failed"
 
-#: src/components/transcription/TaskManagerPanel.tsx:754
-#: src/components/transcription/TaskManagerPanel.tsx:1173
+#: src/components/transcription/TaskManagerPanel.tsx:800
+#: src/components/transcription/TaskManagerPanel.tsx:1231
 msgid "字幕"
 msgstr "Subtitles"
 
@@ -364,7 +368,6 @@ msgstr "Full precision"
 msgid "寧夏方言 / Ningxia"
 msgstr "Ningxia dialect"
 
-#: src/components/transcription/SettingsPanel.tsx:212
 #: src/components/transcription/RuntimePanel.tsx:20
 msgid "將音訊轉換為支援的格式。"
 msgstr "Convert audio to supported formats."
@@ -435,6 +438,11 @@ msgstr "Processed {processedSpeech}"
 msgid "已輸出"
 msgstr "Exported"
 
+#. placeholder {0}: taskDraft.files.length
+#: src/components/transcription/TaskManagerPanel.tsx:613
+msgid "已選取 {0} 個檔案"
+msgstr "{0} files selected"
+
 #: src/lib/app-constants.ts:98
 msgid "希臘文 / Greek"
 msgstr "Greek"
@@ -443,7 +451,7 @@ msgstr "Greek"
 msgid "建立可隨音訊同步顯示的字幕檔。"
 msgstr "Create subtitles synchronized with the audio."
 
-#: src/components/transcription/TaskManagerPanel.tsx:757
+#: src/components/transcription/TaskManagerPanel.tsx:805
 msgid "建立字幕檔，首次使用時需下載約 1.8 GB 的對齊模型。"
 msgstr "Create a subtitle file. The first use downloads an alignment model of about 1.8 GB."
 
@@ -467,7 +475,6 @@ msgstr "Fast"
 msgid "快速、適合大多數單次與批次轉錄工作。"
 msgstr "Fast and suitable for most single-file and batch transcription tasks."
 
-#: src/components/transcription/SettingsPanel.tsx:209
 #: src/components/transcription/ResultsPanel.tsx:185
 msgid "批次結果"
 msgstr "Batch results"
@@ -485,7 +492,7 @@ msgid "拖放檔案到這裡來建立任務"
 msgstr "Drop files here to create a task"
 
 #: src/components/transcription/ResultsPanel.tsx:112
-#: src/components/transcription/TaskManagerPanel.tsx:1118
+#: src/components/transcription/TaskManagerPanel.tsx:1176
 msgid "指定語言"
 msgstr "Specified language"
 
@@ -521,34 +528,34 @@ msgstr "Release to create a transcription task"
 msgid "整理"
 msgstr "Finalize"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1247
-#: src/components/transcription/TaskManagerPanel.tsx:1253
+#: src/components/transcription/TaskManagerPanel.tsx:1305
+#: src/components/transcription/TaskManagerPanel.tsx:1311
 msgid "數值"
 msgstr "Value"
 
 #: src/components/transcription/ResultsPanel.tsx:164
-#: src/components/transcription/TaskManagerPanel.tsx:728
-#: src/components/transcription/TaskManagerPanel.tsx:1083
-#: src/components/transcription/TaskManagerPanel.tsx:1207
+#: src/components/transcription/TaskManagerPanel.tsx:772
+#: src/components/transcription/TaskManagerPanel.tsx:1141
+#: src/components/transcription/TaskManagerPanel.tsx:1265
 msgid "文字"
 msgstr "Text"
 
-#: src/components/transcription/TaskManagerPanel.tsx:872
+#: src/components/transcription/TaskManagerPanel.tsx:906
 msgid "新增中"
 msgstr "Adding"
 
 #: src/App.tsx:113
-#: src/components/transcription/TaskManagerPanel.tsx:874
+#: src/components/transcription/TaskManagerPanel.tsx:908
 #: src/i18n.ts:19
 msgid "新增任務"
 msgstr "Add task"
 
 #. placeholder {0}: draftModel.title
-#: src/components/transcription/TaskManagerPanel.tsx:899
+#: src/components/transcription/TaskManagerPanel.tsx:933
 msgid "新增任務需要先下載 {0}；完成後會自動加入佇列。"
 msgstr "Adding a task requires downloading {0} first; it will be queued automatically when finished."
 
-#: src/components/transcription/TaskManagerPanel.tsx:903
+#: src/components/transcription/TaskManagerPanel.tsx:937
 msgid "新增任務需要先下載模型；完成後會自動加入佇列。"
 msgstr "Adding a task requires downloading a model first; it will be queued automatically when finished."
 
@@ -565,16 +572,16 @@ msgid "日文 / Japanese"
 msgstr "Japanese"
 
 #: src/components/transcription/ResultsPanel.tsx:161
-#: src/components/transcription/TaskManagerPanel.tsx:1204
+#: src/components/transcription/TaskManagerPanel.tsx:1262
 msgid "時間"
 msgstr "Time"
 
 #: src/components/transcription/ResultsPanel.tsx:120
-#: src/components/transcription/TaskManagerPanel.tsx:1150
+#: src/components/transcription/TaskManagerPanel.tsx:1208
 msgid "時間對齊"
 msgstr "Timing alignment"
 
-#: src/components/transcription/SettingsPanel.tsx:89
+#: src/components/transcription/SettingsPanel.tsx:90
 msgid "暗色"
 msgstr "Dark"
 
@@ -583,16 +590,16 @@ msgid "未偵測到 ffmpeg"
 msgstr "FFmpeg not detected"
 
 #: src/components/transcription/ResultsPanel.tsx:107
-#: src/components/transcription/TaskManagerPanel.tsx:1115
+#: src/components/transcription/TaskManagerPanel.tsx:1173
 msgid "未提供"
 msgstr "Unavailable"
 
 #: src/components/transcription/ResultsPanel.tsx:116
-#: src/components/transcription/TaskManagerPanel.tsx:1121
+#: src/components/transcription/TaskManagerPanel.tsx:1179
 msgid "未知來源"
 msgstr "Unknown source"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1011
+#: src/components/transcription/TaskManagerPanel.tsx:1069
 #: src/lib/format.ts:76
 msgid "未知錯誤"
 msgstr "Unknown error"
@@ -601,7 +608,7 @@ msgstr "Unknown error"
 msgid "未輸出"
 msgstr "Not exported"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1197
+#: src/components/transcription/TaskManagerPanel.tsx:1255
 msgid "未輸出 SRT"
 msgstr "SRT not exported"
 
@@ -618,19 +625,20 @@ msgid "查看專案連結與建置資訊。"
 msgstr "View project links and build information."
 
 #: src/components/transcription/ModelPanel.tsx:103
+#: src/components/transcription/SettingsPanel.tsx:116
 msgid "模型"
 msgstr "Model"
 
-#: src/components/transcription/TaskManagerPanel.tsx:912
+#: src/components/transcription/TaskManagerPanel.tsx:946
 msgid "模型下載失敗"
 msgstr "Model download failed"
 
-#: src/components/transcription/TaskManagerPanel.tsx:919
+#: src/components/transcription/TaskManagerPanel.tsx:953
 msgid "模型下載整體進度"
 msgstr "Overall model download progress"
 
 #: src/components/transcription/ResultsPanel.tsx:114
-#: src/components/transcription/TaskManagerPanel.tsx:1120
+#: src/components/transcription/TaskManagerPanel.tsx:1178
 msgid "模型偵測"
 msgstr "Model detected"
 
@@ -652,6 +660,7 @@ msgid "模型精度"
 msgstr "Model precision"
 
 #: src/components/transcription/TaskManagerPanel.tsx:475
+#: src/components/transcription/TaskManagerPanel.tsx:611
 #: src/i18n.ts:18
 msgid "檔案"
 msgstr "File"
@@ -664,13 +673,17 @@ msgstr "Downloading model files"
 msgid "正在估算語音量"
 msgstr "Estimating speech amount"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1025
+#: src/components/transcription/TaskManagerPanel.tsx:1083
 msgid "此任務已停止，未產生新的轉錄結果。"
 msgstr "This task was stopped without producing a new transcription result."
 
 #: src/lib/app-constants.ts:111
 msgid "江西方言 / Jiangxi"
 msgstr "Jiangxi dialect"
+
+#: src/components/transcription/TaskManagerPanel.tsx:721
+msgid "決定結果存放的位置與檔案格式。"
+msgstr "Choose where results are saved and in which formats."
 
 #: src/hooks/use-transcription-workspace.ts:431
 msgid "沒有可加入的檔案"
@@ -777,7 +790,7 @@ msgstr "Remove model"
 msgid "等待中"
 msgstr "Waiting"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1039
+#: src/components/transcription/TaskManagerPanel.tsx:1097
 msgid "等待處理"
 msgstr "Waiting to process"
 
@@ -802,7 +815,7 @@ msgid "粵語（香港口音） / Cantonese (Hong Kong accent)"
 msgstr "Cantonese (Hong Kong accent)"
 
 #: src/components/transcription/ResultsPanel.tsx:122
-#: src/components/transcription/TaskManagerPanel.tsx:1126
+#: src/components/transcription/TaskManagerPanel.tsx:1184
 msgid "精準對齊"
 msgstr "Forced alignment"
 
@@ -820,7 +833,7 @@ msgstr "Approx."
 #~ msgid "終止中 {0}"
 #~ msgstr "Cancelling {0}"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1176
+#: src/components/transcription/TaskManagerPanel.tsx:1234
 msgid "統計"
 msgstr "Statistics"
 
@@ -836,7 +849,7 @@ msgstr "Edit"
 msgid "總時間"
 msgstr "Total time"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1234
+#: src/components/transcription/TaskManagerPanel.tsx:1292
 msgid "總處理時間"
 msgstr "Total processing time"
 
@@ -860,7 +873,7 @@ msgstr "Romanian"
 msgid "義大利文 / Italian"
 msgstr "Italian"
 
-#: src/components/transcription/TaskManagerPanel.tsx:815
+#: src/components/transcription/TaskManagerPanel.tsx:866
 msgid "自動依句號、逗號等標點符號斷句，適用於 SRT 字幕產生等情況。"
 msgstr "Automatically split by punctuation such as periods and commas; useful for generating SRT subtitles and similar cases."
 
@@ -870,7 +883,7 @@ msgstr "Automatically split by punctuation such as periods and commas; useful fo
 msgid "自動偵測"
 msgstr "Auto-detect"
 
-#: src/components/transcription/SettingsPanel.tsx:185
+#: src/components/transcription/SettingsPanel.tsx:201
 msgid "自動跳過非說話片段"
 msgstr "Automatically skip non-speech segments"
 
@@ -913,7 +926,7 @@ msgstr "Decode"
 msgid "設定"
 msgstr "Settings"
 
-#: src/components/transcription/SettingsPanel.tsx:117
+#: src/components/transcription/SettingsPanel.tsx:133
 msgid "語言"
 msgstr "Language"
 
@@ -929,7 +942,7 @@ msgstr "Help"
 msgid "調整"
 msgstr "Adjust"
 
-#: src/components/transcription/SettingsPanel.tsx:180
+#: src/components/transcription/SettingsPanel.tsx:196
 msgid "調整音訊分析與語音轉錄流程。"
 msgstr "Adjust audio analysis and transcription."
 
@@ -954,7 +967,7 @@ msgstr "Guizhou dialect"
 #~ msgid "買杯咖啡"
 #~ msgstr "Buy me a coffee"
 
-#: src/components/transcription/TaskManagerPanel.tsx:782
+#: src/components/transcription/TaskManagerPanel.tsx:831
 msgid "資料"
 msgstr "Data"
 
@@ -962,7 +975,7 @@ msgstr "Data"
 msgid "越南文 / Vietnamese"
 msgstr "Vietnamese"
 
-#: src/components/transcription/SettingsPanel.tsx:87
+#: src/components/transcription/SettingsPanel.tsx:88
 msgid "跟隨系統"
 msgstr "Follow system"
 
@@ -970,34 +983,35 @@ msgstr "Follow system"
 msgid "較高準確度，適合重要錄音或較複雜的聲學環境。"
 msgstr "Higher accuracy for important recordings or more complex acoustic environments."
 
-#: src/components/transcription/SettingsPanel.tsx:160
+#: src/components/transcription/SettingsPanel.tsx:176
 msgid "載入中…"
 msgstr "Loading…"
 
-#: src/components/transcription/TaskManagerPanel.tsx:708
+#: src/components/transcription/TaskManagerPanel.tsx:710
 msgid "輸入容易辨識錯誤的人名、專有名詞或對話背景，幫助模型選擇正確用字。"
 msgstr "Enter names, specialized terms, or conversation context that are often misrecognized to help the model choose the correct wording."
 
 #: src/components/transcription/OptionsPanel.tsx:68
+#: src/components/transcription/TaskManagerPanel.tsx:720
 msgid "輸出"
 msgstr "Output"
 
 #: src/components/transcription/OptionsPanel.tsx:190
-#: src/components/transcription/TaskManagerPanel.tsx:785
+#: src/components/transcription/TaskManagerPanel.tsx:836
 msgid "輸出含分段資料，支援語言會附逐字時間戳。"
 msgstr "Output segmented data; supported languages include word-level timestamps."
 
 #: src/components/transcription/OptionsPanel.tsx:137
-#: src/components/transcription/TaskManagerPanel.tsx:718
+#: src/components/transcription/TaskManagerPanel.tsx:762
 msgid "輸出格式"
 msgstr "Output formats"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1159
+#: src/components/transcription/TaskManagerPanel.tsx:1217
 msgid "輸出檔案"
 msgstr "Output files"
 
 #: src/components/transcription/OptionsPanel.tsx:150
-#: src/components/transcription/TaskManagerPanel.tsx:731
+#: src/components/transcription/TaskManagerPanel.tsx:777
 msgid "輸出純文字逐字稿。"
 msgstr "Export a plain-text transcript."
 
@@ -1010,11 +1024,11 @@ msgstr "Output results"
 msgid "輸出語言"
 msgstr "Output language"
 
-#: src/components/transcription/TaskManagerPanel.tsx:655
+#: src/components/transcription/TaskManagerPanel.tsx:727
 msgid "輸出資料夾"
 msgstr "Output folder"
 
-#: src/components/transcription/SettingsPanel.tsx:179
+#: src/components/transcription/SettingsPanel.tsx:195
 #: src/components/transcription/TranscriptionProgressPanel.tsx:68
 msgid "轉錄"
 msgstr "Transcribe"
@@ -1028,7 +1042,7 @@ msgstr "Transcribing"
 msgid "轉錄任務"
 msgstr "Transcription tasks"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1008
+#: src/components/transcription/TaskManagerPanel.tsx:1066
 msgid "轉錄失敗"
 msgstr "Transcription failed"
 
@@ -1036,7 +1050,7 @@ msgstr "Transcription failed"
 msgid "轉錄完成"
 msgstr "Transcription complete"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1022
+#: src/components/transcription/TaskManagerPanel.tsx:1080
 msgid "轉錄已終止"
 msgstr "Transcription cancelled"
 
@@ -1051,9 +1065,9 @@ msgid "轉錄設定"
 msgstr "Transcription settings"
 
 #: src/components/transcription/ResultsPanel.tsx:103
-#: src/components/transcription/TaskManagerPanel.tsx:619
-#: src/components/transcription/TaskManagerPanel.tsx:634
-#: src/components/transcription/TaskManagerPanel.tsx:1123
+#: src/components/transcription/TaskManagerPanel.tsx:654
+#: src/components/transcription/TaskManagerPanel.tsx:671
+#: src/components/transcription/TaskManagerPanel.tsx:1181
 msgid "轉錄語言"
 msgstr "Transcription language"
 
@@ -1066,15 +1080,19 @@ msgstr "Transcription progress {0}%"
 msgid "轉錄進度摘要"
 msgstr "Transcription progress summary"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1100
+#: src/components/transcription/TaskManagerPanel.tsx:639
+msgid "辨識"
+msgstr "Recognition"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1158
 msgid "辨識到語音後，逐字稿會顯示在這裡。"
 msgstr "The transcript appears here after speech is detected."
 
-#: src/components/transcription/TaskManagerPanel.tsx:690
+#: src/components/transcription/TaskManagerPanel.tsx:692
 msgid "辨識提示詞"
 msgstr "Recognition prompt"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1170
+#: src/components/transcription/TaskManagerPanel.tsx:1228
 msgid "逐字稿"
 msgstr "Transcript"
 
@@ -1096,13 +1114,17 @@ msgstr "Speed and quality"
 msgid "進度"
 msgstr "Progress"
 
-#: src/components/transcription/TaskManagerPanel.tsx:683
+#: src/components/transcription/TaskManagerPanel.tsx:755
 msgid "選取"
 msgstr "Select"
 
-#: src/components/transcription/SettingsPanel.tsx:112
+#: src/components/transcription/SettingsPanel.tsx:128
 msgid "選擇介面語言與主題配色。"
 msgstr "Choose the interface language and theme."
+
+#: src/components/transcription/TaskManagerPanel.tsx:641
+msgid "選擇模型品質、語言，並提供辨識提示。"
+msgstr "Choose model quality and language, and add recognition hints."
 
 #: src/components/transcription/TaskManagerPanel.tsx:533
 msgid "選擇檔案"
@@ -1113,7 +1135,7 @@ msgid "選擇轉錄模型"
 msgstr "Choose a transcription model"
 
 #: src/components/transcription/ResultsPanel.tsx:124
-#: src/components/transcription/TaskManagerPanel.tsx:1128
+#: src/components/transcription/TaskManagerPanel.tsx:1186
 msgid "部分對齊"
 msgstr "Partial alignment"
 
@@ -1121,7 +1143,7 @@ msgstr "Partial alignment"
 msgid "重新下載"
 msgstr "Redownload"
 
-#: src/components/transcription/TaskManagerPanel.tsx:956
+#: src/components/transcription/TaskManagerPanel.tsx:990
 msgid "重新下載並加入佇列"
 msgstr "Download again and add to queue"
 
@@ -1129,7 +1151,7 @@ msgstr "Download again and add to queue"
 msgid "重新整理"
 msgstr "Refresh"
 
-#: src/components/transcription/TaskManagerPanel.tsx:670
+#: src/components/transcription/TaskManagerPanel.tsx:742
 msgid "重置"
 msgstr "Reset"
 
@@ -1190,8 +1212,8 @@ msgstr "Korean"
 msgid "音訊準備"
 msgstr "Audio preparation"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1244
-#: src/components/transcription/TaskManagerPanel.tsx:1250
+#: src/components/transcription/TaskManagerPanel.tsx:1302
+#: src/components/transcription/TaskManagerPanel.tsx:1308
 msgid "項目"
 msgstr "Item"
 
@@ -1199,7 +1221,7 @@ msgstr "Item"
 msgid "預填"
 msgstr "Prefill"
 
-#: src/components/transcription/TaskManagerPanel.tsx:679
+#: src/components/transcription/TaskManagerPanel.tsx:751
 msgid "預設使用來源檔案所在資料夾"
 msgstr "Default to the source file folder"
 
