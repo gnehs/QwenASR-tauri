@@ -3,7 +3,7 @@ use std::{env, path::PathBuf, time::Instant};
 use qwen3_asr::{
     audio,
     backend::mlx::memory,
-    inference::{AsrInference, TranscribeResult},
+    inference::{AsrInference, InferenceTimings, StreamingControl},
     tensor::Device,
 };
 
@@ -42,7 +42,10 @@ fn parse_args() -> Result<Args> {
     };
     let mut iter = raw.into_iter();
     while let Some(arg) = iter.next() {
-        let mut value = || iter.next().ok_or_else(|| format!("{arg} needs a value\n{USAGE}"));
+        let mut value = || {
+            iter.next()
+                .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))
+        };
         match arg.as_str() {
             "--bits" => args.bits = Some(value()?.parse()?),
             "--batch" => {
@@ -119,8 +122,7 @@ impl Run {
     }
 }
 
-fn encoder_ms(result: &TranscribeResult) -> u128 {
-    let t = &result.timings;
+fn encoder_ms(t: &InferenceTimings) -> u128 {
     t.mel_ms + t.audio_encoder_ms + t.prompt_ms
 }
 
@@ -130,7 +132,7 @@ fn run_sequential(asr: &AsrInference, chunks: &[&[f32]], language: &str) -> Resu
     let mut run = Run::new("sequential".to_string());
     for chunk in chunks {
         let result = asr.transcribe_samples_with_context(chunk, "", Some(language))?;
-        run.encoder_ms += encoder_ms(&result);
+        run.encoder_ms += encoder_ms(&result.timings);
         run.prefill_ms += result.timings.prefill_ms;
         run.decode_ms += result.timings.decode_ms;
         run.decode_steps += result.timings.generated_tokens;
@@ -139,7 +141,9 @@ fn run_sequential(asr: &AsrInference, chunks: &[&[f32]], language: &str) -> Resu
         run.texts.push(result.text);
     }
     run.wall_ms = started.elapsed().as_millis();
-    run.peak_bytes = memory::stats().map_err(|s| format!("stats failed: {s}"))?.peak;
+    run.peak_bytes = memory::stats()
+        .map_err(|s| format!("stats failed: {s}"))?
+        .peak;
     Ok(run)
 }
 
@@ -159,20 +163,30 @@ fn run_batched(
     let mut run = Run::new(label);
     for group in order.chunks(batch) {
         let samples: Vec<&[f32]> = group.iter().map(|&i| chunks[i]).collect();
-        let results = asr.transcribe_samples_batch(&samples, "", Some(language))?;
-        let steps = results.iter().map(|r| r.timings.generated_tokens).max().unwrap_or(0);
+        let batch = asr.transcribe_samples_batch(&samples, "", Some(language), |_| {
+            StreamingControl::Continue
+        })?;
+        let steps = batch
+            .sequences
+            .iter()
+            .map(|sequence| sequence.transcription.timings.generated_tokens)
+            .max()
+            .unwrap_or(0);
         run.decode_steps += steps;
         run.slot_steps += steps * group.len();
-        run.prefill_ms += results[0].timings.prefill_ms;
-        run.decode_ms += results[0].timings.decode_ms;
-        for (&index, result) in group.iter().zip(results) {
-            run.encoder_ms += encoder_ms(&result);
+        run.prefill_ms += batch.timings.prefill_ms;
+        run.decode_ms += batch.timings.decode_ms;
+        run.encoder_ms += encoder_ms(&batch.timings);
+        for (&index, sequence) in group.iter().zip(batch.sequences) {
+            let result = sequence.transcription;
             tokens[index] = result.timings.generated_tokens;
             texts[index] = result.text;
         }
     }
     run.wall_ms = started.elapsed().as_millis();
-    run.peak_bytes = memory::stats().map_err(|s| format!("stats failed: {s}"))?.peak;
+    run.peak_bytes = memory::stats()
+        .map_err(|s| format!("stats failed: {s}"))?
+        .peak;
     run.texts = texts;
     run.tokens = tokens;
     Ok(run)
@@ -242,7 +256,12 @@ fn main() -> Result<()> {
 
     // Compile kernels for both paths before anything is timed.
     asr.transcribe_samples_with_context(chunks[0], "", Some(&args.language))?;
-    asr.transcribe_samples_batch(&chunks[..2.min(chunks.len())], "", Some(&args.language))?;
+    asr.transcribe_samples_batch(
+        &chunks[..2.min(chunks.len())],
+        "",
+        Some(&args.language),
+        |_| StreamingControl::Continue,
+    )?;
 
     let in_order: Vec<usize> = (0..chunks.len()).collect();
     let mut reference: Option<Run> = None;
@@ -254,7 +273,14 @@ fn main() -> Result<()> {
             reference.get_or_insert(run);
         }
         for &batch in &args.batches {
-            let run = run_batched(&asr, &chunks, &in_order, batch, &args.language, format!("batch{batch}"))?;
+            let run = run_batched(
+                &asr,
+                &chunks,
+                &in_order,
+                batch,
+                &args.language,
+                format!("batch{batch}"),
+            )?;
             run.print();
             if round == 0 {
                 if let Some(reference) = &reference {
@@ -267,7 +293,14 @@ fn main() -> Result<()> {
                 };
                 let mut sorted = in_order.clone();
                 sorted.sort_by_key(|&i| reference.tokens[i]);
-                let run = run_batched(&asr, &chunks, &sorted, batch, &args.language, format!("batch{batch}-sorted"))?;
+                let run = run_batched(
+                    &asr,
+                    &chunks,
+                    &sorted,
+                    batch,
+                    &args.language,
+                    format!("batch{batch}-sorted"),
+                )?;
                 run.print();
                 if round == 0 {
                     compare(reference, &run);

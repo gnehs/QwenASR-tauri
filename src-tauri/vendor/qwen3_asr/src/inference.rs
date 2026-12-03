@@ -317,7 +317,7 @@ impl AsrInference {
         language: Option<&str>,
         timings: &mut InferenceTimings,
     ) -> Result<EncodedPrompt> {
-        let duration_seconds = samples.len() as f64 / MEL_SAMPLE_RATE as f64;
+        let duration_seconds = samples_duration_seconds(samples);
 
         let mel_started = Instant::now();
         let mel = self.mel_extractor.extract(samples, self.device)?;
@@ -387,26 +387,56 @@ impl AsrInference {
     /// row `b` sees positions `j - pad_b` and never attends to its padding. Rows
     /// that reach EOS keep stepping with the batch and their output is ignored.
     ///
-    /// Each result carries its own mel, encoder, prompt and token counts.
-    /// `prefill_ms`, `decode_ms` and `total_ms` are shared by the whole batch.
-    pub fn transcribe_samples_batch(
+    /// `on_step` runs after each prompt is encoded and after each decoder step
+    /// that leaves a row unfinished. Returning [`StreamingControl::Stop`] ends
+    /// the batch before the next encoder or decoder step; unfinished rows then
+    /// report [`StreamingStatus::StoppedByCallback`].
+    ///
+    /// Each sequence's timings carry only its own mel, encoder, prompt,
+    /// postprocess and token counts. Prefill, decode and total time are shared
+    /// by the batch and appear once, in [`BatchTranscribeResult::timings`].
+    pub fn transcribe_samples_batch<F>(
         &self,
         chunks: &[&[f32]],
         context: &str,
         language: Option<&str>,
-    ) -> Result<Vec<TranscribeResult>> {
-        anyhow::ensure!(!chunks.is_empty(), "batch transcription needs at least one chunk");
+        mut on_step: F,
+    ) -> Result<BatchTranscribeResult>
+    where
+        F: FnMut(&BatchStep) -> StreamingControl,
+    {
+        anyhow::ensure!(
+            !chunks.is_empty(),
+            "batch transcription needs at least one chunk"
+        );
         let batch_started = Instant::now();
         let compute_dtype = self.text_decoder.dtype();
         let text_config = &self.config.thinker_config.text_config;
         let batch = chunks.len();
 
         let mut timings: Vec<InferenceTimings> = vec![InferenceTimings::default(); batch];
-        let prompts = chunks
-            .iter()
-            .zip(timings.iter_mut())
-            .map(|(samples, timings)| self.encode_prompt(samples, context, language, timings))
-            .collect::<Result<Vec<_>>>()?;
+        let mut sequences = vec![SequenceProgress::default(); batch];
+        let mut prompts = Vec::with_capacity(batch);
+        for (samples, row_timings) in chunks.iter().zip(timings.iter_mut()) {
+            prompts.push(self.encode_prompt(samples, context, language, row_timings)?);
+            let step = BatchStep {
+                encoded_prompts: prompts.len(),
+                step: 0,
+                sequences: &sequences,
+            };
+            if on_step(&step) == StreamingControl::Stop {
+                return self.finish_batch(
+                    chunks,
+                    vec![Vec::new(); batch],
+                    &sequences,
+                    true,
+                    timings,
+                    InferenceTimings::default(),
+                    batch_started,
+                    language,
+                );
+            }
+        }
 
         let max_len = prompts.iter().map(|p| p.seq_len).max().unwrap_or(0);
         let pads: Vec<usize> = prompts.iter().map(|p| max_len - p.seq_len).collect();
@@ -427,6 +457,7 @@ impl AsrInference {
             .collect();
         let hidden_states = Tensor::cat(&rows, 0);
 
+        let mut batch_timings = InferenceTimings::default();
         let prefill_started = Instant::now();
         let max_total_positions = max_len + MAX_NEW_TOKENS;
         let (all_cos, all_sin) = self.rope_table(max_total_positions);
@@ -447,7 +478,7 @@ impl AsrInference {
             Some(&mask),
         );
         logits.eval();
-        let prefill_ms = prefill_started.elapsed().as_millis();
+        batch_timings.prefill_ms = prefill_started.elapsed().as_millis();
 
         let decode_started = Instant::now();
         // With no padding the decode mask is all zeros; skip it so B=1 runs the
@@ -459,27 +490,37 @@ impl AsrInference {
         });
         let eos_token_ids = [ENDOFTEXT_TOKEN_ID, IM_END_TOKEN_ID];
         let mut generated_ids: Vec<Vec<i64>> = vec![Vec::new(); batch];
-        let mut finished = vec![false; batch];
+        let mut stopped = false;
         let mut next_logits = logits.squeeze_dim(1);
 
-        for current_pos in max_len..max_total_positions {
+        for (step, current_pos) in (max_len..max_total_positions).enumerate() {
             let next_tokens = next_logits.argmax(-1, false);
-            for ((token, ids), done) in next_tokens
+            for ((token, ids), sequence) in next_tokens
                 .to_vec_i64()
                 .into_iter()
                 .zip(generated_ids.iter_mut())
-                .zip(finished.iter_mut())
+                .zip(sequences.iter_mut())
             {
-                if *done {
+                if sequence.finished {
                     continue;
                 }
                 if eos_token_ids.contains(&token) {
-                    *done = true;
+                    sequence.finished = true;
                 } else {
                     ids.push(token);
+                    sequence.generated_tokens = ids.len();
                 }
             }
-            if finished.iter().all(|&done| done) {
+            if sequences.iter().all(|sequence| sequence.finished) {
+                break;
+            }
+            let progress = BatchStep {
+                encoded_prompts: batch,
+                step: step + 1,
+                sequences: &sequences,
+            };
+            if on_step(&progress) == StreamingControl::Stop {
+                stopped = true;
                 break;
             }
 
@@ -496,35 +537,77 @@ impl AsrInference {
 
             next_logits = self
                 .text_decoder
-                .forward(&next_hidden, &new_cos, &new_sin, &mut kv_cache, step_mask.as_ref())
+                .forward(
+                    &next_hidden,
+                    &new_cos,
+                    &new_sin,
+                    &mut kv_cache,
+                    step_mask.as_ref(),
+                )
                 .squeeze_dim(1);
         }
-        let decode_ms = decode_started.elapsed().as_millis();
+        batch_timings.decode_ms = decode_started.elapsed().as_millis();
 
-        let total_ms = batch_started.elapsed().as_millis();
-        prompts
-            .into_iter()
+        self.finish_batch(
+            chunks,
+            generated_ids,
+            &sequences,
+            stopped,
+            timings,
+            batch_timings,
+            batch_started,
+            language,
+        )
+    }
+
+    /// Decodes each row's tokens and assigns its status.
+    #[allow(clippy::too_many_arguments)]
+    fn finish_batch(
+        &self,
+        chunks: &[&[f32]],
+        generated_ids: Vec<Vec<i64>>,
+        sequences: &[SequenceProgress],
+        stopped: bool,
+        row_timings: Vec<InferenceTimings>,
+        mut batch_timings: InferenceTimings,
+        batch_started: Instant,
+        language: Option<&str>,
+    ) -> Result<BatchTranscribeResult> {
+        let mut results = Vec::with_capacity(generated_ids.len());
+        for (((samples, ids), sequence), mut timings) in chunks
+            .iter()
             .zip(generated_ids)
-            .zip(timings)
-            .map(|((prompt, ids), mut timings)| {
-                if ids.len() == MAX_NEW_TOKENS {
-                    tracing::warn!("batched chunk reached the {MAX_NEW_TOKENS}-token limit");
-                }
-                let raw_text = self.tokenizer.decode(&ids)?;
-                let (language_detected, text) = parse_asr_output(&raw_text, language.is_some());
-                timings.prefill_ms = prefill_ms;
-                timings.decode_ms = decode_ms;
-                timings.total_ms = total_ms;
-                timings.generated_tokens = ids.len();
-                Ok(TranscribeResult {
+            .zip(sequences)
+            .zip(row_timings)
+        {
+            let status = batch_sequence_status(*sequence, stopped);
+            let postprocess_started = Instant::now();
+            let raw_text = self.tokenizer.decode(&ids)?;
+            let (language_detected, text) = parse_asr_output(&raw_text, language.is_some());
+            timings.postprocess_ms = postprocess_started.elapsed().as_millis();
+            timings.generated_tokens = ids.len();
+
+            batch_timings.mel_ms += timings.mel_ms;
+            batch_timings.audio_encoder_ms += timings.audio_encoder_ms;
+            batch_timings.prompt_ms += timings.prompt_ms;
+            batch_timings.postprocess_ms += timings.postprocess_ms;
+            batch_timings.generated_tokens += timings.generated_tokens;
+            results.push(StreamingTranscribeResult {
+                transcription: TranscribeResult {
                     text,
                     language: language_detected,
                     raw_output: raw_text,
-                    duration_seconds: prompt.duration_seconds,
+                    duration_seconds: samples_duration_seconds(samples),
                     timings,
-                })
-            })
-            .collect()
+                },
+                status,
+            });
+        }
+        batch_timings.total_ms = batch_started.elapsed().as_millis();
+        Ok(BatchTranscribeResult {
+            sequences: results,
+            timings: batch_timings,
+        })
     }
 
     fn build_prompt(
@@ -574,6 +657,22 @@ impl AsrInference {
 
         Ok((tokens, audio_positions))
     }
+}
+
+/// A row that reached EOS is complete. Otherwise the batch either stopped
+/// early or ran the full decode budget without this row finishing.
+fn batch_sequence_status(sequence: SequenceProgress, stopped: bool) -> StreamingStatus {
+    if sequence.finished {
+        StreamingStatus::Completed
+    } else if stopped {
+        StreamingStatus::StoppedByCallback
+    } else {
+        StreamingStatus::ReachedTokenLimit
+    }
+}
+
+fn samples_duration_seconds(samples: &[f32]) -> f64 {
+    samples.len() as f64 / MEL_SAMPLE_RATE as f64
 }
 
 struct EncodedPrompt {
@@ -657,6 +756,30 @@ pub struct PartialTranscription {
 pub struct StreamingTranscribeResult {
     pub transcription: TranscribeResult,
     pub status: StreamingStatus,
+}
+
+/// One row's decode state within a batch.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SequenceProgress {
+    pub generated_tokens: usize,
+    pub finished: bool,
+}
+
+/// Batch progress passed to the `transcribe_samples_batch` callback.
+#[derive(Debug)]
+pub struct BatchStep<'a> {
+    /// Prompts whose mel and audio encoder have run, in chunk order.
+    pub encoded_prompts: usize,
+    /// Decoder steps completed; 0 while prompts are still being encoded.
+    pub step: usize,
+    pub sequences: &'a [SequenceProgress],
+}
+
+/// Per-chunk results of a batched transcription, in input order.
+pub struct BatchTranscribeResult {
+    pub sequences: Vec<StreamingTranscribeResult>,
+    /// Summed per-chunk work plus the batch's shared prefill, decode and total time.
+    pub timings: InferenceTimings,
 }
 
 fn dispatch_partial<F>(
@@ -799,12 +922,19 @@ mod tests {
         let mask = batch_prefill_mask(&[0, 1], seq_len);
         let visible = |row: usize, query: usize| -> Vec<bool> {
             let start = (row * seq_len + query) * seq_len;
-            mask[start..start + seq_len].iter().map(|v| *v == 0.0).collect()
+            mask[start..start + seq_len]
+                .iter()
+                .map(|v| *v == 0.0)
+                .collect()
         };
 
         assert_eq!(visible(0, 0), vec![true, false, false]);
         assert_eq!(visible(0, 2), vec![true, true, true]);
-        assert_eq!(visible(1, 0), vec![true, false, false], "padding query sees itself");
+        assert_eq!(
+            visible(1, 0),
+            vec![true, false, false],
+            "padding query sees itself"
+        );
         assert_eq!(visible(1, 1), vec![false, true, false]);
         assert_eq!(visible(1, 2), vec![false, true, true]);
         assert!(mask.iter().all(|v| *v == 0.0 || *v == f32::NEG_INFINITY));
@@ -817,6 +947,35 @@ mod tests {
         assert_eq!(
             visible,
             vec![true, true, true, true, false, false, true, true]
+        );
+    }
+
+    #[test]
+    fn batch_rows_report_completion_stop_or_token_limit() {
+        let finished = SequenceProgress {
+            generated_tokens: 12,
+            finished: true,
+        };
+        let running = SequenceProgress {
+            generated_tokens: MAX_NEW_TOKENS,
+            finished: false,
+        };
+
+        assert_eq!(
+            batch_sequence_status(finished, false),
+            StreamingStatus::Completed
+        );
+        assert_eq!(
+            batch_sequence_status(finished, true),
+            StreamingStatus::Completed
+        );
+        assert_eq!(
+            batch_sequence_status(running, true),
+            StreamingStatus::StoppedByCallback
+        );
+        assert_eq!(
+            batch_sequence_status(running, false),
+            StreamingStatus::ReachedTokenLimit
         );
     }
 
