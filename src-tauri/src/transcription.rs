@@ -1314,13 +1314,6 @@ fn transcribe_with_context(
     let chunks = vad_analysis.chunks;
     let total_chunk_audio_ms = vad_analysis.chunk_audio_ms.max(1);
     let skipped_silence_ms = vad_analysis.skipped_silence_ms;
-    let mut processed_audio_ms = 0u64;
-    let mut processed_asr_work_ms = 0u64;
-    let mut transcript_parts = Vec::with_capacity(chunks.len());
-    let specified_language = normalize_output_language(options.language.as_deref());
-    let mut detected_languages = Vec::new();
-    let mut pending_chunks = Vec::with_capacity(chunks.len());
-    let mut vad_estimated_segments = Vec::new();
     let total_chunks = chunks.len();
     let total_asr_work_ms = total_chunk_work_ms(&chunks);
     let vad_message = if !options.auto_skip_non_speech {
@@ -1361,250 +1354,53 @@ fn transcribe_with_context(
 
     let output_language = normalize_output_language(options.language.as_deref());
     let asr_language = normalize_asr_language(output_language.as_deref());
-    let language_forced = asr_language.is_some();
-    let asr_started = Instant::now();
+    let mut stage = AsrStage {
+        app,
+        progress_started,
+        audio_path,
+        file_index,
+        total_files,
+        total_chunks,
+        total_chunk_audio_ms,
+        skipped_silence_ms,
+        percent_start: progress_between(range_start, range_end, TRANSCRIBE_PHASE_START),
+        percent_end: range_end,
+        total_asr_work_ms,
+        asr_started: Instant::now(),
+        segment_by_punctuation: options.segment_by_punctuation,
+        language_forced: asr_language.is_some(),
+        output_language,
+        asr_language,
+        timings,
+        processed_audio_ms: 0,
+        processed_asr_work_ms: 0,
+        transcript_parts: Vec::with_capacity(total_chunks),
+        detected_languages: Vec::new(),
+        pending_chunks: Vec::with_capacity(total_chunks),
+        vad_estimated_segments: Vec::new(),
+    };
 
     for (index, chunk) in chunks.iter().enumerate() {
-        check_cancelled(cancel)?;
-        let chunk_index = index + 1;
-        let confirmed_segment_count = vad_estimated_segments.len();
-        let before_ratio = processed_asr_work_ms as f64 / total_asr_work_ms as f64;
-        let before_percent = progress_between(
-            progress_between(range_start, range_end, TRANSCRIBE_PHASE_START),
-            range_end,
-            before_ratio,
-        );
-        let before_eta_ms =
-            estimate_remaining_ms(asr_started, processed_asr_work_ms, total_asr_work_ms);
-        let after_ratio = processed_asr_work_ms.saturating_add(chunk_work_ms(*chunk)) as f64
-            / total_asr_work_ms as f64;
-        let after_percent = progress_between(
-            progress_between(range_start, range_end, TRANSCRIBE_PHASE_START),
-            range_end,
-            after_ratio,
-        );
-        emit_chunk_progress(
-            app,
-            progress_started,
-            audio_path,
-            file_index,
-            total_files,
-            chunk_index,
-            total_chunks,
+        transcribe_chunk(
+            &mut stage,
+            engine,
+            &normalized_samples,
+            &options.context,
+            index + 1,
             *chunk,
-            processed_audio_ms,
-            total_chunk_audio_ms,
-            skipped_silence_ms,
-            before_percent,
-            before_eta_ms,
-            "transcribingSegments",
-            &format!("轉錄第 {chunk_index} / {total_chunks} 個有聲片段"),
-            Some(confirmed_segment_count),
-            Some(Vec::new()),
-            Some(timings.clone()),
-        );
-
-        let asr_chunk_started = Instant::now();
-        let chunk_samples = normalized_samples[chunk.start_sample..chunk.end_sample].to_vec();
-        let chunk_samples_f32 = normalized_i16_to_f32(&chunk_samples);
-        let raw_result = if app.streams_partial_transcript() {
-            let mut last_streamed_source_text = String::new();
-            let mut last_stream_emit = None::<Instant>;
-            let mut stream_error = None;
-            let streaming_result = engine
-                .transcribe_samples_with_context_streaming(
-                    &chunk_samples_f32,
-                    &options.context,
-                    asr_language.as_deref(),
-                    |partial| {
-                        if cancel.load(Ordering::Acquire) {
-                            return StreamingControl::Stop;
-                        }
-
-                        let partial_text = if language_forced {
-                            truncate_repeated_language_turn(partial.text.trim())
-                        } else if let Some(text) = parse_auto_asr_text(&partial.raw_output) {
-                            text
-                        } else {
-                            return StreamingControl::Continue;
-                        };
-                        let partial_text = collapse_spaced_acronyms(partial_text);
-                        if partial_text.trim().is_empty()
-                            || partial_text == last_streamed_source_text
-                        {
-                            return StreamingControl::Continue;
-                        }
-                        if last_stream_emit.is_some_and(|last| {
-                            last.elapsed().as_millis() < STREAM_UPDATE_INTERVAL_MS
-                        }) {
-                            return StreamingControl::Continue;
-                        }
-
-                        let source_text = partial_text.clone();
-                        let partial_text = match convert_text_for_output_language(
-                            partial_text,
-                            output_language.as_deref(),
-                        ) {
-                            Ok(text) => text,
-                            Err(error) => {
-                                stream_error = Some(error);
-                                return StreamingControl::Stop;
-                            }
-                        };
-                        let partial_segments = build_approximate_segments_with_offset(
-                            &partial_text,
-                            chunk.duration_ms(),
-                            chunk.start_ms(),
-                            options.segment_by_punctuation,
-                            punctuation_profile_for_chunk(
-                                asr_language.as_deref(),
-                                Some(partial.language.as_str()),
-                            ),
-                        );
-                        let stream_percent = progress_between(
-                            before_percent,
-                            after_percent,
-                            estimated_stream_progress_ratio(partial.generated_tokens),
-                        );
-                        emit_chunk_progress(
-                            app,
-                            progress_started,
-                            audio_path,
-                            file_index,
-                            total_files,
-                            chunk_index,
-                            total_chunks,
-                            *chunk,
-                            processed_audio_ms,
-                            total_chunk_audio_ms,
-                            skipped_silence_ms,
-                            stream_percent,
-                            before_eta_ms.map(|eta_ms| {
-                                eta_ms.saturating_sub(asr_chunk_started.elapsed().as_millis())
-                            }),
-                            "transcribingSegments",
-                            &format!("轉錄第 {chunk_index} / {total_chunks} 個有聲片段"),
-                            Some(confirmed_segment_count),
-                            Some(partial_segments),
-                            Some(timings.clone()),
-                        );
-                        last_streamed_source_text = source_text;
-                        last_stream_emit = Some(Instant::now());
-                        StreamingControl::Continue
-                    },
-                )
-                .map_err(|error| {
-                    AppError::Transcription(format!(
-                        "Qwen3-ASR failed to transcribe chunk {chunk_index}/{total_chunks}: {error}"
-                    ))
-                })?;
-            if let Some(error) = stream_error {
-                return Err(error);
-            }
-            if streaming_result.status == StreamingStatus::StoppedByCallback {
-                check_cancelled(cancel)?;
-                return Err(AppError::Transcription(format!(
-                    "Qwen3-ASR streaming stopped unexpectedly on chunk {chunk_index}/{total_chunks}."
-                )));
-            }
-            if streaming_result.status == StreamingStatus::ReachedTokenLimit {
-                return Err(AppError::Transcription(format!(
-                    "Qwen3-ASR reached its token limit on chunk {chunk_index}/{total_chunks}; the chunk may be truncated."
-                )));
-            }
-            streaming_result.transcription
-        } else {
-            engine
-                .transcribe_samples_with_context(
-                    &chunk_samples_f32,
-                    &options.context,
-                    asr_language.as_deref(),
-                )
-                .map_err(|error| {
-                    AppError::Transcription(format!(
-                        "Qwen3-ASR failed to transcribe chunk {chunk_index}/{total_chunks}: {error}"
-                    ))
-                })?
-        };
-        check_cancelled(cancel)?;
-        let asr_chunk_elapsed_ms = asr_chunk_started.elapsed().as_millis();
-        timings.asr_ms = timings.asr_ms.saturating_add(asr_chunk_elapsed_ms);
-        add_inference_timings(&mut timings, &raw_result.timings);
-        timings.asr_chunk_count = timings.asr_chunk_count.saturating_add(1);
-
-        let raw_chunk_text = normalize_asr_text(&raw_result, language_forced);
-        let chunk_text =
-            convert_text_for_output_language(raw_chunk_text.clone(), output_language.as_deref())?;
-        if !raw_chunk_text.trim().is_empty() {
-            let chunk_detected_language = parse_auto_asr_language(&raw_result.raw_output)
-                .map(str::to_string)
-                .or_else(|| {
-                    (!raw_result.language.eq_ignore_ascii_case("unknown"))
-                        .then(|| raw_result.language.clone())
-                });
-            if specified_language.is_none() {
-                if let Some(language) = chunk_detected_language.as_deref() {
-                    detected_languages.push(language.to_string());
-                }
-            }
-            let alignment_language = alignment_language(
-                asr_language.as_deref(),
-                chunk_detected_language.as_deref().unwrap_or(""),
-            );
-            let chunk_punctuation_profile = punctuation_profile_for_chunk(
-                asr_language.as_deref(),
-                chunk_detected_language.as_deref(),
-            );
-            transcript_parts.push(chunk_text.clone());
-            vad_estimated_segments.extend(build_approximate_segments_with_offset(
-                &chunk_text,
-                chunk.duration_ms(),
-                chunk.start_ms(),
-                options.segment_by_punctuation,
-                chunk_punctuation_profile,
-            ));
-            pending_chunks.push(PendingChunk {
-                chunk_index,
-                range: *chunk,
-                raw_text: raw_chunk_text,
-                output_text: chunk_text,
-                alignment_language,
-                punctuation_profile: chunk_punctuation_profile,
-            });
-        }
-
-        processed_audio_ms = processed_audio_ms.saturating_add(chunk.duration_ms());
-        processed_asr_work_ms = processed_asr_work_ms.saturating_add(chunk_work_ms(*chunk));
-        let after_ratio = processed_asr_work_ms as f64 / total_asr_work_ms as f64;
-        let after_percent = progress_between(
-            progress_between(range_start, range_end, TRANSCRIBE_PHASE_START),
-            range_end,
-            after_ratio,
-        );
-        let after_eta_ms =
-            estimate_remaining_ms(asr_started, processed_asr_work_ms, total_asr_work_ms);
-        emit_chunk_progress(
-            app,
-            progress_started,
-            audio_path,
-            file_index,
-            total_files,
-            chunk_index,
-            total_chunks,
-            *chunk,
-            processed_audio_ms.min(total_chunk_audio_ms),
-            total_chunk_audio_ms,
-            skipped_silence_ms,
-            after_percent,
-            after_eta_ms,
-            "transcribingSegments",
-            &format!("完成第 {chunk_index} / {total_chunks} 個有聲片段"),
-            Some(confirmed_segment_count),
-            Some(vad_estimated_segments[confirmed_segment_count..].to_vec()),
-            Some(timings.clone()),
-        );
+            cancel,
+        )?;
     }
 
+    let AsrStage {
+        output_language: specified_language,
+        mut timings,
+        transcript_parts,
+        detected_languages,
+        pending_chunks,
+        vad_estimated_segments,
+        ..
+    } = stage;
     let duration_ms = started.elapsed().as_millis();
     timings.total_ms = duration_ms;
 
@@ -1635,6 +1431,312 @@ fn transcribe_with_context(
         duration_ms,
         timings,
     })
+}
+
+/// ASR-stage state for one file: fixed progress context plus everything the
+/// stage accumulates as chunks finish in order.
+struct AsrStage<'a> {
+    app: &'a dyn ProgressEmitter,
+    progress_started: Instant,
+    audio_path: &'a str,
+    file_index: usize,
+    total_files: usize,
+    total_chunks: usize,
+    total_chunk_audio_ms: u64,
+    skipped_silence_ms: u64,
+    percent_start: f64,
+    percent_end: f64,
+    total_asr_work_ms: u64,
+    asr_started: Instant,
+    segment_by_punctuation: bool,
+    language_forced: bool,
+    output_language: Option<String>,
+    asr_language: Option<String>,
+    timings: TranscriptionTimings,
+    processed_audio_ms: u64,
+    processed_asr_work_ms: u64,
+    transcript_parts: Vec<String>,
+    detected_languages: Vec<String>,
+    pending_chunks: Vec<PendingChunk>,
+    vad_estimated_segments: Vec<TranscriptSegment>,
+}
+
+impl AsrStage<'_> {
+    fn percent_at(&self, asr_work_ms: u64) -> f64 {
+        progress_between(
+            self.percent_start,
+            self.percent_end,
+            asr_work_ms as f64 / self.total_asr_work_ms as f64,
+        )
+    }
+
+    fn remaining_ms(&self) -> Option<u128> {
+        estimate_remaining_ms(
+            self.asr_started,
+            self.processed_asr_work_ms,
+            self.total_asr_work_ms,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn emit(
+        &self,
+        chunk_index: usize,
+        chunk: AudioRange,
+        percent: f64,
+        eta_ms: Option<u128>,
+        message: &str,
+        partial_segments_start: Option<usize>,
+        partial_segments: Option<Vec<TranscriptSegment>>,
+    ) {
+        emit_chunk_progress(
+            self.app,
+            self.progress_started,
+            self.audio_path,
+            self.file_index,
+            self.total_files,
+            chunk_index,
+            self.total_chunks,
+            chunk,
+            self.processed_audio_ms.min(self.total_chunk_audio_ms),
+            self.total_chunk_audio_ms,
+            self.skipped_silence_ms,
+            percent,
+            eta_ms,
+            "transcribingSegments",
+            message,
+            partial_segments_start,
+            partial_segments,
+            Some(self.timings.clone()),
+        );
+    }
+
+    /// Folds one finished chunk into the transcript and reports it. Chunks
+    /// must arrive in order.
+    fn finish_chunk(
+        &mut self,
+        chunk_index: usize,
+        chunk: AudioRange,
+        raw_result: &QwenTranscribeResult,
+    ) -> AppResult<()> {
+        let confirmed_segment_count = self.vad_estimated_segments.len();
+        let raw_chunk_text = normalize_asr_text(raw_result, self.language_forced);
+        let chunk_text = convert_text_for_output_language(
+            raw_chunk_text.clone(),
+            self.output_language.as_deref(),
+        )?;
+        if !raw_chunk_text.trim().is_empty() {
+            let chunk_detected_language = parse_auto_asr_language(&raw_result.raw_output)
+                .map(str::to_string)
+                .or_else(|| {
+                    (!raw_result.language.eq_ignore_ascii_case("unknown"))
+                        .then(|| raw_result.language.clone())
+                });
+            if self.output_language.is_none() {
+                if let Some(language) = chunk_detected_language.as_deref() {
+                    self.detected_languages.push(language.to_string());
+                }
+            }
+            let alignment_language = alignment_language(
+                self.asr_language.as_deref(),
+                chunk_detected_language.as_deref().unwrap_or(""),
+            );
+            let chunk_punctuation_profile = punctuation_profile_for_chunk(
+                self.asr_language.as_deref(),
+                chunk_detected_language.as_deref(),
+            );
+            self.transcript_parts.push(chunk_text.clone());
+            self.vad_estimated_segments
+                .extend(build_approximate_segments_with_offset(
+                    &chunk_text,
+                    chunk.duration_ms(),
+                    chunk.start_ms(),
+                    self.segment_by_punctuation,
+                    chunk_punctuation_profile,
+                ));
+            self.pending_chunks.push(PendingChunk {
+                chunk_index,
+                range: chunk,
+                raw_text: raw_chunk_text,
+                output_text: chunk_text,
+                alignment_language,
+                punctuation_profile: chunk_punctuation_profile,
+            });
+        }
+
+        self.processed_audio_ms = self.processed_audio_ms.saturating_add(chunk.duration_ms());
+        self.processed_asr_work_ms = self
+            .processed_asr_work_ms
+            .saturating_add(chunk_work_ms(chunk));
+        self.emit(
+            chunk_index,
+            chunk,
+            self.percent_at(self.processed_asr_work_ms),
+            self.remaining_ms(),
+            &format!("完成第 {chunk_index} / {} 個有聲片段", self.total_chunks),
+            Some(confirmed_segment_count),
+            Some(self.vad_estimated_segments[confirmed_segment_count..].to_vec()),
+        );
+        Ok(())
+    }
+}
+
+fn token_limit_error(chunk_index: usize, total_chunks: usize) -> AppError {
+    AppError::Transcription(format!(
+        "Qwen3-ASR reached its token limit on chunk {chunk_index}/{total_chunks}; the chunk may be truncated."
+    ))
+}
+
+fn unexpected_stop_error(chunk_index: usize, total_chunks: usize) -> AppError {
+    AppError::Transcription(format!(
+        "Qwen3-ASR streaming stopped unexpectedly on chunk {chunk_index}/{total_chunks}."
+    ))
+}
+
+/// Transcribes one chunk, streaming partial text when the emitter wants it.
+fn transcribe_chunk(
+    stage: &mut AsrStage,
+    engine: &AsrInference,
+    normalized_samples: &[i16],
+    context: &str,
+    chunk_index: usize,
+    chunk: AudioRange,
+    cancel: &CancellationToken,
+) -> AppResult<()> {
+    check_cancelled(cancel)?;
+    let total_chunks = stage.total_chunks;
+    let confirmed_segment_count = stage.vad_estimated_segments.len();
+    let before_percent = stage.percent_at(stage.processed_asr_work_ms);
+    let before_eta_ms = stage.remaining_ms();
+    let after_percent = stage.percent_at(
+        stage
+            .processed_asr_work_ms
+            .saturating_add(chunk_work_ms(chunk)),
+    );
+    let message = format!("轉錄第 {chunk_index} / {total_chunks} 個有聲片段");
+    stage.emit(
+        chunk_index,
+        chunk,
+        before_percent,
+        before_eta_ms,
+        &message,
+        Some(confirmed_segment_count),
+        Some(Vec::new()),
+    );
+
+    let asr_chunk_started = Instant::now();
+    let chunk_samples = normalized_samples[chunk.start_sample..chunk.end_sample].to_vec();
+    let chunk_samples_f32 = normalized_i16_to_f32(&chunk_samples);
+    let asr_language = stage.asr_language.as_deref();
+    let raw_result = if stage.app.streams_partial_transcript() {
+        let stage = &*stage;
+        let mut last_streamed_source_text = String::new();
+        let mut last_stream_emit = None::<Instant>;
+        let mut stream_error = None;
+        let streaming_result = engine
+            .transcribe_samples_with_context_streaming(
+                &chunk_samples_f32,
+                context,
+                asr_language,
+                |partial| {
+                    if cancel.load(Ordering::Acquire) {
+                        return StreamingControl::Stop;
+                    }
+
+                    let partial_text = if stage.language_forced {
+                        truncate_repeated_language_turn(partial.text.trim())
+                    } else if let Some(text) = parse_auto_asr_text(&partial.raw_output) {
+                        text
+                    } else {
+                        return StreamingControl::Continue;
+                    };
+                    let partial_text = collapse_spaced_acronyms(partial_text);
+                    if partial_text.trim().is_empty() || partial_text == last_streamed_source_text {
+                        return StreamingControl::Continue;
+                    }
+                    if last_stream_emit
+                        .is_some_and(|last| last.elapsed().as_millis() < STREAM_UPDATE_INTERVAL_MS)
+                    {
+                        return StreamingControl::Continue;
+                    }
+
+                    let source_text = partial_text.clone();
+                    let partial_text = match convert_text_for_output_language(
+                        partial_text,
+                        stage.output_language.as_deref(),
+                    ) {
+                        Ok(text) => text,
+                        Err(error) => {
+                            stream_error = Some(error);
+                            return StreamingControl::Stop;
+                        }
+                    };
+                    let partial_segments = build_approximate_segments_with_offset(
+                        &partial_text,
+                        chunk.duration_ms(),
+                        chunk.start_ms(),
+                        stage.segment_by_punctuation,
+                        punctuation_profile_for_chunk(
+                            asr_language,
+                            Some(partial.language.as_str()),
+                        ),
+                    );
+                    let stream_percent = progress_between(
+                        before_percent,
+                        after_percent,
+                        estimated_stream_progress_ratio(partial.generated_tokens),
+                    );
+                    stage.emit(
+                        chunk_index,
+                        chunk,
+                        stream_percent,
+                        before_eta_ms.map(|eta_ms| {
+                            eta_ms.saturating_sub(asr_chunk_started.elapsed().as_millis())
+                        }),
+                        &message,
+                        Some(confirmed_segment_count),
+                        Some(partial_segments),
+                    );
+                    last_streamed_source_text = source_text;
+                    last_stream_emit = Some(Instant::now());
+                    StreamingControl::Continue
+                },
+            )
+            .map_err(|error| {
+                AppError::Transcription(format!(
+                    "Qwen3-ASR failed to transcribe chunk {chunk_index}/{total_chunks}: {error}"
+                ))
+            })?;
+        if let Some(error) = stream_error {
+            return Err(error);
+        }
+        match streaming_result.status {
+            StreamingStatus::Completed => {}
+            StreamingStatus::StoppedByCallback => {
+                check_cancelled(cancel)?;
+                return Err(unexpected_stop_error(chunk_index, total_chunks));
+            }
+            StreamingStatus::ReachedTokenLimit => {
+                return Err(token_limit_error(chunk_index, total_chunks));
+            }
+        }
+        streaming_result.transcription
+    } else {
+        engine
+            .transcribe_samples_with_context(&chunk_samples_f32, context, asr_language)
+            .map_err(|error| {
+                AppError::Transcription(format!(
+                    "Qwen3-ASR failed to transcribe chunk {chunk_index}/{total_chunks}: {error}"
+                ))
+            })?
+    };
+    check_cancelled(cancel)?;
+    let asr_chunk_elapsed_ms = asr_chunk_started.elapsed().as_millis();
+    stage.timings.asr_ms = stage.timings.asr_ms.saturating_add(asr_chunk_elapsed_ms);
+    add_inference_timings(&mut stage.timings, &raw_result.timings);
+    stage.timings.asr_chunk_count = stage.timings.asr_chunk_count.saturating_add(1);
+
+    stage.finish_chunk(chunk_index, chunk, &raw_result)
 }
 
 fn finalize_transcription_with_context(
