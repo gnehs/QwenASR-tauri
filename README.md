@@ -8,6 +8,11 @@ Audio, video, and transcription results are processed locally on your machine an
 
 This app is built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) and wrapped as a desktop application.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-en-dark.png">
+  <img src="docs/screenshots/tasks-en-light.png" alt="QwenASR Studio task list with completed, running, and queued transcriptions">
+</picture>
+
 ## Requirements
 
 - Apple Silicon Mac (M1 or newer) running macOS 14 or later
@@ -72,6 +77,28 @@ If you want to build the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md) fo
 4. Choose a model and language. If unsure, keep **Auto detect** selected.
 5. Check **Export SRT** when subtitle output is needed, and optionally choose an output folder.
 6. Add to queue and wait for completion. Check transcript and SRT paths in task details.
+
+<table>
+  <tr>
+    <td>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-en-dark.png">
+  <img src="docs/screenshots/new-task-en-light.png" alt="Add transcription task dialog with model, language, and output format options">
+</picture>
+
+    </td>
+    <td>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/details-en-dark.png">
+  <img src="docs/screenshots/details-en-light.png" alt="Task details showing the transcript and output file paths">
+</picture>
+
+    </td>
+
+  </tr>
+</table>
 
 ## Supported files
 

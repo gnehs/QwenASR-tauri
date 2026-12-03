@@ -8,6 +8,11 @@ QwenASR Studio 是在 Mac 上執行的本機語音轉文字工具。把音訊或
 
 本程式基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) 開發，整合成桌面應用介面。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-zh-Hant-dark.png">
+  <img src="docs/screenshots/tasks-zh-Hant-light.png" alt="QwenASR Studio 任務列表，顯示已完成、轉錄中與排隊中的任務">
+</picture>
+
 ## 你需要準備什麼
 
 - 搭載 Apple Silicon（M1 或更新）並執行 macOS 14 或更新版本的 Mac
@@ -72,6 +77,28 @@ xattr -cr "/Applications/QwenASR Studio.app"
 4. 選擇模型與語言；不確定語言時可保留「自動偵測」。
 5. 若要字幕，勾選 SRT 輸出；可另外選擇輸出資料夾。
 6. 加入佇列，等待任務完成後在詳細資訊中查看逐字稿與 SRT 檔案位置。
+
+<table>
+  <tr>
+    <td>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-zh-Hant-dark.png">
+  <img src="docs/screenshots/new-task-zh-Hant-light.png" alt="新增轉錄任務對話框，可選擇模型、語言與輸出格式">
+</picture>
+
+    </td>
+    <td>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/details-zh-Hant-dark.png">
+  <img src="docs/screenshots/details-zh-Hant-light.png" alt="任務詳情，顯示逐字稿與輸出檔案位置">
+</picture>
+
+    </td>
+
+  </tr>
+</table>
 
 ## 可以處理的檔案
 
