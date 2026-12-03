@@ -384,6 +384,7 @@ impl AsrInference {
             tokens.push(198); // \n
             let prefix = format!("language {}", capitalize_first(lang));
             tokens.extend(self.tokenizer.encode(&prefix)?);
+            tokens.push(crate::tokenizer::ASR_TEXT_TOKEN_ID);
         } else {
             tokens.push(77091); // assistant
             tokens.push(198); // \n
