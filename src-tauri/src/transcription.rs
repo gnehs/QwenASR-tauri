@@ -59,7 +59,7 @@ const STREAM_UPDATE_INTERVAL_MS: u128 = 75;
 // toward, but never reach, the chunk boundary until decoding actually finishes.
 const STREAM_PROGRESS_TOKEN_SCALE: f64 = 16.0;
 const STREAM_PROGRESS_MAX_RATIO: f64 = 0.9;
-const BATCH_ENCODE_PROGRESS_SHARE: f64 = 0.5;
+const BATCH_PREFILL_PROGRESS_SHARE: f64 = 0.5;
 const ASR_ENGINE_IDLE_TTL: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
 const MLX_CACHE_LIMIT_BYTES: usize = 1024 * 1024 * 1024;
@@ -1865,11 +1865,11 @@ fn transcribe_chunk_batch(
     Ok(())
 }
 
-/// Share of a batch's work done: encoding every prompt, then decoding, where
-/// each row advances like a streamed chunk until it emits EOS.
+/// Share of a batch's work done: encoding and prefilling every prompt, then
+/// decoding, where each row advances like a streamed chunk until it emits EOS.
 fn batch_progress_ratio(step: &BatchStep) -> f64 {
     let rows = step.sequences.len().max(1) as f64;
-    let encoded = step.encoded_prompts as f64 / rows;
+    let prefilled = step.prefilled_prompts as f64 / rows;
     let decoded = step
         .sequences
         .iter()
@@ -1882,7 +1882,7 @@ fn batch_progress_ratio(step: &BatchStep) -> f64 {
         })
         .sum::<f64>()
         / rows;
-    BATCH_ENCODE_PROGRESS_SHARE * encoded + (1.0 - BATCH_ENCODE_PROGRESS_SHARE) * decoded
+    BATCH_PREFILL_PROGRESS_SHARE * prefilled + (1.0 - BATCH_PREFILL_PROGRESS_SHARE) * decoded
 }
 
 fn finalize_transcription_with_context(
@@ -2949,9 +2949,9 @@ mod tests {
             generated_tokens: 40,
             finished: true,
         };
-        let ratio = |encoded_prompts, sequences: &[SequenceProgress]| {
+        let ratio = |prefilled_prompts, sequences: &[SequenceProgress]| {
             batch_progress_ratio(&BatchStep {
-                encoded_prompts,
+                prefilled_prompts,
                 step: 0,
                 sequences,
             })

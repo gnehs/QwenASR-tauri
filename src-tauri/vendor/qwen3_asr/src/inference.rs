@@ -382,19 +382,22 @@ impl AsrInference {
 
     /// Transcribe several chunks with one batched greedy decode.
     ///
-    /// Each chunk still runs mel and the audio encoder on its own. Prompts are
-    /// left-padded to the longest one so every row generates at the same index;
-    /// row `b` sees positions `j - pad_b` and never attends to its padding. Rows
-    /// that reach EOS keep stepping with the batch and their output is ignored.
+    /// Each chunk runs mel, the audio encoder and prefill on its own, exactly
+    /// as the single-chunk path does, so no prefill work is spent on padding.
+    /// The rows' KV caches are then left-padded to the longest prompt and
+    /// stacked so every row generates at the same index; row `b` sees
+    /// positions `j - pad_b` and never attends to its padding. Rows that reach
+    /// EOS keep stepping with the batch and their output is ignored.
     ///
-    /// `on_step` runs after each prompt is encoded and after each decoder step
-    /// that leaves a row unfinished. Returning [`StreamingControl::Stop`] ends
-    /// the batch before the next encoder or decoder step; unfinished rows then
-    /// report [`StreamingStatus::StoppedByCallback`].
+    /// `on_step` runs after each prompt is prefilled and after each decoder
+    /// step that leaves a row unfinished. Returning [`StreamingControl::Stop`]
+    /// ends the batch before the next prompt or decoder step; unfinished rows
+    /// then report [`StreamingStatus::StoppedByCallback`].
     ///
     /// Each sequence's timings carry only its own mel, encoder, prompt,
-    /// postprocess and token counts. Prefill, decode and total time are shared
-    /// by the batch and appear once, in [`BatchTranscribeResult::timings`].
+    /// prefill, postprocess and token counts. Decode and total time are shared
+    /// by the batch and appear once, in [`BatchTranscribeResult::timings`],
+    /// which also sums the per-sequence work.
     pub fn transcribe_samples_batch<F>(
         &self,
         chunks: &[&[f32]],
@@ -416,11 +419,31 @@ impl AsrInference {
 
         let mut timings: Vec<InferenceTimings> = vec![InferenceTimings::default(); batch];
         let mut sequences = vec![SequenceProgress::default(); batch];
-        let mut prompts = Vec::with_capacity(batch);
+        let mut prompt_lens = Vec::with_capacity(batch);
+        let mut row_caches = Vec::with_capacity(batch);
+        let mut row_logits = Vec::with_capacity(batch);
         for (samples, row_timings) in chunks.iter().zip(timings.iter_mut()) {
-            prompts.push(self.encode_prompt(samples, context, language, row_timings)?);
+            let prompt = self.encode_prompt(samples, context, language, row_timings)?;
+            let prefill_started = Instant::now();
+            let (all_cos, all_sin) = self.rope_table(prompt.seq_len + MAX_NEW_TOKENS);
+            let cos = all_cos.narrow(0, 0, prompt.seq_len as i64);
+            let sin = all_sin.narrow(0, 0, prompt.seq_len as i64);
+            let mut kv_cache = KvCache::new(text_config.num_hidden_layers);
+            let logits = self.text_decoder.prefill_last_token(
+                &prompt.hidden_states,
+                &cos,
+                &sin,
+                &mut kv_cache,
+                PREFILL_BLOCK_SIZE,
+            );
+            logits.eval();
+            row_timings.prefill_ms = prefill_started.elapsed().as_millis();
+            prompt_lens.push(prompt.seq_len);
+            row_caches.push(kv_cache);
+            row_logits.push(logits);
+
             let step = BatchStep {
-                encoded_prompts: prompts.len(),
+                prefilled_prompts: prompt_lens.len(),
                 step: 0,
                 sequences: &sequences,
             };
@@ -438,47 +461,13 @@ impl AsrInference {
             }
         }
 
-        let max_len = prompts.iter().map(|p| p.seq_len).max().unwrap_or(0);
-        let pads: Vec<usize> = prompts.iter().map(|p| max_len - p.seq_len).collect();
-        let rows: Vec<Tensor> = prompts
-            .iter()
-            .zip(&pads)
-            .map(|(prompt, &pad)| {
-                if pad == 0 {
-                    return prompt.hidden_states.shallow_clone();
-                }
-                let padding = Tensor::zeros(
-                    &[1, pad as i64, text_config.hidden_size],
-                    compute_dtype,
-                    self.device,
-                );
-                Tensor::cat(&[padding, prompt.hidden_states.shallow_clone()], 1)
-            })
-            .collect();
-        let hidden_states = Tensor::cat(&rows, 0);
-
         let mut batch_timings = InferenceTimings::default();
-        let prefill_started = Instant::now();
+        let max_len = prompt_lens.iter().copied().max().unwrap_or(0);
+        let pads: Vec<usize> = prompt_lens.iter().map(|&len| max_len - len).collect();
         let max_total_positions = max_len + MAX_NEW_TOKENS;
         let (all_cos, all_sin) = self.rope_table(max_total_positions);
-        let positions = Tensor::from_slice_i64(&batch_prefill_positions(&pads, max_len))
-            .reshape(&[batch as i64, max_len as i64]);
-        let cos = Tensor::embedding(&all_cos, &positions);
-        let sin = Tensor::embedding(&all_sin, &positions);
-        let mask = Tensor::from_slice_f32(&batch_prefill_mask(&pads, max_len))
-            .reshape(&[batch as i64, 1, max_len as i64, max_len as i64])
-            .to_dtype(compute_dtype);
-
-        let mut kv_cache = KvCache::new(text_config.num_hidden_layers);
-        let logits = self.text_decoder.forward_last_token(
-            &hidden_states,
-            &cos,
-            &sin,
-            &mut kv_cache,
-            Some(&mask),
-        );
-        logits.eval();
-        batch_timings.prefill_ms = prefill_started.elapsed().as_millis();
+        let mut kv_cache = KvCache::stack_left_padded(row_caches);
+        let logits = Tensor::cat(&row_logits, 0);
 
         let decode_started = Instant::now();
         // With no padding the decode mask is all zeros; skip it so B=1 runs the
@@ -515,7 +504,7 @@ impl AsrInference {
                 break;
             }
             let progress = BatchStep {
-                encoded_prompts: batch,
+                prefilled_prompts: batch,
                 step: step + 1,
                 sequences: &sequences,
             };
@@ -590,6 +579,7 @@ impl AsrInference {
             batch_timings.mel_ms += timings.mel_ms;
             batch_timings.audio_encoder_ms += timings.audio_encoder_ms;
             batch_timings.prompt_ms += timings.prompt_ms;
+            batch_timings.prefill_ms += timings.prefill_ms;
             batch_timings.postprocess_ms += timings.postprocess_ms;
             batch_timings.generated_tokens += timings.generated_tokens;
             results.push(StreamingTranscribeResult {
@@ -681,34 +671,6 @@ struct EncodedPrompt {
     duration_seconds: f64,
 }
 
-/// Row `b`, index `j` sits at position `j - pad_b`. Padding is clamped to 0;
-/// the mask hides it, so its rotation never reaches a real token.
-fn batch_prefill_positions(pads: &[usize], seq_len: usize) -> Vec<i64> {
-    pads.iter()
-        .flat_map(|&pad| (0..seq_len).map(move |j| j.saturating_sub(pad) as i64))
-        .collect()
-}
-
-/// Additive `[B, 1, T, T]` prefill mask, flattened. Real queries see real keys
-/// causally. Padding queries see only themselves so softmax never meets a
-/// fully masked row.
-fn batch_prefill_mask(pads: &[usize], seq_len: usize) -> Vec<f32> {
-    let mut mask = Vec::with_capacity(pads.len() * seq_len * seq_len);
-    for &pad in pads {
-        for query in 0..seq_len {
-            for key in 0..seq_len {
-                let visible = if query < pad {
-                    key == query
-                } else {
-                    key >= pad && key <= query
-                };
-                mask.push(if visible { 0.0 } else { f32::NEG_INFINITY });
-            }
-        }
-    }
-    mask
-}
-
 /// Additive `[B, 1, 1, T]` decode mask, flattened: each row hides its left padding.
 fn batch_decode_mask(pads: &[usize], total_len: usize) -> Vec<f32> {
     pads.iter()
@@ -768,9 +730,9 @@ pub struct SequenceProgress {
 /// Batch progress passed to the `transcribe_samples_batch` callback.
 #[derive(Debug)]
 pub struct BatchStep<'a> {
-    /// Prompts whose mel and audio encoder have run, in chunk order.
-    pub encoded_prompts: usize,
-    /// Decoder steps completed; 0 while prompts are still being encoded.
+    /// Prompts whose mel, audio encoder and prefill have run, in chunk order.
+    pub prefilled_prompts: usize,
+    /// Decoder steps completed; 0 while prompts are still being prefilled.
     pub step: usize,
     pub sequences: &'a [SequenceProgress],
 }
@@ -906,38 +868,6 @@ mod tests {
         assert_eq!(snapshot.language, "forced");
         assert_eq!(snapshot.text, "hello");
         assert_eq!(snapshot.generated_tokens, 1);
-    }
-
-    #[test]
-    fn batch_positions_restart_at_zero_after_each_rows_padding() {
-        assert_eq!(
-            batch_prefill_positions(&[0, 2], 4),
-            vec![0, 1, 2, 3, 0, 0, 0, 1]
-        );
-    }
-
-    #[test]
-    fn batch_prefill_mask_hides_padding_and_keeps_every_row_attendable() {
-        let seq_len = 3;
-        let mask = batch_prefill_mask(&[0, 1], seq_len);
-        let visible = |row: usize, query: usize| -> Vec<bool> {
-            let start = (row * seq_len + query) * seq_len;
-            mask[start..start + seq_len]
-                .iter()
-                .map(|v| *v == 0.0)
-                .collect()
-        };
-
-        assert_eq!(visible(0, 0), vec![true, false, false]);
-        assert_eq!(visible(0, 2), vec![true, true, true]);
-        assert_eq!(
-            visible(1, 0),
-            vec![true, false, false],
-            "padding query sees itself"
-        );
-        assert_eq!(visible(1, 1), vec![false, true, false]);
-        assert_eq!(visible(1, 2), vec![false, true, true]);
-        assert!(mask.iter().all(|v| *v == 0.0 || *v == f32::NEG_INFINITY));
     }
 
     #[test]

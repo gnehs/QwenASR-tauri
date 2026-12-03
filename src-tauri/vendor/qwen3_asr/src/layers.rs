@@ -283,6 +283,41 @@ impl LayerKvCache {
         self.offset
     }
 
+    /// See [`crate::text_decoder::KvCache::stack_left_padded`].
+    pub fn stack_left_padded(rows: Vec<LayerKvCache>) -> Self {
+        let offset = rows.iter().map(|row| row.offset).max().unwrap_or(0);
+        let stack = |cached: Vec<(Tensor, i64)>| {
+            let padded: Vec<Tensor> = cached
+                .into_iter()
+                .map(|(tensor, len)| {
+                    let visible = tensor.narrow(2, 0, len);
+                    if len == offset {
+                        return visible;
+                    }
+                    let mut shape = tensor.size();
+                    shape[2] = offset - len;
+                    let padding = Tensor::zeros(&shape, tensor.kind(), tensor.device());
+                    Tensor::cat(&[padding, visible], 2)
+                })
+                .collect();
+            Tensor::cat(&padded, 0)
+        };
+        let (keys, values): (Vec<_>, Vec<_>) = rows
+            .into_iter()
+            .map(|row| {
+                (
+                    (row.keys.expect("prefilled rows have keys"), row.offset),
+                    (row.values.expect("prefilled rows have values"), row.offset),
+                )
+            })
+            .unzip();
+        Self {
+            keys: Some(stack(keys)),
+            values: Some(stack(values)),
+            offset,
+        }
+    }
+
     fn update_and_fetch(&mut self, keys: Tensor, values: Tensor) -> (Tensor, Tensor) {
         let new_tokens = keys.size()[2];
         let previous = self.offset;

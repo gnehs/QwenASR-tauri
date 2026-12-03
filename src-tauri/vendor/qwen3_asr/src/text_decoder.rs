@@ -27,6 +27,23 @@ impl KvCache {
     pub fn seq_len(&self) -> i64 {
         self.layers.first().map_or(0, LayerKvCache::seq_len)
     }
+
+    /// Stacks single-row caches into one batch cache. Each row is left-padded
+    /// with zeros to the longest row, so callers must mask those positions.
+    pub fn stack_left_padded(rows: Vec<KvCache>) -> Self {
+        let num_layers = rows.first().map_or(0, |row| row.layers.len());
+        let mut row_layers: Vec<_> = rows.into_iter().map(|row| row.layers.into_iter()).collect();
+        let layers = (0..num_layers)
+            .map(|_| {
+                let layer_rows = row_layers
+                    .iter_mut()
+                    .map(|layers| layers.next().expect("rows share a layer count"))
+                    .collect();
+                LayerKvCache::stack_left_padded(layer_rows)
+            })
+            .collect();
+        Self { layers }
+    }
 }
 
 /// Qwen3 Text Decoder model.
