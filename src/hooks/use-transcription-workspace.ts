@@ -121,7 +121,9 @@ function readStoredTranscriptionOptions(): OptionsState {
         ? stored.autoSkipNonSpeech
         : defaultOptions.autoSkipNonSpeech;
     const asrPrecision =
-      stored.asrPrecision === "full" || stored.asrPrecision === "int8"
+      stored.asrPrecision === "full" ||
+      stored.asrPrecision === "int8" ||
+      stored.asrPrecision === "int4"
         ? stored.asrPrecision
         : defaultOptions.asrPrecision;
 

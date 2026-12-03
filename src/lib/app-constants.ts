@@ -189,5 +189,5 @@ export const defaultOptions: OptionsState = {
   writeJson: false,
   segmentByPunctuation: true,
   autoSkipNonSpeech: true,
-  asrPrecision: "full",
+  asrPrecision: "int8",
 };

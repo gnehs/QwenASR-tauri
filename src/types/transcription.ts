@@ -107,7 +107,7 @@ export type TranscriptionProgress = {
   timings: TranscriptionTimings | null;
 };
 
-export type AsrPrecision = "full" | "int8";
+export type AsrPrecision = "full" | "int8" | "int4";
 
 export type OptionsState = {
   language: string;
