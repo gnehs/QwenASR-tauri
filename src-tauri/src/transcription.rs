@@ -1494,9 +1494,16 @@ impl AsrStage<'_> {
     }
 
     fn remaining_ms(&self) -> Option<u128> {
+        self.remaining_ms_within(0, 0.0)
+    }
+
+    /// Remaining time while `in_flight_work_ms` of work is `ratio` done, so a
+    /// long chunk or batch yields an estimate before it finishes.
+    fn remaining_ms_within(&self, in_flight_work_ms: u64, ratio: f64) -> Option<u128> {
+        let in_flight_done_ms = (in_flight_work_ms as f64 * ratio.clamp(0.0, 1.0)) as u64;
         estimate_remaining_ms(
             self.asr_started,
-            self.processed_asr_work_ms,
+            self.processed_asr_work_ms.saturating_add(in_flight_done_ms),
             self.total_asr_work_ms,
         )
     }
@@ -1713,9 +1720,10 @@ fn transcribe_chunk(
                         chunk_index,
                         chunk,
                         stream_percent,
-                        before_eta_ms.map(|eta_ms| {
-                            eta_ms.saturating_sub(asr_chunk_started.elapsed().as_millis())
-                        }),
+                        stage.remaining_ms_within(
+                            chunk_work_ms(chunk),
+                            estimated_stream_progress_ratio(partial.generated_tokens),
+                        ),
                         &message,
                         Some(confirmed_segment_count),
                         Some(partial_segments),
@@ -1820,12 +1828,12 @@ fn transcribe_chunk_batch(
                 {
                     return StreamingControl::Continue;
                 }
+                let ratio = batch_progress_ratio(step);
                 stage_view.emit(
                     first_chunk_index,
                     chunks[0],
-                    progress_between(before_percent, after_percent, batch_progress_ratio(step)),
-                    before_eta_ms
-                        .map(|eta_ms| eta_ms.saturating_sub(batch_started.elapsed().as_millis())),
+                    progress_between(before_percent, after_percent, ratio),
+                    stage_view.remaining_ms_within(batch_work_ms, ratio),
                     &message,
                     None,
                     None,
