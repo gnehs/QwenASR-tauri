@@ -49,3 +49,8 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# Proc macros run only inside rustc, and Xcode 27's strip leaves their dylibs
+# with a mis-aligned LINKEDIT string pool that rustc then fails to load.
+[profile.release.build-override]
+strip = "none"
