@@ -36,13 +36,21 @@ fn build_mlx() {
     }
 
     // Build mlx-c via CMake
-    let dst = cmake::Config::new(&mlx_c_dir)
+    let mut config = cmake::Config::new(&mlx_c_dir);
+    config
         .define("MLX_BUILD_TESTS", "OFF")
         .define("MLX_BUILD_EXAMPLES", "OFF")
         .define("MLX_BUILD_BENCHMARKS", "OFF")
         .define("MLX_C_BUILD_EXAMPLES", "OFF")
-        .define("BUILD_SHARED_LIBS", "OFF")
-        .build();
+        .define("BUILD_SHARED_LIBS", "OFF");
+    let persistent_dir = persistent_mlx_build_dir();
+    if let Some(dir) = &persistent_dir {
+        config.out_dir(dir);
+    }
+    let dst = config.build();
+    if persistent_dir.is_some() {
+        expose_metallib_in_out_dir(&dst);
+    }
 
     // Link paths
     let lib_dir = dst.join("lib");
@@ -70,4 +78,39 @@ fn build_mlx() {
     // Rerun if mlx-c sources change
     println!("cargo:rerun-if-changed=mlx-c/CMakeLists.txt");
     println!("cargo:rerun-if-changed=mlx-c/mlx/c/");
+}
+
+/// The app's bundling script looks for `mlx.metallib` under `OUT_DIR/lib`.
+#[cfg(feature = "mlx")]
+fn expose_metallib_in_out_dir(dst: &std::path::Path) {
+    let source = dst.join("lib").join("mlx.metallib");
+    if !source.exists() {
+        return;
+    }
+    let out_lib = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("lib");
+    std::fs::create_dir_all(&out_lib).expect("create OUT_DIR/lib");
+    let target = out_lib.join("mlx.metallib");
+    let _ = std::fs::remove_file(&target);
+    if std::fs::hard_link(&source, &target).is_err() {
+        std::fs::copy(&source, &target).expect("copy mlx.metallib into OUT_DIR");
+    }
+}
+
+/// A CMake build directory outside Cargo's `OUT_DIR`, so `cargo clean`, a new
+/// toolchain, or a profile tweak reuses the MLX build incrementally instead of
+/// cloning and compiling MLX again. One directory per setting that changes the
+/// compiled objects.
+#[cfg(feature = "mlx")]
+fn persistent_mlx_build_dir() -> Option<std::path::PathBuf> {
+    println!("cargo:rerun-if-env-changed=QWEN3_ASR_MLX_BUILD_DIR");
+    let root = std::env::var_os("QWEN3_ASR_MLX_BUILD_DIR")?;
+    let env = |key: &str| std::env::var(key).unwrap_or_default();
+    let key = format!(
+        "{}-opt{}-debug{}-macos{}",
+        env("TARGET"),
+        env("OPT_LEVEL"),
+        env("DEBUG"),
+        env("MACOSX_DEPLOYMENT_TARGET"),
+    );
+    Some(std::path::PathBuf::from(root).join(key))
 }

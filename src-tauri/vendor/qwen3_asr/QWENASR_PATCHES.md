@@ -86,3 +86,14 @@ token. The padded-prefill prototype differed from chunk-by-chunk output on
 differed on 1 to 3 of about 5,000 characters (0.02% to 0.06%, ignoring
 whitespace and punctuation), each a single near-homophone filler or
 particle such as 哎 versus 诶.
+
+## Persistent MLX build directory
+
+Upstream builds mlx-c and MLX inside Cargo's `OUT_DIR`, so `cargo clean`, a
+toolchain upgrade, or any profile change clones and compiles MLX from scratch,
+about two minutes of a three-minute release build. When
+`QWEN3_ASR_MLX_BUILD_DIR` is set, `build.rs` points CMake at a subdirectory of
+it keyed by target, optimization level, debug info, and macOS deployment
+target, and CMake rebuilds only what changed. `mlx.metallib` is then linked
+into `OUT_DIR/lib`, where the app's bundling script looks for it. The app sets
+the variable in `.cargo/config.toml`.
