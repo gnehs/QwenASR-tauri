@@ -952,6 +952,7 @@ export function useTranscriptionWorkspace() {
         (audioPath, index) => ({
           id: createTaskId(),
           audioPath,
+          audioDurationMs: null,
           modelId: readyModel.id,
           modelTitle: readyModel.title,
           outputDir: taskDraft.outputDir,
@@ -968,6 +969,7 @@ export function useTranscriptionWorkspace() {
       );
 
       setTasks((current) => [...current, ...nextTasks]);
+      void probeTaskDurations(nextTasks);
       setSelectedModelId(readyModel.id);
       setOptions(taskDraft.options);
       writeStoredTranscriptionOptions(taskDraft.options);
@@ -984,6 +986,24 @@ export function useTranscriptionWorkspace() {
     } finally {
       setIsConfirmingTasks(false);
     }
+  }
+
+  async function probeTaskDurations(probedTasks: TranscriptionTask[]) {
+    const durations = await invoke<(number | null)[]>("probe_audio_durations", {
+      paths: probedTasks.map((task) => task.audioPath),
+    }).catch(() => null);
+    if (!durations) return;
+
+    const durationById = new Map(
+      probedTasks.map((task, index) => [task.id, durations[index] ?? null]),
+    );
+    setTasks((current) =>
+      current.map((task) =>
+        durationById.has(task.id)
+          ? { ...task, audioDurationMs: durationById.get(task.id) ?? null }
+          : task,
+      ),
+    );
   }
 
   function setAutoSkipNonSpeech(autoSkipNonSpeech: boolean) {

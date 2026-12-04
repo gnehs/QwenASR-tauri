@@ -180,8 +180,8 @@ msgstr "デンマーク語"
 msgid "主要語言"
 msgstr "主要言語"
 
-#: src/components/transcription/SettingsPanel.tsx:160
-#: src/components/transcription/SettingsPanel.tsx:174
+#: src/components/transcription/SettingsPanel.tsx:157
+#: src/components/transcription/SettingsPanel.tsx:171
 msgid "主題配色"
 msgstr "テーマ"
 
@@ -189,15 +189,15 @@ msgstr "テーマ"
 msgid "亮色"
 msgstr "ライト"
 
-#: src/components/transcription/SettingsPanel.tsx:127
+#: src/components/transcription/SettingsPanel.tsx:124
 msgid "介面"
 msgstr "インターフェース"
 
-#: src/components/transcription/SettingsPanel.tsx:143
+#: src/components/transcription/SettingsPanel.tsx:140
 msgid "介面語言"
 msgstr "インターフェース言語"
 
-#: src/hooks/use-transcription-workspace.ts:1015
+#: src/hooks/use-transcription-workspace.ts:1036
 msgid "任務已結束，無法終止"
 msgstr "タスクはすでに終了しているため、キャンセルできません"
 
@@ -285,7 +285,7 @@ msgstr "リアルタイム文字起こし"
 msgid "取消"
 msgstr "キャンセル"
 
-#: src/components/transcription/SettingsPanel.tsx:204
+#: src/components/transcription/SettingsPanel.tsx:201
 msgid "可以自動跳過非說話片段，加速語音轉錄流程，但可能某些說話片段會被意外跳過。"
 msgstr "非音声区間を自動的にスキップして文字起こしを高速化できますが、一部の音声区間が誤ってスキップされる可能性があります。"
 
@@ -326,7 +326,7 @@ msgstr "ここで QwenASR モデルを管理します。"
 msgid "均衡"
 msgstr "バランス"
 
-#: src/hooks/use-transcription-workspace.ts:1027
+#: src/hooks/use-transcription-workspace.ts:1048
 msgid "執行中的任務無法移除"
 msgstr "実行中のタスクは削除できません"
 
@@ -405,7 +405,7 @@ msgid "工具狀態"
 msgstr "ツールの状態"
 
 #. placeholder {0}: nextTasks.length
-#: src/hooks/use-transcription-workspace.ts:978
+#: src/hooks/use-transcription-workspace.ts:980
 msgid "已加入 {0} 個轉錄任務"
 msgstr "{0} 件の文字起こしタスクを追加しました"
 
@@ -483,7 +483,7 @@ msgstr "バッチ結果"
 msgid "找不到 Qwen3 ForcedAligner 模型設定"
 msgstr "Qwen3 ForcedAligner モデルの設定が見つかりません"
 
-#: src/App.tsx:87
+#: src/App.tsx:88
 msgid "把檔案拖到這裡"
 msgstr "ファイルをここにドロップ"
 
@@ -520,7 +520,7 @@ msgstr "仕上げ"
 msgid "放開以加入任務"
 msgstr "離してタスクに追加"
 
-#: src/App.tsx:90
+#: src/App.tsx:91
 msgid "放開即可建立轉錄任務"
 msgstr "離すと文字起こしタスクを作成"
 
@@ -544,7 +544,7 @@ msgstr "テキスト"
 msgid "新增中"
 msgstr "追加中"
 
-#: src/App.tsx:113
+#: src/App.tsx:115
 #: src/components/transcription/TaskManagerPanel.tsx:908
 #: src/i18n.ts:19
 msgid "新增任務"
@@ -669,6 +669,10 @@ msgstr "ファイル"
 msgid "正在下載模型檔案"
 msgstr "モデルファイルをダウンロード中"
 
+#: src/components/transcription/QueueFinishEstimate.tsx:28
+msgid "正在估算完成時間"
+msgstr "完了時刻を推定中"
+
 #: src/components/transcription/TranscriptionProgressPanel.tsx:156
 msgid "正在估算語音量"
 msgstr "音声量を推定中"
@@ -721,7 +725,7 @@ msgstr "タイ語"
 msgid "浙江方言 / Zhejiang"
 msgstr "浙江方言"
 
-#: src/App.tsx:108
+#: src/App.tsx:110
 msgid "清除已完成"
 msgstr "完了した項目をクリア"
 
@@ -794,7 +798,7 @@ msgstr "待機中"
 msgid "等待處理"
 msgstr "処理待ち"
 
-#: src/App.tsx:133
+#: src/App.tsx:135
 msgid "管理介面、模型與相關工具。"
 msgstr "インターフェース、モデル、関連ツールを管理します。"
 
@@ -883,7 +887,7 @@ msgstr "句点や読点などの句読点で自動的に分割します。SRT �
 msgid "自動偵測"
 msgstr "自動検出"
 
-#: src/components/transcription/SettingsPanel.tsx:201
+#: src/components/transcription/SettingsPanel.tsx:198
 msgid "自動跳過非說話片段"
 msgstr "非音声区間を自動的にスキップ"
 
@@ -919,14 +923,14 @@ msgstr "スペイン語"
 msgid "解碼"
 msgstr "デコード"
 
-#: src/App.tsx:122
-#: src/App.tsx:130
+#: src/App.tsx:124
+#: src/App.tsx:132
 #: src/components/transcription/TaskManagerPanel.tsx:484
 #: src/i18n.ts:17
 msgid "設定"
 msgstr "設定"
 
-#: src/components/transcription/SettingsPanel.tsx:133
+#: src/components/transcription/SettingsPanel.tsx:130
 msgid "語言"
 msgstr "言語"
 
@@ -942,7 +946,7 @@ msgstr "ヘルプ"
 msgid "調整"
 msgstr "調整"
 
-#: src/components/transcription/SettingsPanel.tsx:196
+#: src/components/transcription/SettingsPanel.tsx:193
 msgid "調整音訊分析與語音轉錄流程。"
 msgstr "音声分析と文字起こしの処理を調整します。"
 
@@ -983,7 +987,7 @@ msgstr "システム設定に従う"
 msgid "較高準確度，適合重要錄音或較複雜的聲學環境。"
 msgstr "重要な録音や複雑な音響環境に適した高精度モデルです。"
 
-#: src/components/transcription/SettingsPanel.tsx:176
+#: src/components/transcription/SettingsPanel.tsx:173
 msgid "載入中…"
 msgstr "読み込み中…"
 
@@ -1028,7 +1032,7 @@ msgstr "出力言語"
 msgid "輸出資料夾"
 msgstr "出力フォルダー"
 
-#: src/components/transcription/SettingsPanel.tsx:195
+#: src/components/transcription/SettingsPanel.tsx:192
 #: src/components/transcription/TranscriptionProgressPanel.tsx:68
 msgid "轉錄"
 msgstr "文字起こし"
@@ -1118,7 +1122,7 @@ msgstr "進捗"
 msgid "選取"
 msgstr "選択"
 
-#: src/components/transcription/SettingsPanel.tsx:128
+#: src/components/transcription/SettingsPanel.tsx:125
 msgid "選擇介面語言與主題配色。"
 msgstr "インターフェースの言語とテーマを選択します。"
 
@@ -1220,6 +1224,10 @@ msgstr "項目"
 #: src/components/transcription/TaskManagerPanel.tsx:209
 msgid "預填"
 msgstr "プレフィル"
+
+#: src/components/transcription/QueueFinishEstimate.tsx:43
+msgid "預計於 {finishLabel} 全數轉錄完成"
+msgstr "{finishLabel} にすべての文字起こしが完了する見込み"
 
 #: src/components/transcription/TaskManagerPanel.tsx:751
 msgid "預設使用來源檔案所在資料夾"

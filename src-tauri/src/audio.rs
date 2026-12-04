@@ -169,6 +169,33 @@ fn normalize_with_ffmpeg(input: &Path) -> Result<PathBuf, FfmpegError> {
     Ok(output)
 }
 
+/// Container durations in milliseconds, `None` where FFmpeg cannot read one.
+pub fn probe_durations_ms(paths: &[String]) -> Vec<Option<u64>> {
+    let Some(ffmpeg) = resolve_ffmpeg() else {
+        return vec![None; paths.len()];
+    };
+    paths
+        .iter()
+        .map(|path| {
+            let output = Command::new(&ffmpeg.program)
+                .args(["-nostdin", "-hide_banner", "-i"])
+                .arg(path)
+                .output()
+                .ok()?;
+            parse_ffmpeg_duration_ms(&String::from_utf8_lossy(&output.stderr))
+        })
+        .collect()
+}
+
+fn parse_ffmpeg_duration_ms(stderr: &str) -> Option<u64> {
+    let rest = &stderr[stderr.find("Duration: ")? + "Duration: ".len()..];
+    let mut fields = rest.split(',').next()?.trim().split(':');
+    let hours = fields.next()?.parse::<f64>().ok()?;
+    let minutes = fields.next()?.parse::<f64>().ok()?;
+    let seconds = fields.next()?.parse::<f64>().ok()?;
+    Some(((hours * 3600.0 + minutes * 60.0 + seconds) * 1000.0).round() as u64)
+}
+
 fn resolve_ffmpeg() -> Option<ResolvedFfmpeg> {
     resolve_ffmpeg_from(ffmpeg_candidates())
 }
@@ -305,6 +332,17 @@ enum FfmpegError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_duration_from_ffmpeg_stderr() {
+        let stderr = "Input #0, mov,mp4, from 'a.m4a':\n  Duration: 01:02:03.45, start: 0.000000, bitrate: 128 kb/s\n";
+        assert_eq!(parse_ffmpeg_duration_ms(stderr), Some(3_723_450));
+        assert_eq!(
+            parse_ffmpeg_duration_ms("  Duration: N/A, bitrate: N/A"),
+            None
+        );
+        assert_eq!(parse_ffmpeg_duration_ms("No such file"), None);
+    }
 
     #[cfg(unix)]
     #[test]

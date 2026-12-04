@@ -180,8 +180,8 @@ msgstr "Danish"
 msgid "主要語言"
 msgstr "Main languages"
 
-#: src/components/transcription/SettingsPanel.tsx:160
-#: src/components/transcription/SettingsPanel.tsx:174
+#: src/components/transcription/SettingsPanel.tsx:157
+#: src/components/transcription/SettingsPanel.tsx:171
 msgid "主題配色"
 msgstr "Theme"
 
@@ -189,15 +189,15 @@ msgstr "Theme"
 msgid "亮色"
 msgstr "Light"
 
-#: src/components/transcription/SettingsPanel.tsx:127
+#: src/components/transcription/SettingsPanel.tsx:124
 msgid "介面"
 msgstr "Interface"
 
-#: src/components/transcription/SettingsPanel.tsx:143
+#: src/components/transcription/SettingsPanel.tsx:140
 msgid "介面語言"
 msgstr "Interface language"
 
-#: src/hooks/use-transcription-workspace.ts:1015
+#: src/hooks/use-transcription-workspace.ts:1036
 msgid "任務已結束，無法終止"
 msgstr "Task has already ended and cannot be cancelled"
 
@@ -285,7 +285,7 @@ msgstr "Live transcript"
 msgid "取消"
 msgstr "Cancel"
 
-#: src/components/transcription/SettingsPanel.tsx:204
+#: src/components/transcription/SettingsPanel.tsx:201
 msgid "可以自動跳過非說話片段，加速語音轉錄流程，但可能某些說話片段會被意外跳過。"
 msgstr "Automatically skip non-speech segments to speed up transcription, but some speech segments may be skipped accidentally."
 
@@ -326,7 +326,7 @@ msgstr "Manage QwenASR models here."
 msgid "均衡"
 msgstr "Balanced"
 
-#: src/hooks/use-transcription-workspace.ts:1027
+#: src/hooks/use-transcription-workspace.ts:1048
 msgid "執行中的任務無法移除"
 msgstr "Running tasks cannot be removed"
 
@@ -405,7 +405,7 @@ msgid "工具狀態"
 msgstr "Tool status"
 
 #. placeholder {0}: nextTasks.length
-#: src/hooks/use-transcription-workspace.ts:978
+#: src/hooks/use-transcription-workspace.ts:980
 msgid "已加入 {0} 個轉錄任務"
 msgstr "Added {0} transcription tasks"
 
@@ -483,7 +483,7 @@ msgstr "Batch results"
 msgid "找不到 Qwen3 ForcedAligner 模型設定"
 msgstr "Qwen3 ForcedAligner model configuration not found"
 
-#: src/App.tsx:87
+#: src/App.tsx:88
 msgid "把檔案拖到這裡"
 msgstr "Drop files here"
 
@@ -520,7 +520,7 @@ msgstr "Finalization"
 msgid "放開以加入任務"
 msgstr "Release to add tasks"
 
-#: src/App.tsx:90
+#: src/App.tsx:91
 msgid "放開即可建立轉錄任務"
 msgstr "Release to create a transcription task"
 
@@ -544,7 +544,7 @@ msgstr "Text"
 msgid "新增中"
 msgstr "Adding"
 
-#: src/App.tsx:113
+#: src/App.tsx:115
 #: src/components/transcription/TaskManagerPanel.tsx:908
 #: src/i18n.ts:19
 msgid "新增任務"
@@ -669,6 +669,10 @@ msgstr "File"
 msgid "正在下載模型檔案"
 msgstr "Downloading model files"
 
+#: src/components/transcription/QueueFinishEstimate.tsx:28
+msgid "正在估算完成時間"
+msgstr "Estimating finish time"
+
 #: src/components/transcription/TranscriptionProgressPanel.tsx:156
 msgid "正在估算語音量"
 msgstr "Estimating speech amount"
@@ -721,7 +725,7 @@ msgstr "Thai"
 msgid "浙江方言 / Zhejiang"
 msgstr "Zhejiang dialect"
 
-#: src/App.tsx:108
+#: src/App.tsx:110
 msgid "清除已完成"
 msgstr "Clear completed"
 
@@ -794,7 +798,7 @@ msgstr "Waiting"
 msgid "等待處理"
 msgstr "Waiting to process"
 
-#: src/App.tsx:133
+#: src/App.tsx:135
 msgid "管理介面、模型與相關工具。"
 msgstr "Manage the interface, models, and related tools."
 
@@ -883,7 +887,7 @@ msgstr "Automatically split by punctuation such as periods and commas; useful fo
 msgid "自動偵測"
 msgstr "Auto-detect"
 
-#: src/components/transcription/SettingsPanel.tsx:201
+#: src/components/transcription/SettingsPanel.tsx:198
 msgid "自動跳過非說話片段"
 msgstr "Automatically skip non-speech segments"
 
@@ -919,14 +923,14 @@ msgstr "Spanish"
 msgid "解碼"
 msgstr "Decode"
 
-#: src/App.tsx:122
-#: src/App.tsx:130
+#: src/App.tsx:124
+#: src/App.tsx:132
 #: src/components/transcription/TaskManagerPanel.tsx:484
 #: src/i18n.ts:17
 msgid "設定"
 msgstr "Settings"
 
-#: src/components/transcription/SettingsPanel.tsx:133
+#: src/components/transcription/SettingsPanel.tsx:130
 msgid "語言"
 msgstr "Language"
 
@@ -942,7 +946,7 @@ msgstr "Help"
 msgid "調整"
 msgstr "Adjust"
 
-#: src/components/transcription/SettingsPanel.tsx:196
+#: src/components/transcription/SettingsPanel.tsx:193
 msgid "調整音訊分析與語音轉錄流程。"
 msgstr "Adjust audio analysis and transcription."
 
@@ -983,7 +987,7 @@ msgstr "Follow system"
 msgid "較高準確度，適合重要錄音或較複雜的聲學環境。"
 msgstr "Higher accuracy for important recordings or more complex acoustic environments."
 
-#: src/components/transcription/SettingsPanel.tsx:176
+#: src/components/transcription/SettingsPanel.tsx:173
 msgid "載入中…"
 msgstr "Loading…"
 
@@ -1028,7 +1032,7 @@ msgstr "Output language"
 msgid "輸出資料夾"
 msgstr "Output folder"
 
-#: src/components/transcription/SettingsPanel.tsx:195
+#: src/components/transcription/SettingsPanel.tsx:192
 #: src/components/transcription/TranscriptionProgressPanel.tsx:68
 msgid "轉錄"
 msgstr "Transcribe"
@@ -1118,7 +1122,7 @@ msgstr "Progress"
 msgid "選取"
 msgstr "Select"
 
-#: src/components/transcription/SettingsPanel.tsx:128
+#: src/components/transcription/SettingsPanel.tsx:125
 msgid "選擇介面語言與主題配色。"
 msgstr "Choose the interface language and theme."
 
@@ -1220,6 +1224,10 @@ msgstr "Item"
 #: src/components/transcription/TaskManagerPanel.tsx:209
 msgid "預填"
 msgstr "Prefill"
+
+#: src/components/transcription/QueueFinishEstimate.tsx:43
+msgid "預計於 {finishLabel} 全數轉錄完成"
+msgstr "All transcriptions expected to finish by {finishLabel}"
 
 #: src/components/transcription/TaskManagerPanel.tsx:751
 msgid "預設使用來源檔案所在資料夾"

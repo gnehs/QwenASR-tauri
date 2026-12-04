@@ -127,6 +127,7 @@ export type TaskStatus =
 export type TranscriptionTask = {
   id: string;
   audioPath: string;
+  audioDurationMs: number | null;
   modelId: string;
   modelTitle: string;
   outputDir: string;

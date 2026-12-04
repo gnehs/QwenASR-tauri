@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SettingsPanel } from "@/components/transcription/SettingsPanel";
+import { QueueFinishEstimate } from "@/components/transcription/QueueFinishEstimate";
 import { TaskManagerPanel } from "@/components/transcription/TaskManagerPanel";
 import { useTranscriptionWorkspace } from "@/hooks/use-transcription-workspace";
 
@@ -98,6 +99,7 @@ function App() {
             actions={
               workspace.tasks.length > 0 ? (
                 <>
+                  <QueueFinishEstimate tasks={workspace.tasks} />
                   {hasFinishedTasks ? (
                     <Button
                       variant="outline"

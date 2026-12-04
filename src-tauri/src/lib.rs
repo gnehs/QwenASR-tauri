@@ -59,6 +59,13 @@ fn filter_existing_files(paths: Vec<String>) -> Vec<String> {
 }
 
 #[tauri::command]
+async fn probe_audio_durations(paths: Vec<String>) -> Vec<Option<u64>> {
+    tauri::async_runtime::spawn_blocking(move || audio::probe_durations_ms(&paths))
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
 async fn download_model(app: AppHandle, model_id: String) -> AppResult<ModelStatus> {
     tauri::async_runtime::spawn_blocking(move || downloader::download_model(app, model_id))
         .await
@@ -366,6 +373,7 @@ pub fn run() {
             list_available_models,
             get_ffmpeg_status,
             filter_existing_files,
+            probe_audio_durations,
             download_model,
             delete_model,
             transcribe_file,
