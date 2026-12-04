@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/hooks/use-transcription-workspace.ts:602
+#: src/hooks/use-transcription-workspace.ts:594
 msgid "，已輸出"
 msgstr "，已輸出"
 
@@ -23,7 +23,7 @@ msgid "{0} 下載進度"
 msgstr "{0} 下載進度"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:620
+#: src/hooks/use-transcription-workspace.ts:612
 msgid "{0} 已終止"
 msgstr "{0} 已終止"
 
@@ -38,12 +38,12 @@ msgid "{0} 段"
 msgstr "{0} 段"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:636
+#: src/hooks/use-transcription-workspace.ts:628
 msgid "{0} 轉錄失敗"
 msgstr "{0} 轉錄失敗"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:596
+#: src/hooks/use-transcription-workspace.ts:588
 msgid "{0} 轉錄完成"
 msgstr "{0} 轉錄完成"
 
@@ -197,7 +197,7 @@ msgstr "介面"
 msgid "介面語言"
 msgstr "介面語言"
 
-#: src/hooks/use-transcription-workspace.ts:1036
+#: src/hooks/use-transcription-workspace.ts:1027
 msgid "任務已結束，無法終止"
 msgstr "任務已結束，無法終止"
 
@@ -326,7 +326,7 @@ msgstr "在這裡管理 QwenASR 模型。"
 msgid "均衡"
 msgstr "均衡"
 
-#: src/hooks/use-transcription-workspace.ts:1048
+#: src/hooks/use-transcription-workspace.ts:1039
 msgid "執行中的任務無法移除"
 msgstr "執行中的任務無法移除"
 
@@ -405,11 +405,11 @@ msgid "工具狀態"
 msgstr "工具狀態"
 
 #. placeholder {0}: nextTasks.length
-#: src/hooks/use-transcription-workspace.ts:980
+#: src/hooks/use-transcription-workspace.ts:972
 msgid "已加入 {0} 個轉錄任務"
 msgstr "已加入 {0} 個轉錄任務"
 
-#: src/hooks/use-transcription-workspace.ts:601
+#: src/hooks/use-transcription-workspace.ts:593
 msgid "已完成"
 msgstr "已完成"
 
@@ -422,7 +422,7 @@ msgstr "已用 {0}"
 #~ msgid "已略過 {rejectedCount} 個不支援的檔案"
 #~ msgstr "已略過 {rejectedCount} 個不支援的檔案"
 
-#: src/hooks/use-transcription-workspace.ts:436
+#: src/hooks/use-transcription-workspace.ts:428
 msgid "已略過 {rejectedCount} 個不是檔案的項目"
 msgstr "已略過 {rejectedCount} 個不是檔案的項目"
 
@@ -479,7 +479,7 @@ msgstr "快速、適合大多數單次與批次轉錄工作。"
 msgid "批次結果"
 msgstr "批次結果"
 
-#: src/hooks/use-transcription-workspace.ts:944
+#: src/hooks/use-transcription-workspace.ts:936
 msgid "找不到 Qwen3 ForcedAligner 模型設定"
 msgstr "找不到 Qwen3 ForcedAligner 模型設定"
 
@@ -642,15 +642,15 @@ msgstr "模型下載整體進度"
 msgid "模型偵測"
 msgstr "模型偵測"
 
-#: src/hooks/use-transcription-workspace.ts:891
+#: src/hooks/use-transcription-workspace.ts:883
 msgid "模型已刪除"
 msgstr "模型已刪除"
 
-#: src/hooks/use-transcription-workspace.ts:839
+#: src/hooks/use-transcription-workspace.ts:831
 msgid "模型已可使用"
 msgstr "模型已可使用"
 
-#: src/hooks/use-transcription-workspace.ts:869
+#: src/hooks/use-transcription-workspace.ts:861
 msgid "模型正在任務佇列中使用"
 msgstr "模型正在任務佇列中使用"
 
@@ -689,7 +689,7 @@ msgstr "江西方言 / Jiangxi"
 msgid "決定結果存放的位置與檔案格式。"
 msgstr "決定結果存放的位置與檔案格式。"
 
-#: src/hooks/use-transcription-workspace.ts:431
+#: src/hooks/use-transcription-workspace.ts:423
 msgid "沒有可加入的檔案"
 msgstr "沒有可加入的檔案"
 
@@ -1050,7 +1050,7 @@ msgstr "轉錄任務"
 msgid "轉錄失敗"
 msgstr "轉錄失敗"
 
-#: src/hooks/use-transcription-workspace.ts:600
+#: src/hooks/use-transcription-workspace.ts:592
 msgid "轉錄完成"
 msgstr "轉錄完成"
 

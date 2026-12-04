@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/hooks/use-transcription-workspace.ts:602
+#: src/hooks/use-transcription-workspace.ts:594
 msgid "，已輸出"
 msgstr ", exported"
 
@@ -23,7 +23,7 @@ msgid "{0} 下載進度"
 msgstr "{0} download progress"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:620
+#: src/hooks/use-transcription-workspace.ts:612
 msgid "{0} 已終止"
 msgstr "{0} cancelled"
 
@@ -38,12 +38,12 @@ msgid "{0} 段"
 msgstr "{0} segments"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:636
+#: src/hooks/use-transcription-workspace.ts:628
 msgid "{0} 轉錄失敗"
 msgstr "{0} transcription failed"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:596
+#: src/hooks/use-transcription-workspace.ts:588
 msgid "{0} 轉錄完成"
 msgstr "{0} transcription completed"
 
@@ -197,7 +197,7 @@ msgstr "Interface"
 msgid "介面語言"
 msgstr "Interface language"
 
-#: src/hooks/use-transcription-workspace.ts:1036
+#: src/hooks/use-transcription-workspace.ts:1027
 msgid "任務已結束，無法終止"
 msgstr "Task has already ended and cannot be cancelled"
 
@@ -326,7 +326,7 @@ msgstr "Manage QwenASR models here."
 msgid "均衡"
 msgstr "Balanced"
 
-#: src/hooks/use-transcription-workspace.ts:1048
+#: src/hooks/use-transcription-workspace.ts:1039
 msgid "執行中的任務無法移除"
 msgstr "Running tasks cannot be removed"
 
@@ -405,11 +405,11 @@ msgid "工具狀態"
 msgstr "Tool status"
 
 #. placeholder {0}: nextTasks.length
-#: src/hooks/use-transcription-workspace.ts:980
+#: src/hooks/use-transcription-workspace.ts:972
 msgid "已加入 {0} 個轉錄任務"
 msgstr "Added {0} transcription tasks"
 
-#: src/hooks/use-transcription-workspace.ts:601
+#: src/hooks/use-transcription-workspace.ts:593
 msgid "已完成"
 msgstr "completed"
 
@@ -422,7 +422,7 @@ msgstr "Elapsed {0}"
 #~ msgid "已略過 {rejectedCount} 個不支援的檔案"
 #~ msgstr "Skipped {rejectedCount} unsupported files"
 
-#: src/hooks/use-transcription-workspace.ts:436
+#: src/hooks/use-transcription-workspace.ts:428
 msgid "已略過 {rejectedCount} 個不是檔案的項目"
 msgstr "Skipped {rejectedCount} items that are not files"
 
@@ -479,7 +479,7 @@ msgstr "Fast and suitable for most single-file and batch transcription tasks."
 msgid "批次結果"
 msgstr "Batch results"
 
-#: src/hooks/use-transcription-workspace.ts:944
+#: src/hooks/use-transcription-workspace.ts:936
 msgid "找不到 Qwen3 ForcedAligner 模型設定"
 msgstr "Qwen3 ForcedAligner model configuration not found"
 
@@ -642,15 +642,15 @@ msgstr "Overall model download progress"
 msgid "模型偵測"
 msgstr "Model detected"
 
-#: src/hooks/use-transcription-workspace.ts:891
+#: src/hooks/use-transcription-workspace.ts:883
 msgid "模型已刪除"
 msgstr "Model deleted"
 
-#: src/hooks/use-transcription-workspace.ts:839
+#: src/hooks/use-transcription-workspace.ts:831
 msgid "模型已可使用"
 msgstr "Model is ready"
 
-#: src/hooks/use-transcription-workspace.ts:869
+#: src/hooks/use-transcription-workspace.ts:861
 msgid "模型正在任務佇列中使用"
 msgstr "The model is being used by a queued task"
 
@@ -689,7 +689,7 @@ msgstr "Jiangxi dialect"
 msgid "決定結果存放的位置與檔案格式。"
 msgstr "Choose where results are saved and in which formats."
 
-#: src/hooks/use-transcription-workspace.ts:431
+#: src/hooks/use-transcription-workspace.ts:423
 msgid "沒有可加入的檔案"
 msgstr "No files can be added"
 
@@ -1050,7 +1050,7 @@ msgstr "Transcription tasks"
 msgid "轉錄失敗"
 msgstr "Transcription failed"
 
-#: src/hooks/use-transcription-workspace.ts:600
+#: src/hooks/use-transcription-workspace.ts:592
 msgid "轉錄完成"
 msgstr "Transcription complete"
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-import { estimateQueueFinishAt } from "@/lib/queue-eta";
+import { estimateQueueFinishAt, readSpeedHistory } from "@/lib/queue-eta";
 import type { TranscriptionTask } from "@/types/transcription";
 
 export function QueueFinishEstimate({ tasks }: { tasks: TranscriptionTask[] }) {
@@ -21,7 +21,7 @@ export function QueueFinishEstimate({ tasks }: { tasks: TranscriptionTask[] }) {
 
   if (!hasPendingTasks) return null;
 
-  const finishAt = estimateQueueFinishAt(tasks, now);
+  const finishAt = estimateQueueFinishAt(tasks, now, readSpeedHistory());
   if (finishAt == null) {
     return (
       <span className="text-sm text-muted-foreground tabular-nums">

@@ -14,6 +14,8 @@ import { toast } from "sonner";
 
 import { defaultOptions, languageItems } from "@/lib/app-constants";
 import { basename, formatInvokeError, uniquePaths } from "@/lib/format";
+import { shouldUseForcedAligner } from "@/lib/forced-aligner";
+import { recordTaskSpeed } from "@/lib/queue-eta";
 import type {
   DownloadProgress,
   FfmpegStatus,
@@ -30,19 +32,6 @@ const selectedModelStorageKey = "qwenasr:selected-model-id";
 const transcriptionOptionsStorageKey = "qwenasr:transcription-options";
 const transcribedFileCountStorageKey = "qwenasr:transcribed-file-count";
 const forcedAlignerModelId = "qwen3-forced-aligner-0.6b";
-const forcedAlignmentLanguages = new Set([
-  "chinese",
-  "english",
-  "cantonese",
-  "french",
-  "german",
-  "italian",
-  "japanese",
-  "korean",
-  "portuguese",
-  "russian",
-  "spanish",
-]);
 let notificationPermissionRequested = false;
 const downloadSpeedWindowMs = 5000;
 const progressUpdateIntervalMs = 200;
@@ -205,16 +194,6 @@ function isInvokeErrorKind(error: unknown, kind: string) {
   );
 }
 
-function shouldUseForcedAligner(options: OptionsState) {
-  if (!options.writeSrt && !options.writeJson) return false;
-
-  const language = options.language.trim().toLowerCase();
-  if (!language || language === "auto") return true;
-  if (language === "chinese (simplified)") return true;
-  if (language.startsWith("cantonese (")) return true;
-  return forcedAlignmentLanguages.has(language);
-}
-
 function movingAverageDownloadSpeed(
   progress: DownloadProgress,
   now: number,
@@ -344,6 +323,19 @@ export function useTranscriptionWorkspace() {
   const [isTaskDialogOpen, setTaskDialogOpen] = useState(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
+  const speedRecordedTaskIdsRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    const recorded = speedRecordedTaskIdsRef.current;
+    for (const task of tasks) {
+      if (task.status !== "completed") {
+        recorded.delete(task.id);
+      } else if (!recorded.has(task.id) && task.audioDurationMs) {
+        recorded.add(task.id);
+        recordTaskSpeed(task);
+      }
+    }
+  }, [tasks]);
   const [transcribedFileCount, setTranscribedFileCount] = useState(
     readStoredTranscribedFileCount,
   );
