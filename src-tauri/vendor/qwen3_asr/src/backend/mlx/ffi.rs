@@ -479,6 +479,17 @@ extern "C" {
         s: mlx_stream,
     ) -> c_int;
 
+    pub fn mlx_as_strided(
+        res: *mut mlx_array,
+        a: mlx_array,
+        shape: *const c_int,
+        shape_num: usize,
+        strides: *const i64,
+        strides_num: usize,
+        offset: usize,
+        s: mlx_stream,
+    ) -> c_int;
+
     // Type conversion
     pub fn mlx_astype(
         res: *mut mlx_array,

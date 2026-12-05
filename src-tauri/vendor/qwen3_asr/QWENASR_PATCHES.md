@@ -108,3 +108,14 @@ QwenASR Studio targets macOS 26.2, so `build.rs` fails the build when
 an M5 Pro with the 1.7B int8 model, NAX cut prefill for 32 minutes of
 LibriSpeech from about 15.5 s to 6.3 s and the whole file from about 49 s to
 36 s.
+
+## Batched STFT
+
+Upstream's `stft_magnitude` built the spectrogram one frame at a time: a
+slice, a window multiply, an `rfft` and an `abs` per 10 ms hop, about 770,000
+graph nodes for 32 minutes of audio. It now takes one `as_strided` view of all
+frames and runs a single batched `rfft`, which needs the `mlx_as_strided`
+binding. The mel spectrogram is lazy, so its cost appeared inside the audio
+encoder's time: on 32 minutes of LibriSpeech it fell from about 1.65 s to
+0.1 s. Batched and per-frame FFTs round differently, and the transcript
+changed on one word of 4,634.

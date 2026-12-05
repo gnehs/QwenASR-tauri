@@ -196,6 +196,21 @@ pub fn squeeze(a: &MlxArray, axes: &[i32]) -> MlxArray {
     res
 }
 
+pub fn as_strided(a: &MlxArray, shape: &[i32], strides: &[i64], offset: usize) -> MlxArray {
+    let mut res = MlxArray::empty();
+    unsafe {
+        ffi::mlx_as_strided(
+            &mut res.ptr,
+            a.ptr,
+            shape.as_ptr(), shape.len(),
+            strides.as_ptr(), strides.len(),
+            offset,
+            default_stream(),
+        );
+    }
+    res
+}
+
 pub fn slice(a: &MlxArray, start: &[i32], stop: &[i32], strides: &[i32]) -> MlxArray {
     let mut res = MlxArray::empty();
     unsafe {

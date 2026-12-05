@@ -86,21 +86,39 @@ pub fn stft_magnitude(
     let padded_len = signal.shape()[0];
     let n_frames = (padded_len - n_fft) / hop_length + 1;
 
-    let mut frame_arrays = Vec::with_capacity(n_frames as usize);
-    for i in 0..n_frames {
-        let start = i * hop_length;
-        let starts = vec![start];
-        let stops = vec![start + n_fft];
-        let strides = vec![1i32];
-        let frame = ops::slice(signal, &starts, &stops, &strides);
+    // One strided view of every frame, so the FFT runs as a single batched op
+    // rather than one graph node per frame.
+    let frames = ops::as_strided(signal, &[n_frames, n_fft], &[hop_length as i64, 1], 0);
+    let windowed = ops::multiply(&frames, window);
+    ops::abs(&ops::rfft(&windowed, n_fft, -1))
+}
 
-        let windowed = ops::multiply(&frame, window);
-        let spectrum = ops::rfft(&windowed, n_fft, -1);
-        let magnitude = ops::abs(&spectrum);
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        frame_arrays.push(magnitude);
+    #[test]
+    fn stft_magnitude_matches_framewise_fft() {
+        crate::backend::mlx::stream::init_mlx(false);
+        let (n_fft, hop) = (400, 160);
+        let samples: Vec<f32> = (0..4_321).map(|i| ((i * 7919) % 1_000) as f32 / 500.0 - 1.0).collect();
+        let signal = reflection_pad1d(&MlxArray::from_f32(&samples, &[samples.len() as i32]), 200, 200);
+        let window = hann_window(n_fft);
+
+        let actual = stft_magnitude(&signal, n_fft, hop, &window);
+
+        let n_frames = (signal.shape()[0] - n_fft) / hop + 1;
+        let frames: Vec<MlxArray> = (0..n_frames)
+            .map(|i| {
+                let frame = ops::slice(&signal, &[i * hop], &[i * hop + n_fft], &[1]);
+                ops::abs(&ops::rfft(&ops::multiply(&frame, &window), n_fft, -1))
+            })
+            .collect();
+        let expected = ops::stack(&frames.iter().collect::<Vec<_>>(), 0);
+
+        assert_eq!(actual.shape(), expected.shape());
+        for (actual, expected) in actual.to_vec_f32().iter().zip(expected.to_vec_f32()) {
+            assert!((actual - expected).abs() <= 1e-4 * expected.abs().max(1.0), "{actual} != {expected}");
+        }
     }
-
-    let refs: Vec<&MlxArray> = frame_arrays.iter().collect();
-    ops::stack(&refs, 0)
 }
