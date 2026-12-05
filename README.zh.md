@@ -50,7 +50,7 @@
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 5-bit |     85 秒 |     23 倍 |      1.99% |
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 8-bit |    103 秒 |     19 倍 |      1.96% |
 
-速度倍數為「音訊長度 ÷ 處理時間」。測試環境為 MacBook Pro（M5 Pro、64 GB 記憶體、macOS 27.3），測試日期 2026-12-05。各工具設定如下：speech-swift 使用 commit `ef9f738` 的 `speech transcribe <檔案> --stream`；Whisper Transcription 使用 16.1 版（1611），取 App 顯示的「Transcribe Time」，語言設為英文並關閉說話者辨識。Whisper Transcription 的 Qwen3-ASR 是 Argmax 轉換的 Core ML 版本，以 palettization 壓縮：解碼器約 6 bit／權重（由檔案大小推算）、編碼器 8 bit，並附帶一個供 speculative decoding 使用的小型草稿模型；Large v3 Turbo 則未量化（16 bit）。QwenASR Studio 標示的 bit 數指文字解碼器。字詞錯誤率不計大小寫與標點。
+速度倍數為「音訊長度 ÷ 處理時間」。測試環境為 MacBook Pro（M5 Pro、64 GB 記憶體、macOS 27.3），測試日期 2026-12-05。各工具設定如下：speech-swift 使用 commit `ef9f738` 的 `speech transcribe <檔案> --stream`；Whisper Transcription 使用 16.1 版（1611），取 App 顯示的「Transcribe Time」，語言設為英文並關閉說話者辨識。字詞錯誤率不計大小寫與標點。
 
 QwenASR Studio 會把多段語音放進同一個批次一起解碼，並用 M5 GPU 的神經網路加速器做矩陣運算。M1 到 M4 機型處理速度會略慢於 M5 Pro，但仍明顯快於實際播放時間。若要自行測試，可執行 `src-tauri/examples/pipeline_bench.rs`（見 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
