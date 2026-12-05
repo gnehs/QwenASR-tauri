@@ -380,224 +380,220 @@ impl AsrInference {
         (cos.to_dtype(compute_dtype), sin.to_dtype(compute_dtype))
     }
 
-    /// Transcribe several chunks with one batched greedy decode.
+    /// Transcribes `chunk_count` chunks with continuous batching: up to
+    /// `slots` chunks decode together, and a slot whose chunk finishes is
+    /// refilled with the next chunk at once, so no row idles until the batch's
+    /// longest chunk ends. `load_chunk(i)` supplies chunk `i`'s samples when
+    /// it is about to be encoded.
     ///
-    /// Each chunk runs mel, the audio encoder and prefill on its own, exactly
-    /// as the single-chunk path does, so no prefill work is spent on padding.
-    /// The rows' KV caches are then left-padded to the longest prompt and
-    /// stacked so every row generates at the same index; row `b` sees
-    /// positions `j - pad_b` and never attends to its padding. Rows that reach
-    /// EOS keep stepping with the batch and their output is ignored.
-    ///
-    /// `on_step` runs after each prompt is prefilled and after each decoder
-    /// step that leaves a row unfinished. Returning [`StreamingControl::Stop`]
-    /// ends the batch before the next prompt or decoder step; unfinished rows
-    /// then report [`StreamingStatus::StoppedByCallback`].
-    ///
-    /// Each sequence's timings carry only its own mel, encoder, prompt,
-    /// prefill, postprocess and token counts. Decode and total time are shared
-    /// by the batch and appear once, in [`BatchTranscribeResult::timings`],
-    /// which also sums the per-sequence work.
-    pub fn transcribe_samples_batch<F>(
+    /// Chunks finish out of order; each arrives as a `Finished` event. When
+    /// the callback returns `Stop`, decoding ends and unfinished chunks get no
+    /// event. Returns the summed per-chunk timings, with `decode_ms` covering
+    /// only shared decoder steps.
+    pub fn transcribe_samples_continuous<L, F>(
         &self,
-        chunks: &[&[f32]],
+        chunk_count: usize,
+        slots: usize,
+        mut load_chunk: L,
         context: &str,
         language: Option<&str>,
-        mut on_step: F,
-    ) -> Result<BatchTranscribeResult>
+        mut on_event: F,
+    ) -> Result<InferenceTimings>
     where
-        F: FnMut(&BatchStep) -> StreamingControl,
+        L: FnMut(usize) -> Vec<f32>,
+        F: FnMut(ContinuousEvent<'_>) -> StreamingControl,
     {
-        anyhow::ensure!(
-            !chunks.is_empty(),
-            "batch transcription needs at least one chunk"
-        );
-        let batch_started = Instant::now();
+        anyhow::ensure!(slots > 0, "continuous batching needs at least one slot");
+        let started = Instant::now();
         let compute_dtype = self.text_decoder.dtype();
-        let text_config = &self.config.thinker_config.text_config;
-        let batch = chunks.len();
+        let num_layers = self.config.thinker_config.text_config.num_hidden_layers;
+        let mut totals = InferenceTimings::default();
+        let mut rope = RopeTable::new(self, MAX_NEW_TOKENS);
+        let mut cache = KvCache::new(num_layers);
+        let mut rows: Vec<Option<DecodeRow>> = (0..slots).map(|_| None).collect();
+        let mut next_inputs = vec![0i64; slots];
+        let mut next_chunk = 0;
 
-        let mut timings: Vec<InferenceTimings> = vec![InferenceTimings::default(); batch];
-        let mut sequences = vec![SequenceProgress::default(); batch];
-        let mut prompt_lens = Vec::with_capacity(batch);
-        let mut row_caches = Vec::with_capacity(batch);
-        let mut row_logits = Vec::with_capacity(batch);
-        for (samples, row_timings) in chunks.iter().zip(timings.iter_mut()) {
-            let prompt = self.encode_prompt(samples, context, language, row_timings)?;
-            let prefill_started = Instant::now();
-            let (all_cos, all_sin) = self.rope_table(prompt.seq_len + MAX_NEW_TOKENS);
-            let cos = all_cos.narrow(0, 0, prompt.seq_len as i64);
-            let sin = all_sin.narrow(0, 0, prompt.seq_len as i64);
-            let mut kv_cache = KvCache::new(text_config.num_hidden_layers);
-            let logits = self.text_decoder.prefill_last_token(
-                &prompt.hidden_states,
-                &cos,
-                &sin,
-                &mut kv_cache,
-                PREFILL_BLOCK_SIZE,
-            );
-            logits.eval();
-            row_timings.prefill_ms = prefill_started.elapsed().as_millis();
-            prompt_lens.push(prompt.seq_len);
-            row_caches.push(kv_cache);
-            row_logits.push(logits);
-
-            let step = BatchStep {
-                prefilled_prompts: prompt_lens.len(),
-                step: 0,
-                sequences: &sequences,
-            };
-            if on_step(&step) == StreamingControl::Stop {
-                return self.finish_batch(
-                    chunks,
-                    vec![Vec::new(); batch],
-                    &sequences,
-                    true,
-                    timings,
-                    InferenceTimings::default(),
-                    batch_started,
-                    language,
-                );
-            }
-        }
-
-        let mut batch_timings = InferenceTimings::default();
-        let max_len = prompt_lens.iter().copied().max().unwrap_or(0);
-        let pads: Vec<usize> = prompt_lens.iter().map(|&len| max_len - len).collect();
-        let max_total_positions = max_len + MAX_NEW_TOKENS;
-        let (all_cos, all_sin) = self.rope_table(max_total_positions);
-        let mut kv_cache = KvCache::stack_left_padded(row_caches);
-        let logits = Tensor::cat(&row_logits, 0);
-
-        let decode_started = Instant::now();
-        // With no padding the decode mask is all zeros; skip it so B=1 runs the
-        // same kernels as the single-chunk path.
-        let decode_mask = pads.iter().any(|&pad| pad > 0).then(|| {
-            Tensor::from_slice_f32(&batch_decode_mask(&pads, max_total_positions))
-                .reshape(&[batch as i64, 1, 1, max_total_positions as i64])
-                .to_dtype(compute_dtype)
-        });
-        let eos_token_ids = [ENDOFTEXT_TOKEN_ID, IM_END_TOKEN_ID];
-        let mut generated_ids: Vec<Vec<i64>> = vec![Vec::new(); batch];
-        let mut stopped = false;
-        let mut next_logits = logits.squeeze_dim(1);
-
-        for (step, current_pos) in (max_len..max_total_positions).enumerate() {
-            let next_tokens = next_logits.argmax(-1, false);
-            for ((token, ids), sequence) in next_tokens
-                .to_vec_i64()
-                .into_iter()
-                .zip(generated_ids.iter_mut())
-                .zip(sequences.iter_mut())
-            {
-                if sequence.finished {
-                    continue;
-                }
-                if eos_token_ids.contains(&token) {
-                    sequence.finished = true;
-                } else {
-                    ids.push(token);
-                    sequence.generated_tokens = ids.len();
+        loop {
+            for slot in 0..slots {
+                while rows[slot].is_none() && next_chunk < chunk_count {
+                    let index = next_chunk;
+                    next_chunk += 1;
+                    let samples = load_chunk(index);
+                    let (mut row, row_cache, first_token) =
+                        self.prefill_row(index, &samples, context, language, &mut rope)?;
+                    let shift = cache.insert_row(slot, slots, &row_cache);
+                    for other in rows.iter_mut().flatten() {
+                        other.start += shift;
+                    }
+                    row.start = cache.seq_len() - row.prompt_len as i64;
+                    match row.accept(first_token) {
+                        Some(status) => {
+                            let result = self.finish_row(row, status, language, &mut totals)?;
+                            if on_event(ContinuousEvent::Finished { index, result })
+                                == StreamingControl::Stop
+                            {
+                                return Ok(self.close_totals(totals, started));
+                            }
+                        }
+                        None => {
+                            next_inputs[slot] = first_token;
+                            rows[slot] = Some(row);
+                        }
+                    }
                 }
             }
-            if sequences.iter().all(|sequence| sequence.finished) {
-                break;
-            }
-            let progress = BatchStep {
-                prefilled_prompts: batch,
-                step: step + 1,
-                sequences: &sequences,
-            };
-            if on_step(&progress) == StreamingControl::Stop {
-                stopped = true;
+            if rows.iter().all(Option::is_none) {
                 break;
             }
 
-            let next_hidden = self.text_decoder.embed(&next_tokens).unsqueeze(1);
-            let step_positions: Vec<i64> =
-                pads.iter().map(|&pad| (current_pos - pad) as i64).collect();
-            let step_positions =
-                Tensor::from_slice_i64(&step_positions).reshape(&[batch as i64, 1]);
-            let new_cos = Tensor::embedding(&all_cos, &step_positions);
-            let new_sin = Tensor::embedding(&all_sin, &step_positions);
-            let step_mask = decode_mask
-                .as_ref()
-                .map(|mask| mask.narrow(3, 0, current_pos as i64 + 1));
-
-            next_logits = self
+            let step_started = Instant::now();
+            let columns = cache.seq_len() + 1;
+            let positions: Vec<i64> = rows
+                .iter()
+                .map(|row| row.as_ref().map_or(0, DecodeRow::input_position))
+                .collect();
+            let starts: Vec<Option<i64>> =
+                rows.iter().map(|row| row.as_ref().map(|row| row.start)).collect();
+            let positions = Tensor::from_slice_i64(&positions).reshape(&[slots as i64, 1]);
+            let mask = Tensor::from_slice_f32(&continuous_decode_mask(&starts, columns))
+                .reshape(&[slots as i64, 1, 1, columns])
+                .to_dtype(compute_dtype);
+            let hidden = self
                 .text_decoder
-                .forward(
-                    &next_hidden,
-                    &new_cos,
-                    &new_sin,
-                    &mut kv_cache,
-                    step_mask.as_ref(),
-                )
-                .squeeze_dim(1);
-        }
-        batch_timings.decode_ms = decode_started.elapsed().as_millis();
+                .embed(&Tensor::from_slice_i64(&next_inputs))
+                .unsqueeze(1);
+            let logits = self.text_decoder.forward(
+                &hidden,
+                &Tensor::embedding(&rope.cos, &positions),
+                &Tensor::embedding(&rope.sin, &positions),
+                &mut cache,
+                Some(&mask),
+            );
+            let tokens = logits.squeeze_dim(1).argmax(-1, false).to_vec_i64();
+            totals.decode_ms += step_started.elapsed().as_millis();
 
-        self.finish_batch(
-            chunks,
-            generated_ids,
-            &sequences,
-            stopped,
-            timings,
-            batch_timings,
-            batch_started,
-            language,
-        )
+            for (slot, token) in tokens.into_iter().enumerate() {
+                let Some(row) = rows[slot].as_mut() else {
+                    continue;
+                };
+                match row.accept(token) {
+                    None => next_inputs[slot] = token,
+                    Some(status) => {
+                        let row = rows[slot].take().expect("slot holds a row");
+                        let index = row.index;
+                        let result = self.finish_row(row, status, language, &mut totals)?;
+                        if on_event(ContinuousEvent::Finished { index, result })
+                            == StreamingControl::Stop
+                        {
+                            return Ok(self.close_totals(totals, started));
+                        }
+                    }
+                }
+            }
+
+            let in_flight: Vec<RowProgress> = rows
+                .iter()
+                .flatten()
+                .map(|row| RowProgress {
+                    index: row.index,
+                    generated_tokens: row.ids.len(),
+                })
+                .collect();
+            if on_event(ContinuousEvent::Progress {
+                in_flight: &in_flight,
+            }) == StreamingControl::Stop
+            {
+                return Ok(self.close_totals(totals, started));
+            }
+
+            // Columns before every live row's start are dead. Dropping them
+            // keeps attention over roughly the longest live row, not the
+            // whole file.
+            if let Some(dead) = rows.iter().flatten().map(|row| row.start).min() {
+                if dead >= COMPACT_DEAD_COLUMNS {
+                    cache.drop_leading(dead);
+                    for row in rows.iter_mut().flatten() {
+                        row.start -= dead;
+                    }
+                }
+            }
+        }
+
+        Ok(self.close_totals(totals, started))
     }
 
-    /// Decodes each row's tokens and assigns its status.
-    #[allow(clippy::too_many_arguments)]
-    fn finish_batch(
+    /// Encodes and prefills one chunk on its own, returning its decode state,
+    /// its single-row cache and its first generated token.
+    fn prefill_row(
         &self,
-        chunks: &[&[f32]],
-        generated_ids: Vec<Vec<i64>>,
-        sequences: &[SequenceProgress],
-        stopped: bool,
-        row_timings: Vec<InferenceTimings>,
-        mut batch_timings: InferenceTimings,
-        batch_started: Instant,
+        index: usize,
+        samples: &[f32],
+        context: &str,
         language: Option<&str>,
-    ) -> Result<BatchTranscribeResult> {
-        let mut results = Vec::with_capacity(generated_ids.len());
-        for (((samples, ids), sequence), mut timings) in chunks
-            .iter()
-            .zip(generated_ids)
-            .zip(sequences)
-            .zip(row_timings)
-        {
-            let status = batch_sequence_status(*sequence, stopped);
-            let postprocess_started = Instant::now();
-            let raw_text = self.tokenizer.decode(&ids)?;
-            let (language_detected, text) = parse_asr_output(&raw_text, language.is_some());
-            timings.postprocess_ms = postprocess_started.elapsed().as_millis();
-            timings.generated_tokens = ids.len();
+        rope: &mut RopeTable,
+    ) -> Result<(DecodeRow, KvCache, i64)> {
+        let mut timings = InferenceTimings::default();
+        let prompt = self.encode_prompt(samples, context, language, &mut timings)?;
+        let prefill_started = Instant::now();
+        rope.ensure(self, prompt.seq_len + MAX_NEW_TOKENS);
+        let mut row_cache =
+            KvCache::new(self.config.thinker_config.text_config.num_hidden_layers);
+        let logits = self.text_decoder.prefill_last_token(
+            &prompt.hidden_states,
+            &rope.cos.narrow(0, 0, prompt.seq_len as i64),
+            &rope.sin.narrow(0, 0, prompt.seq_len as i64),
+            &mut row_cache,
+            PREFILL_BLOCK_SIZE,
+        );
+        let first_token = logits.argmax(-1, false).to_vec_i64()[0];
+        timings.prefill_ms = prefill_started.elapsed().as_millis();
+        let row = DecodeRow {
+            index,
+            start: 0,
+            prompt_len: prompt.seq_len,
+            ids: Vec::new(),
+            duration_seconds: prompt.duration_seconds,
+            timings,
+        };
+        Ok((row, row_cache, first_token))
+    }
 
-            batch_timings.mel_ms += timings.mel_ms;
-            batch_timings.audio_encoder_ms += timings.audio_encoder_ms;
-            batch_timings.prompt_ms += timings.prompt_ms;
-            batch_timings.prefill_ms += timings.prefill_ms;
-            batch_timings.postprocess_ms += timings.postprocess_ms;
-            batch_timings.generated_tokens += timings.generated_tokens;
-            results.push(StreamingTranscribeResult {
-                transcription: TranscribeResult {
-                    text,
-                    language: language_detected,
-                    raw_output: raw_text,
-                    duration_seconds: samples_duration_seconds(samples),
-                    timings,
-                },
-                status,
-            });
-        }
-        batch_timings.total_ms = batch_started.elapsed().as_millis();
-        Ok(BatchTranscribeResult {
-            sequences: results,
-            timings: batch_timings,
+    fn finish_row(
+        &self,
+        row: DecodeRow,
+        status: StreamingStatus,
+        language: Option<&str>,
+        totals: &mut InferenceTimings,
+    ) -> Result<StreamingTranscribeResult> {
+        let mut timings = row.timings;
+        let postprocess_started = Instant::now();
+        let raw_text = self.tokenizer.decode(&row.ids)?;
+        let (language_detected, text) = parse_asr_output(&raw_text, language.is_some());
+        timings.postprocess_ms = postprocess_started.elapsed().as_millis();
+        timings.generated_tokens = row.ids.len();
+
+        totals.mel_ms += timings.mel_ms;
+        totals.audio_encoder_ms += timings.audio_encoder_ms;
+        totals.prompt_ms += timings.prompt_ms;
+        totals.prefill_ms += timings.prefill_ms;
+        totals.postprocess_ms += timings.postprocess_ms;
+        totals.generated_tokens += timings.generated_tokens;
+        Ok(StreamingTranscribeResult {
+            transcription: TranscribeResult {
+                text,
+                language: language_detected,
+                raw_output: raw_text,
+                duration_seconds: row.duration_seconds,
+                timings,
+            },
+            status,
         })
+    }
+
+    fn close_totals(&self, mut totals: InferenceTimings, started: Instant) -> InferenceTimings {
+        totals.total_ms = started.elapsed().as_millis();
+        totals
     }
 
     fn build_prompt(
@@ -649,18 +645,6 @@ impl AsrInference {
     }
 }
 
-/// A row that reached EOS is complete. Otherwise the batch either stopped
-/// early or ran the full decode budget without this row finishing.
-fn batch_sequence_status(sequence: SequenceProgress, stopped: bool) -> StreamingStatus {
-    if sequence.finished {
-        StreamingStatus::Completed
-    } else if stopped {
-        StreamingStatus::StoppedByCallback
-    } else {
-        StreamingStatus::ReachedTokenLimit
-    }
-}
-
 fn samples_duration_seconds(samples: &[f32]) -> f64 {
     samples.len() as f64 / MEL_SAMPLE_RATE as f64
 }
@@ -671,11 +655,73 @@ struct EncodedPrompt {
     duration_seconds: f64,
 }
 
-/// Additive `[B, 1, 1, T]` decode mask, flattened: each row hides its left padding.
-fn batch_decode_mask(pads: &[usize], total_len: usize) -> Vec<f32> {
-    pads.iter()
-        .flat_map(|&pad| {
-            (0..total_len).map(move |key| if key < pad { f32::NEG_INFINITY } else { 0.0 })
+/// Once every live row starts at least this many columns in, the batch
+/// cache drops those columns. One cache allocation step keeps the copy rare.
+const COMPACT_DEAD_COLUMNS: i64 = 256;
+
+/// One chunk decoding in a continuous batch.
+struct DecodeRow {
+    index: usize,
+    /// First batch-cache column this row may attend to.
+    start: i64,
+    prompt_len: usize,
+    ids: Vec<i64>,
+    duration_seconds: f64,
+    timings: InferenceTimings,
+}
+
+impl DecodeRow {
+    /// Records a generated token; returns the row's final status once it ends.
+    fn accept(&mut self, token: i64) -> Option<StreamingStatus> {
+        if [ENDOFTEXT_TOKEN_ID, IM_END_TOKEN_ID].contains(&token) {
+            return Some(StreamingStatus::Completed);
+        }
+        self.ids.push(token);
+        (self.ids.len() >= MAX_NEW_TOKENS).then_some(StreamingStatus::ReachedTokenLimit)
+    }
+
+    /// RoPE position of the token this row feeds next: its last generated one.
+    fn input_position(&self) -> i64 {
+        (self.prompt_len + self.ids.len() - 1) as i64
+    }
+}
+
+/// Text RoPE tables, grown to the longest prompt seen plus the decode budget.
+struct RopeTable {
+    cos: Tensor,
+    sin: Tensor,
+    positions: usize,
+}
+
+impl RopeTable {
+    fn new(inference: &AsrInference, positions: usize) -> Self {
+        let (cos, sin) = inference.rope_table(positions);
+        Self { cos, sin, positions }
+    }
+
+    fn ensure(&mut self, inference: &AsrInference, positions: usize) {
+        if positions > self.positions {
+            (self.cos, self.sin) = inference.rope_table(positions);
+            self.positions = positions;
+        }
+    }
+}
+
+/// Additive `[slots, 1, 1, columns]` decode mask, flattened. A live row sees
+/// its columns from `start` on; an empty slot sees only the column being
+/// written, so its softmax stays finite.
+fn continuous_decode_mask(starts: &[Option<i64>], columns: i64) -> Vec<f32> {
+    starts
+        .iter()
+        .flat_map(|start| {
+            let first_visible = start.unwrap_or(columns - 1);
+            (0..columns).map(move |column| {
+                if column < first_visible {
+                    f32::NEG_INFINITY
+                } else {
+                    0.0
+                }
+            })
         })
         .collect()
 }
@@ -720,28 +766,22 @@ pub struct StreamingTranscribeResult {
     pub status: StreamingStatus,
 }
 
-/// One row's decode state within a batch.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct SequenceProgress {
+/// A chunk still decoding in a continuous batch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RowProgress {
+    pub index: usize,
     pub generated_tokens: usize,
-    pub finished: bool,
 }
 
-/// Batch progress passed to the `transcribe_samples_batch` callback.
-#[derive(Debug)]
-pub struct BatchStep<'a> {
-    /// Prompts whose mel, audio encoder and prefill have run, in chunk order.
-    pub prefilled_prompts: usize,
-    /// Decoder steps completed; 0 while prompts are still being prefilled.
-    pub step: usize,
-    pub sequences: &'a [SequenceProgress],
-}
-
-/// Per-chunk results of a batched transcription, in input order.
-pub struct BatchTranscribeResult {
-    pub sequences: Vec<StreamingTranscribeResult>,
-    /// Summed per-chunk work plus the batch's shared prefill, decode and total time.
-    pub timings: InferenceTimings,
+/// Reported by `transcribe_samples_continuous`.
+pub enum ContinuousEvent<'a> {
+    /// A decoder step ran; lists the chunks still decoding.
+    Progress { in_flight: &'a [RowProgress] },
+    /// Chunk `index` finished. Chunks finish out of order.
+    Finished {
+        index: usize,
+        result: StreamingTranscribeResult,
+    },
 }
 
 fn dispatch_partial<F>(
@@ -871,42 +911,42 @@ mod tests {
     }
 
     #[test]
-    fn batch_decode_mask_hides_only_left_padding() {
-        let mask = batch_decode_mask(&[0, 2], 4);
+    fn continuous_mask_shows_each_row_from_its_start() {
+        let mask = continuous_decode_mask(&[Some(0), Some(2), None], 4);
         let visible: Vec<bool> = mask.iter().map(|v| *v == 0.0).collect();
         assert_eq!(
             visible,
-            vec![true, true, true, true, false, false, true, true]
+            vec![
+                true, true, true, true, //
+                false, false, true, true, //
+                false, false, false, true,
+            ]
         );
     }
 
     #[test]
-    fn batch_rows_report_completion_stop_or_token_limit() {
-        let finished = SequenceProgress {
-            generated_tokens: 12,
-            finished: true,
-        };
-        let running = SequenceProgress {
-            generated_tokens: MAX_NEW_TOKENS,
-            finished: false,
+    fn decode_rows_end_on_eos_or_token_limit() {
+        let row = || DecodeRow {
+            index: 0,
+            start: 0,
+            prompt_len: 10,
+            ids: Vec::new(),
+            duration_seconds: 1.0,
+            timings: InferenceTimings::default(),
         };
 
-        assert_eq!(
-            batch_sequence_status(finished, false),
-            StreamingStatus::Completed
-        );
-        assert_eq!(
-            batch_sequence_status(finished, true),
-            StreamingStatus::Completed
-        );
-        assert_eq!(
-            batch_sequence_status(running, true),
-            StreamingStatus::StoppedByCallback
-        );
-        assert_eq!(
-            batch_sequence_status(running, false),
-            StreamingStatus::ReachedTokenLimit
-        );
+        let mut eos = row();
+        assert_eq!(eos.accept(7), None);
+        assert_eq!(eos.input_position(), 10);
+        assert_eq!(eos.accept(IM_END_TOKEN_ID), Some(StreamingStatus::Completed));
+        assert_eq!(eos.ids, vec![7]);
+
+        let mut looping = row();
+        for _ in 1..MAX_NEW_TOKENS {
+            assert_eq!(looping.accept(7), None);
+        }
+        assert_eq!(looping.accept(7), Some(StreamingStatus::ReachedTokenLimit));
+        assert_eq!(looping.ids.len(), MAX_NEW_TOKENS);
     }
 
     #[test]

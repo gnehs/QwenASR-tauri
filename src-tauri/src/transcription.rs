@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use ferrous_opencc::{config::BuiltinConfig, OpenCC};
 use qwen3_asr::{
     inference::{
-        AsrInference, BatchStep, InferenceTimings, StreamingControl, StreamingStatus,
-        StreamingTranscribeResult, TranscribeResult as QwenTranscribeResult,
+        AsrInference, ContinuousEvent, InferenceTimings, RowProgress, StreamingControl,
+        StreamingStatus, StreamingTranscribeResult, TranscribeResult as QwenTranscribeResult,
     },
     tensor::Device,
 };
@@ -59,7 +59,6 @@ const STREAM_UPDATE_INTERVAL_MS: u128 = 75;
 // toward, but never reach, the chunk boundary until decoding actually finishes.
 const STREAM_PROGRESS_TOKEN_SCALE: f64 = 16.0;
 const STREAM_PROGRESS_MAX_RATIO: f64 = 0.9;
-const BATCH_PREFILL_PROGRESS_SHARE: f64 = 0.5;
 const ASR_ENGINE_IDLE_TTL: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
 const MLX_CACHE_LIMIT_BYTES: usize = 1024 * 1024 * 1024;
@@ -1379,6 +1378,7 @@ fn transcribe_with_context(
         timings,
         processed_audio_ms: 0,
         processed_asr_work_ms: 0,
+        unflushed_asr_work_ms: 0,
         transcript_parts: Vec::with_capacity(total_chunks),
         detected_languages: Vec::new(),
         pending_chunks: Vec::with_capacity(total_chunks),
@@ -1402,17 +1402,15 @@ fn transcribe_with_context(
             )?;
         }
     } else {
-        for (batch_index, group) in chunks.chunks(batch_size).enumerate() {
-            transcribe_chunk_batch(
-                &mut stage,
-                engine,
-                &normalized_samples,
-                &options.context,
-                batch_index * batch_size + 1,
-                group,
-                cancel,
-            )?;
-        }
+        transcribe_chunks_continuous(
+            &mut stage,
+            engine,
+            &normalized_samples,
+            &options.context,
+            &chunks,
+            batch_size,
+            cancel,
+        )?;
     }
 
     let AsrStage {
@@ -1478,6 +1476,9 @@ struct AsrStage<'a> {
     timings: TranscriptionTimings,
     processed_audio_ms: u64,
     processed_asr_work_ms: u64,
+    /// Work done on chunks that have not joined the transcript yet, which
+    /// continuous batching finishes out of order.
+    unflushed_asr_work_ms: u64,
     transcript_parts: Vec<String>,
     detected_languages: Vec<String>,
     pending_chunks: Vec<PendingChunk>,
@@ -1493,6 +1494,11 @@ impl AsrStage<'_> {
         )
     }
 
+    fn done_asr_work_ms(&self) -> u64 {
+        self.processed_asr_work_ms
+            .saturating_add(self.unflushed_asr_work_ms)
+    }
+
     fn remaining_ms(&self) -> Option<u128> {
         self.remaining_ms_within(0, 0.0)
     }
@@ -1503,7 +1509,7 @@ impl AsrStage<'_> {
         let in_flight_done_ms = (in_flight_work_ms as f64 * ratio.clamp(0.0, 1.0)) as u64;
         estimate_remaining_ms(
             self.asr_started,
-            self.processed_asr_work_ms.saturating_add(in_flight_done_ms),
+            self.done_asr_work_ms().saturating_add(in_flight_done_ms),
             self.total_asr_work_ms,
         )
     }
@@ -1601,7 +1607,7 @@ impl AsrStage<'_> {
         self.emit(
             chunk_index,
             chunk,
-            self.percent_at(self.processed_asr_work_ms),
+            self.percent_at(self.done_asr_work_ms()),
             self.remaining_ms(),
             &format!("完成第 {chunk_index} / {} 個有聲片段", self.total_chunks),
             Some(confirmed_segment_count),
@@ -1840,123 +1846,132 @@ fn transcribe_chunk(
     stage.finish_chunk(chunk_index, chunk, &raw_result)
 }
 
-/// Transcribes consecutive chunks with one batched decode. No partial text
-/// streams; progress advances with prompt encoding and decoded tokens, then
-/// each chunk finishes in order exactly as on the per-chunk path.
-fn transcribe_chunk_batch(
+/// Transcribes every chunk with continuous batching over `slots` rows.
+/// Chunks finish out of order, so finished results wait until every earlier
+/// chunk is in and then join the transcript in order.
+fn transcribe_chunks_continuous(
     stage: &mut AsrStage,
     engine: &AsrInference,
     normalized_samples: &[i16],
     context: &str,
-    first_chunk_index: usize,
     chunks: &[AudioRange],
+    slots: usize,
     cancel: &CancellationToken,
 ) -> AppResult<()> {
     check_cancelled(cancel)?;
     let total_chunks = stage.total_chunks;
-    let last_chunk_index = first_chunk_index + chunks.len() - 1;
-    let batch_work_ms = chunks
-        .iter()
-        .map(|chunk| chunk_work_ms(*chunk))
-        .sum::<u64>();
-    let before_percent = stage.percent_at(stage.processed_asr_work_ms);
-    let after_percent = stage.percent_at(stage.processed_asr_work_ms.saturating_add(batch_work_ms));
-    let before_eta_ms = stage.remaining_ms();
-    let message =
-        format!("轉錄第 {first_chunk_index}–{last_chunk_index} / {total_chunks} 個有聲片段");
-    stage.emit(
-        first_chunk_index,
-        chunks[0],
-        before_percent,
-        before_eta_ms,
-        &message,
-        Some(stage.vad_estimated_segments.len()),
-        Some(Vec::new()),
-    );
-
-    let batch_started = Instant::now();
-    let samples = chunks
-        .iter()
-        .map(|chunk| {
-            normalized_i16_to_f32(&normalized_samples[chunk.start_sample..chunk.end_sample])
-        })
-        .collect::<Vec<_>>();
-    let samples = samples.iter().map(Vec::as_slice).collect::<Vec<_>>();
-    let stage_view = &*stage;
+    let asr_started = Instant::now();
+    let mut finished: BTreeMap<usize, QwenTranscribeResult> = BTreeMap::new();
+    let mut next_in_order = 0usize;
+    let mut failure = None::<AppError>;
     let mut last_emit = None::<Instant>;
-    let batch = engine
-        .transcribe_samples_batch(
-            &samples,
+    let mut in_flight_rows: Vec<RowProgress> = Vec::new();
+    let asr_language = stage.asr_language.clone();
+
+    let timings = engine
+        .transcribe_samples_continuous(
+            chunks.len(),
+            slots,
+            |index| {
+                let chunk = chunks[index];
+                normalized_i16_to_f32(&normalized_samples[chunk.start_sample..chunk.end_sample])
+            },
             context,
-            stage_view.asr_language.as_deref(),
-            |step| {
+            asr_language.as_deref(),
+            |event| {
                 if cancel.load(Ordering::Acquire) {
                     return StreamingControl::Stop;
                 }
-                if last_emit
-                    .is_some_and(|last| last.elapsed().as_millis() < STREAM_UPDATE_INTERVAL_MS)
-                {
-                    return StreamingControl::Continue;
+                match event {
+                    ContinuousEvent::Finished { index, result } => {
+                        in_flight_rows.retain(|row| row.index != index);
+                        let settled = settled_chunk_result(result, cancel, index + 1, total_chunks)
+                            .and_then(|transcription| {
+                                finished.insert(index, transcription);
+                                while let Some(transcription) = finished.remove(&next_in_order) {
+                                    stage.unflushed_asr_work_ms =
+                                        unflushed_work_ms(chunks, &finished, &in_flight_rows);
+                                    stage.finish_chunk(
+                                        next_in_order + 1,
+                                        chunks[next_in_order],
+                                        &transcription,
+                                    )?;
+                                    next_in_order += 1;
+                                }
+                                stage.unflushed_asr_work_ms =
+                                    unflushed_work_ms(chunks, &finished, &in_flight_rows);
+                                Ok(())
+                            });
+                        if let Err(error) = settled {
+                            failure = Some(error);
+                            return StreamingControl::Stop;
+                        }
+                    }
+                    ContinuousEvent::Progress { in_flight } => {
+                        in_flight_rows = in_flight.to_vec();
+                        stage.unflushed_asr_work_ms =
+                            unflushed_work_ms(chunks, &finished, &in_flight_rows);
+                        if last_emit.is_some_and(|last| {
+                            last.elapsed().as_millis() < STREAM_UPDATE_INTERVAL_MS
+                        }) {
+                            return StreamingControl::Continue;
+                        }
+                        let Some(&chunk) = chunks.get(next_in_order) else {
+                            return StreamingControl::Continue;
+                        };
+                        stage.emit(
+                            next_in_order + 1,
+                            chunk,
+                            stage.percent_at(stage.done_asr_work_ms()),
+                            stage.remaining_ms(),
+                            &format!("轉錄第 {} / {total_chunks} 個有聲片段", next_in_order + 1),
+                            None,
+                            None,
+                        );
+                        last_emit = Some(Instant::now());
+                    }
                 }
-                let ratio = batch_progress_ratio(step);
-                stage_view.emit(
-                    first_chunk_index,
-                    chunks[0],
-                    progress_between(before_percent, after_percent, ratio),
-                    stage_view.remaining_ms_within(batch_work_ms, ratio),
-                    &message,
-                    None,
-                    None,
-                );
-                last_emit = Some(Instant::now());
                 StreamingControl::Continue
             },
         )
         .map_err(|error| {
-            AppError::Transcription(format!(
-                "Qwen3-ASR failed to transcribe chunks {first_chunk_index}-{last_chunk_index}/{total_chunks}: {error}"
-            ))
+            AppError::Transcription(format!("Qwen3-ASR failed to transcribe: {error}"))
         })?;
-    let transcriptions = (first_chunk_index..)
-        .zip(batch.sequences)
-        .map(|(chunk_index, sequence)| {
-            settled_chunk_result(sequence, cancel, chunk_index, total_chunks)
-        })
-        .collect::<AppResult<Vec<_>>>()?;
+    if let Some(error) = failure {
+        return Err(error);
+    }
     check_cancelled(cancel)?;
+    if next_in_order != chunks.len() {
+        return Err(unexpected_stop_error(next_in_order + 1, total_chunks));
+    }
     stage.timings.asr_ms = stage
         .timings
         .asr_ms
-        .saturating_add(batch_started.elapsed().as_millis());
-    add_inference_timings(&mut stage.timings, &batch.timings);
+        .saturating_add(asr_started.elapsed().as_millis());
+    add_inference_timings(&mut stage.timings, &timings);
     stage.timings.asr_chunk_count = stage.timings.asr_chunk_count.saturating_add(chunks.len());
-
-    for ((chunk_index, chunk), transcription) in
-        (first_chunk_index..).zip(chunks).zip(transcriptions)
-    {
-        stage.finish_chunk(chunk_index, *chunk, &transcription)?;
-    }
     Ok(())
 }
 
-/// Share of a batch's work done: encoding and prefilling every prompt, then
-/// decoding, where each row advances like a streamed chunk until it emits EOS.
-fn batch_progress_ratio(step: &BatchStep) -> f64 {
-    let rows = step.sequences.len().max(1) as f64;
-    let prefilled = step.prefilled_prompts as f64 / rows;
-    let decoded = step
-        .sequences
+/// Work done on chunks not yet in the transcript: finished ones waiting for
+/// an earlier chunk, plus the estimated share of each chunk still decoding.
+fn unflushed_work_ms(
+    chunks: &[AudioRange],
+    finished: &BTreeMap<usize, QwenTranscribeResult>,
+    in_flight: &[RowProgress],
+) -> u64 {
+    let waiting: u64 = finished
+        .keys()
+        .map(|&index| chunk_work_ms(chunks[index]))
+        .sum();
+    let decoding: f64 = in_flight
         .iter()
-        .map(|sequence| {
-            if sequence.finished {
-                1.0
-            } else {
-                estimated_stream_progress_ratio(sequence.generated_tokens)
-            }
+        .map(|row| {
+            chunk_work_ms(chunks[row.index]) as f64
+                * estimated_stream_progress_ratio(row.generated_tokens)
         })
-        .sum::<f64>()
-        / rows;
-    BATCH_PREFILL_PROGRESS_SHARE * prefilled + (1.0 - BATCH_PREFILL_PROGRESS_SHARE) * decoded
+        .sum();
+    waiting.saturating_add(decoding as u64)
 }
 
 fn finalize_transcription_with_context(
@@ -3033,35 +3048,32 @@ mod tests {
     }
 
     #[test]
-    fn batch_progress_advances_through_encoding_and_decoding() {
-        use qwen3_asr::inference::SequenceProgress;
-        let running = |generated_tokens| SequenceProgress {
-            generated_tokens,
-            finished: false,
-        };
-        let done = SequenceProgress {
-            generated_tokens: 40,
-            finished: true,
-        };
-        let ratio = |prefilled_prompts, sequences: &[SequenceProgress]| {
-            batch_progress_ratio(&BatchStep {
-                prefilled_prompts,
-                step: 0,
-                sequences,
-            })
-        };
+    fn unflushed_work_counts_waiting_chunks_and_decoding_share() {
+        let chunk = |start_ms: usize, end_ms: usize| AudioRange::new(start_ms * 16, end_ms * 16);
+        let chunks = [chunk(0, 1_000), chunk(1_000, 3_000), chunk(3_000, 4_000)];
+        let mut finished = BTreeMap::new();
+        assert_eq!(unflushed_work_ms(&chunks, &finished, &[]), 0);
 
-        let ratios = [
-            ratio(0, &[running(0), running(0)]),
-            ratio(1, &[running(0), running(0)]),
-            ratio(2, &[running(0), running(0)]),
-            ratio(2, &[running(8), running(8)]),
-            ratio(2, &[done, running(64)]),
-            ratio(2, &[done, done]),
-        ];
-        assert_eq!(ratios[0], 0.0);
-        assert!(ratios.windows(2).all(|pair| pair[0] < pair[1]));
-        assert_roughly_eq(ratios[5], 1.0);
+        finished.insert(
+            1,
+            QwenTranscribeResult {
+                text: String::new(),
+                language: String::new(),
+                raw_output: String::new(),
+                duration_seconds: 2.0,
+                timings: InferenceTimings::default(),
+            },
+        );
+        let waiting = chunk_work_ms(chunks[1]);
+        assert_eq!(unflushed_work_ms(&chunks, &finished, &[]), waiting);
+
+        let decoding = [RowProgress {
+            index: 2,
+            generated_tokens: 8,
+        }];
+        let expected =
+            waiting + (chunk_work_ms(chunks[2]) as f64 * estimated_stream_progress_ratio(8)) as u64;
+        assert_eq!(unflushed_work_ms(&chunks, &finished, &decoding), expected);
     }
 
     #[test]

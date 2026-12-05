@@ -48,44 +48,48 @@ builds ignore it. The app passes `Some(8)` for its "Fast mode (8-bit)" setting,
 which decodes about 1.7x faster with about 1.5% of characters differing from
 BF16.
 
-## Batched decode
+## Continuous batching
 
 Upstream decodes one audio chunk at a time, so every generated token reads
 every decoder weight for a single row. QwenASR Studio adds
-`AsrInference::transcribe_samples_batch`, which decodes several chunks with
-one greedy loop and shares each weight read across the batch.
+`AsrInference::transcribe_samples_continuous`, which decodes up to `slots`
+chunks with one greedy loop and shares each weight read across them. A slot
+whose chunk ends is refilled with the next chunk before the next step, so no
+row idles until the longest chunk in a fixed batch finishes. On 32 minutes of
+LibriSpeech, fixed batches of 32 ran 442 decoder steps with 41% of rows doing
+useful work; continuous batching needs about 215.
 
 Each chunk runs mel, the audio encoder and prefill on its own, exactly as the
-single-chunk path does. `KvCache::stack_left_padded` then left-pads the rows'
-caches with zeros to the longest prompt and stacks them. Row `b` decodes at
-position `j - pad_b` and an additive mask hides its padding keys. Rows that
-reach EOS keep stepping with the batch and their output is ignored. Prefilling
-the padded batch in one call instead cost about 1.6x the chunk-by-chunk
-prefill on real VAD chunks of 1 to 30 seconds, all of it spent on padding.
+single-chunk path does. `KvCache::insert_row` then writes its cache into the
+batch so it ends at the current write column. All rows share write columns,
+so each occupies a suffix of the cache and an additive mask hides the columns
+before its start. A prompt longer than the columns written so far moves every
+row right first. Each row keeps its own RoPE positions. Once every live row
+starts at least 256 columns in, `KvCache::drop_leading` discards those
+columns, so attention covers about the longest live row rather than the
+whole file.
 
-The callback runs after each row's prefill and after each decoder step. It
-reports every row's generated-token count and whether it finished, and
-returning `Stop` ends the batch for cancellation. Each row returns its own
-`StreamingStatus`: `Completed`, `StoppedByCallback` or `ReachedTokenLimit`.
-Decode and total time are shared by the batch and reported once in
-`BatchTranscribeResult::timings`.
+Chunks finish out of order and arrive as `ContinuousEvent::Finished`; the app
+holds each until every earlier chunk is in. A `Progress` event after each
+decoder step lists the chunks in flight, and returning `Stop` ends decoding
+for cancellation. Each finished chunk carries its own `StreamingStatus`:
+`Completed` or `ReachedTokenLimit`.
 
-MLX picks its matmul kernel by row count, so batch size has narrow sweet
+MLX picks its matmul kernel by row count, so the slot count has narrow sweet
 spots. With 8- or 4-bit decoders, B from about 5 to 12 lands in the slow
 quantized matrix-vector range; B=16 and B=32 are efficient. With BF16, B=2 is
-slower than B=1, B=8 helps and B=16 is best. Peak memory is roughly the
-weights plus about 2 GB of fixed buffers plus about 160 MB per row. Measured
-on an M5 Pro with the 1.7B model, decode for one 17-minute file fell from
-31.4 s to 5.6 s at int8 B=32 and from 52.9 s to 13.0 s at BF16 B=16.
+slower than B=1, B=8 helps and B=16 is best.
 
-B=1 produces byte-identical text to the single-chunk path. Prefill also
-matches that path row for row, but larger decode batches change the reduction
-order inside the batched kernels, so a near-tie argmax can pick a different
-token. The padded-prefill prototype differed from chunk-by-chunk output on
-0.1% to 0.5% of characters. With per-row prefill, a 17-minute Mandarin file
-differed on 1 to 3 of about 5,000 characters (0.02% to 0.06%, ignoring
-whitespace and punctuation), each a single near-homophone filler or
-particle such as 哎 versus 诶.
+On an M5 Pro, 32 minutes of LibriSpeech, interleaved runs against fixed
+batches: 1.7B int8 decode 11.6 s to 5.6 s and the whole file 30.1 s to 24.0 s
+(WER 1.36% to 1.32%); 0.6B int8 20.6 s to 16.9 s; 1.7B BF16 at B=16 46.1 s
+to 34.7 s. Peak memory footprint rose from 6.8 GB to 7.9 GB for 1.7B int8,
+since the shared cache spans the oldest live row plus up to 255 dead columns.
+
+Batched kernels reduce in a different order than the single-chunk path, so a
+near-tie argmax can pick a different token. On 24 chunks of 30 s, slots=4
+matched single-chunk output exactly, and slots=16 differed on 2 chunks by one
+comma each (4 of 9,924 characters).
 
 ## Persistent MLX build directory
 

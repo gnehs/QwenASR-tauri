@@ -264,6 +264,10 @@ impl AudioEncoderLayer {
 
 const KV_CACHE_STEP: i64 = 256;
 
+fn cache_capacity(columns: i64) -> i64 {
+    ((columns + KV_CACHE_STEP - 1) / KV_CACHE_STEP).max(1) * KV_CACHE_STEP
+}
+
 pub struct LayerKvCache {
     keys: Option<Tensor>,
     values: Option<Tensor>,
@@ -283,39 +287,56 @@ impl LayerKvCache {
         self.offset
     }
 
-    /// See [`crate::text_decoder::KvCache::stack_left_padded`].
-    pub fn stack_left_padded(rows: Vec<LayerKvCache>) -> Self {
-        let offset = rows.iter().map(|row| row.offset).max().unwrap_or(0);
-        let stack = |cached: Vec<(Tensor, i64)>| {
-            let padded: Vec<Tensor> = cached
-                .into_iter()
-                .map(|(tensor, len)| {
-                    let visible = tensor.narrow(2, 0, len);
-                    if len == offset {
-                        return visible;
-                    }
-                    let mut shape = tensor.size();
-                    shape[2] = offset - len;
-                    let padding = Tensor::zeros(&shape, tensor.kind(), tensor.device());
-                    Tensor::cat(&[padding, visible], 2)
-                })
-                .collect();
-            Tensor::cat(&padded, 0)
+    /// Moves every row `columns` to the right, leaving zeros in front.
+    pub(crate) fn shift_right(&mut self, columns: i64) {
+        self.relayout(self.offset + columns, 0, columns, self.offset);
+        self.offset += columns;
+    }
+
+    /// Discards the first `columns` columns of every row.
+    pub(crate) fn drop_leading(&mut self, columns: i64) {
+        self.relayout(self.offset - columns, columns, 0, self.offset - columns);
+        self.offset -= columns;
+    }
+
+    /// Writes `row`'s single-row cache into batch row `slot` so that it ends
+    /// at the current write column. The caller makes room first.
+    pub(crate) fn write_row(&mut self, slot: i64, slots: i64, row: &LayerKvCache) {
+        let len = row.offset;
+        let end = self.offset;
+        assert!(len <= end, "row must fit before the write column");
+        let write = |batch: Option<&Tensor>, source: Option<&Tensor>| {
+            let source = source.expect("prefilled rows have a cache").narrow(2, 0, len);
+            let mut line_shape = source.size();
+            line_shape[2] = batch.map_or_else(|| cache_capacity(end), |b| b.size()[2]);
+            let line = Tensor::zeros(&line_shape, source.kind(), source.device())
+                .slice_scatter(&source, 2, end - len, end, 1);
+            let batch = batch.map(Tensor::shallow_clone).unwrap_or_else(|| {
+                let mut shape = line_shape.clone();
+                shape[0] = slots;
+                Tensor::zeros(&shape, source.kind(), source.device())
+            });
+            batch.slice_scatter(&line, 0, slot, slot + 1, 1)
         };
-        let (keys, values): (Vec<_>, Vec<_>) = rows
-            .into_iter()
-            .map(|row| {
-                (
-                    (row.keys.expect("prefilled rows have keys"), row.offset),
-                    (row.values.expect("prefilled rows have values"), row.offset),
-                )
+        self.keys = Some(write(self.keys.as_ref(), row.keys.as_ref()));
+        self.values = Some(write(self.values.as_ref(), row.values.as_ref()));
+    }
+
+    /// Reallocates for `len` columns, copying `count` columns from `from` to `to`.
+    fn relayout(&mut self, len: i64, from: i64, to: i64, count: i64) {
+        let move_columns = |cached: Option<&Tensor>| {
+            cached.map(|cached| {
+                let mut shape = cached.size();
+                shape[2] = cache_capacity(len);
+                let moved = Tensor::zeros(&shape, cached.kind(), cached.device());
+                if count == 0 {
+                    return moved;
+                }
+                moved.slice_scatter(&cached.narrow(2, from, count), 2, to, to + count, 1)
             })
-            .unzip();
-        Self {
-            keys: Some(stack(keys)),
-            values: Some(stack(values)),
-            offset,
-        }
+        };
+        self.keys = move_columns(self.keys.as_ref());
+        self.values = move_columns(self.values.as_ref());
     }
 
     fn update_and_fetch(&mut self, keys: Tensor, values: Tensor) -> (Tensor, Tensor) {
@@ -359,7 +380,7 @@ impl LayerKvCache {
     }
 
     fn grow(&mut self, keys: &Tensor, values: &Tensor, required: i64) {
-        let capacity = ((required + KV_CACHE_STEP - 1) / KV_CACHE_STEP) * KV_CACHE_STEP;
+        let capacity = cache_capacity(required);
         let mut key_shape = keys.size();
         let mut value_shape = values.size();
         key_shape[2] = capacity;
@@ -672,5 +693,55 @@ impl TextDecoderLayer {
         ] {
             linear.quantize(group_size, bits);
         }
+    }
+}
+
+#[cfg(all(test, feature = "mlx"))]
+mod kv_cache_tests {
+    use super::*;
+
+    /// A one-row, one-head cache whose column `i` holds `first + i`.
+    fn row(first: f32, len: i64) -> LayerKvCache {
+        let mut cache = LayerKvCache::new();
+        let values: Vec<f32> = (0..len).map(|i| first + i as f32).collect();
+        let columns = Tensor::from_slice_f32(&values).reshape(&[1, 1, len, 1]);
+        cache.update_and_fetch(columns.shallow_clone(), columns);
+        cache
+    }
+
+    /// Reads the whole buffer, since `to_vec_f32` ignores a view's strides.
+    fn visible_rows(cache: &LayerKvCache) -> Vec<Vec<f32>> {
+        let keys = cache.keys.as_ref().unwrap();
+        let capacity = keys.size()[2] as usize;
+        keys.to_vec_f32()
+            .chunks(capacity)
+            .map(|row| row[..cache.offset as usize].to_vec())
+            .collect()
+    }
+
+    #[test]
+    fn rows_end_at_the_write_column_and_shift_when_longer() {
+        crate::backend::mlx::stream::init_mlx(false);
+        let mut batch = LayerKvCache::new();
+
+        batch.shift_right(2);
+        batch.write_row(0, 2, &row(10.0, 2));
+        assert_eq!(visible_rows(&batch), vec![vec![10.0, 11.0], vec![0.0, 0.0]]);
+
+        batch.shift_right(1);
+        batch.write_row(1, 2, &row(20.0, 3));
+        assert_eq!(
+            visible_rows(&batch),
+            vec![vec![0.0, 10.0, 11.0], vec![20.0, 21.0, 22.0]]
+        );
+
+        batch.write_row(0, 2, &row(30.0, 1));
+        assert_eq!(
+            visible_rows(&batch),
+            vec![vec![0.0, 0.0, 30.0], vec![20.0, 21.0, 22.0]]
+        );
+
+        batch.drop_leading(2);
+        assert_eq!(visible_rows(&batch), vec![vec![30.0], vec![22.0]]);
     }
 }

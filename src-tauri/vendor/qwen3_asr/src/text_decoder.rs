@@ -28,21 +28,27 @@ impl KvCache {
         self.layers.first().map_or(0, LayerKvCache::seq_len)
     }
 
-    /// Stacks single-row caches into one batch cache. Each row is left-padded
-    /// with zeros to the longest row, so callers must mask those positions.
-    pub fn stack_left_padded(rows: Vec<KvCache>) -> Self {
-        let num_layers = rows.first().map_or(0, |row| row.layers.len());
-        let mut row_layers: Vec<_> = rows.into_iter().map(|row| row.layers.into_iter()).collect();
-        let layers = (0..num_layers)
-            .map(|_| {
-                let layer_rows = row_layers
-                    .iter_mut()
-                    .map(|layers| layers.next().expect("rows share a layer count"))
-                    .collect();
-                LayerKvCache::stack_left_padded(layer_rows)
-            })
-            .collect();
-        Self { layers }
+    /// Places a single-row cache in batch row `slot` of `slots`, ending at the
+    /// current write column. Rows share write columns, so each occupies a
+    /// suffix and callers mask the columns before it. When `row` is longer
+    /// than the columns written so far, every row moves right; returns by how
+    /// many columns.
+    pub fn insert_row(&mut self, slot: usize, slots: usize, row: &KvCache) -> i64 {
+        let shift = (row.seq_len() - self.seq_len()).max(0);
+        for (layer, row_layer) in self.layers.iter_mut().zip(&row.layers) {
+            if shift > 0 {
+                layer.shift_right(shift);
+            }
+            layer.write_row(slot as i64, slots as i64, row_layer);
+        }
+        shift
+    }
+
+    /// Discards the first `columns` columns of every row.
+    pub fn drop_leading(&mut self, columns: i64) {
+        for layer in &mut self.layers {
+            layer.drop_leading(columns);
+        }
     }
 }
 

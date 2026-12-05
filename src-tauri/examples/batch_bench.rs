@@ -3,7 +3,7 @@ use std::{env, path::PathBuf, time::Instant};
 use qwen3_asr::{
     audio,
     backend::mlx::memory,
-    inference::{AsrInference, InferenceTimings, StreamingControl},
+    inference::{AsrInference, ContinuousEvent, InferenceTimings, StreamingControl},
     tensor::Device,
 };
 
@@ -147,7 +147,8 @@ fn run_sequential(asr: &AsrInference, chunks: &[&[f32]], language: &str) -> Resu
     Ok(run)
 }
 
-/// Batches chunks in `order`, `batch` at a time, and reports results in chunk order.
+/// Decodes chunks in `order` with `batch` continuous-batching slots and
+/// reports results in chunk order.
 fn run_batched(
     asr: &AsrInference,
     chunks: &[&[f32]],
@@ -160,29 +161,31 @@ fn run_batched(
     let started = Instant::now();
     let mut texts = vec![String::new(); chunks.len()];
     let mut tokens = vec![0; chunks.len()];
+    let mut steps = 0;
     let mut run = Run::new(label);
-    for group in order.chunks(batch) {
-        let samples: Vec<&[f32]> = group.iter().map(|&i| chunks[i]).collect();
-        let batch = asr.transcribe_samples_batch(&samples, "", Some(language), |_| {
+    let timings = asr.transcribe_samples_continuous(
+        order.len(),
+        batch,
+        |position| chunks[order[position]].to_vec(),
+        "",
+        Some(language),
+        |event| {
+            match event {
+                ContinuousEvent::Progress { .. } => steps += 1,
+                ContinuousEvent::Finished { index, result } => {
+                    let result = result.transcription;
+                    tokens[order[index]] = result.timings.generated_tokens;
+                    texts[order[index]] = result.text;
+                }
+            }
             StreamingControl::Continue
-        })?;
-        let steps = batch
-            .sequences
-            .iter()
-            .map(|sequence| sequence.transcription.timings.generated_tokens)
-            .max()
-            .unwrap_or(0);
-        run.decode_steps += steps;
-        run.slot_steps += steps * group.len();
-        run.prefill_ms += batch.timings.prefill_ms;
-        run.decode_ms += batch.timings.decode_ms;
-        run.encoder_ms += encoder_ms(&batch.timings);
-        for (&index, sequence) in group.iter().zip(batch.sequences) {
-            let result = sequence.transcription;
-            tokens[index] = result.timings.generated_tokens;
-            texts[index] = result.text;
-        }
-    }
+        },
+    )?;
+    run.decode_steps = steps;
+    run.slot_steps = steps * batch;
+    run.prefill_ms = timings.prefill_ms;
+    run.decode_ms = timings.decode_ms;
+    run.encoder_ms = encoder_ms(&timings);
     run.wall_ms = started.elapsed().as_millis();
     run.peak_bytes = memory::stats()
         .map_err(|s| format!("stats failed: {s}"))?
@@ -256,8 +259,10 @@ fn main() -> Result<()> {
 
     // Compile kernels for both paths before anything is timed.
     asr.transcribe_samples_with_context(chunks[0], "", Some(&args.language))?;
-    asr.transcribe_samples_batch(
-        &chunks[..2.min(chunks.len())],
+    asr.transcribe_samples_continuous(
+        2.min(chunks.len()),
+        2,
+        |index| chunks[index].to_vec(),
         "",
         Some(&args.language),
         |_| StreamingControl::Continue,
