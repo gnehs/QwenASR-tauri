@@ -21,19 +21,19 @@
 
 ## 為什麼選 QwenASR Studio
 
-- **一小時的錄音，一分鐘左右就轉完。** 在 M5 Pro 上，32 分鐘的錄音約 35 秒完成，跑同一個 Qwen3-ASR 1.7B 模型，速度將近其他 Mac App 的兩倍。[看測試數據。](#速度)
-- **隱私優先。** 音訊、影片與逐字稿都在你的 Mac 上處理，不會上傳。
-- **準確。** 採用 Qwen3-ASR，支援 30 種語言與 22 種中文方言。在下方的 LibriSpeech test-clean 測試中，字詞錯誤率只有 1.34%。
-- **時間軸精準的字幕。** 用 Qwen3 ForcedAligner 產生字詞級時間戳，輸出 `.srt`，也能輸出 `.txt` 與 `.json`。
-- **適合批次處理。** 一次丟進一堆檔案，佇列會依照你這台 Mac 過去的速度，估算全部完成的時間。
-- **速度或品質，自己決定。** 每個任務都能選「最快」、「快速」、「均衡」或「最高品質」。
-- **手邊的檔案都能用。** FFmpeg 讀得了的音訊或影片都支援：mp3、m4a、wav、flac、mp4、mov、mkv 等。
-- **辨識提示詞。** 先告訴模型人名、專有名詞或主題，讓它拼對字。
-- **日本動畫與 Galgame 模型。** 可選用針對角色對白微調的模型。
+- **轉錄速度快。** 在 M5 Pro 上，32 分鐘的錄音最快約 25 秒完成；跑同一個 Qwen3-ASR 1.7B 模型約 35 秒，速度將近其他 Mac App 的兩倍。[看測試數據。](#速度)
+- **資料不離開電腦。** 音訊、影片與逐字稿都在本機處理，不會上傳到雲端。
+- **支援多國語言與方言。** 涵蓋 30 種語言與 22 種中文方言，在 LibriSpeech test-clean 測試中字詞錯誤率低至 1.34%。
+- **支援字幕與多種格式。** 可輸出逐字時間軸精準的 `.srt` 字幕，也能匯出 `.txt` 與 `.json`。
+- **批次處理與時間預估。** 一次加入多個檔案後，系統會依據你這台 Mac 的處理速度估算剩餘時間。
+- **依需求調整速度與品質。** 每個任務都能選擇「最快」、「快速」、「均衡」或「最高品質」。
+- **常見影音格式都能轉。** 搭配 FFmpeg 後，支援 mp3、m4a、wav、flac、mp4、mov、mkv 等常見格式。
+- **加入提示詞提升準確度。** 可預先輸入人名、專有名詞或主題，幫助辨識正確用字。
+- **日本動畫與 Galgame 專用模型。** 提供針對角色對白調整的模型可選用。
 
 ## 速度
 
-我們取 [LibriSpeech](https://www.openslr.org/12) test-clean 的前 200 句，串成一個 32 分鐘的檔案，測整段流程：載入模型、人聲偵測與轉錄。時間越短越好。
+我們以 [LibriSpeech](https://www.openslr.org/12) test-clean 前 200 句串成的 32 分鐘音訊進行完整測試，包含載入模型、偵測人聲與轉錄。處理時間越短越好。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-zh-Hant-dark.svg">
@@ -50,13 +50,13 @@
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 5-bit |     85 秒 |     23 倍 |      1.99% |
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 8-bit |    103 秒 |     19 倍 |      1.96% |
 
-「速度」是音訊長度除以處理時間。測試日期 2026-12-05，機器為 M5 Pro、64 GB 記憶體的 MacBook Pro，系統 macOS 27.3。speech-swift 使用 commit `ef9f738`，指令為 `speech transcribe <檔案> --stream`。Whisper Transcription 使用 16.1 版（1611），時間取自 App 顯示的「Transcribe Time」，語言設為英文，並關閉說話者辨識。它的 Qwen3-ASR 是 Argmax 轉換的 Core ML 版本，以 palettization 壓縮：解碼器約 6 bit／權重（由檔案大小推算），編碼器 8 bit，並附帶一個 speculative decoding 用的小型草稿模型。它的 Large v3 Turbo 沒有量化（16 bit）。QwenASR Studio 標示的 bit 數指的是文字解碼器。字詞錯誤率不計大小寫與標點。
+速度倍數為「音訊長度 ÷ 處理時間」。測試環境為 MacBook Pro（M5 Pro、64 GB 記憶體、macOS 27.3），測試日期 2026-12-05。各工具設定如下：speech-swift 使用 commit `ef9f738` 的 `speech transcribe <檔案> --stream`；Whisper Transcription 使用 16.1 版（1611），取 App 顯示的「Transcribe Time」，語言設為英文並關閉說話者辨識。Whisper Transcription 的 Qwen3-ASR 是 Argmax 轉換的 Core ML 版本，以 palettization 壓縮：解碼器約 6 bit／權重（由檔案大小推算）、編碼器 8 bit，並附帶一個供 speculative decoding 使用的小型草稿模型；Large v3 Turbo 則未量化（16 bit）。QwenASR Studio 標示的 bit 數指文字解碼器。字詞錯誤率不計大小寫與標點。
 
-為什麼這麼快：QwenASR Studio 會把多段語音放進同一個批次一起解碼，並用 M5 GPU 的神經網路加速器做矩陣運算。M1 到 M4 的 Mac 會慢一些，但仍遠快於即時。想自己重現這些數字，可以執行 `src-tauri/examples/pipeline_bench.rs`（見 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+QwenASR Studio 會把多段語音放進同一個批次一起解碼，並用 M5 GPU 的神經網路加速器做矩陣運算。M1 到 M4 機型處理速度會略慢於 M5 Pro，但仍明顯快於實際播放時間。若要自行測試，可執行 `src-tauri/examples/pipeline_bench.rs`（見 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
 ## 安裝
 
-需要搭載 Apple Silicon（M1 或更新）、執行 **macOS 26.2 或更新版本**的 Mac。不支援 Intel 處理器的 Mac。
+需使用 Apple Silicon（M1 或更新晶片）的 Mac，且系統版本為 **macOS 26.2 或更新版本**。不支援 Intel Mac。
 
 ### Homebrew（推薦）
 
@@ -64,36 +64,44 @@
 brew install --cask gnehs/tap/qwenasr-studio
 ```
 
-這會一併安裝 [FFmpeg](https://ffmpeg.org/)，並解除 macOS 的隔離標記。之後要更新：
+安裝時會一併裝好 [FFmpeg](https://ffmpeg.org/)，並移除 macOS 的安全性隔離標記。
+
+更新方式：
 
 ```bash
 brew update
 brew upgrade --cask qwenasr-studio
 ```
 
-移除請執行 `brew uninstall --cask qwenasr-studio`。FFmpeg 不會一起移除；如果沒有其他程式需要，可以用 `brew uninstall ffmpeg` 移除。
+移除方式：
+
+```bash
+brew uninstall --cask qwenasr-studio
+```
+
+FFmpeg 不會隨之移除；若沒有其他程式使用，可執行 `brew uninstall ffmpeg` 解除安裝。
 
 ### 直接下載
 
-1. 從[最新版本](https://github.com/gnehs/QwenASR-tauri/releases/latest)下載 `qwenasr-studio-macos-arm64-app.dmg`。
-2. 開啟 DMG，把 `QwenASR Studio.app` 拖到「應用程式」資料夾。
-3. 安裝 FFmpeg，例如執行 `brew install ffmpeg`。
-4. 如果第一次開啟被系統擋住，在終端機執行下面的指令，再重新開啟程式：
+1. 前往[最新版本](https://github.com/gnehs/QwenASR-tauri/releases/latest)下載 `qwenasr-studio-macos-arm64-app.dmg`。
+2. 打開 DMG，將 `QwenASR Studio.app` 拖曳到「應用程式」資料夾。
+3. 安裝 FFmpeg（例如在終端機執行 `brew install ffmpeg`）。
+4. 若首次開啟被 macOS 阻擋，可在終端機執行以下指令後再重新開啟：
 
 ```bash
 xattr -cr "/Applications/QwenASR Studio.app"
 ```
 
-想自行從原始碼編譯，請參考 [CONTRIBUTING.md](CONTRIBUTING.md)。
+如需自行編譯原始碼，請參閱 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 第一次轉錄
 
-1. 開啟程式，在「設定」確認 FFmpeg 已就緒。
-2. 到「模型」下載模型。`Qwen3-ASR 1.7B` 最準確；`Qwen3-ASR 0.6B` 較小也較快。
-3. 把音訊或影片拖進「轉錄任務」，或按「新增任務」。
-4. 選擇速度與品質，以及語言。大多數檔案保留「自動偵測」即可。
-5. 選擇輸出格式（TXT、SRT、JSON），也可以另外指定輸出資料夾。
-6. 加入佇列。任務完成後，在詳細資訊中查看逐字稿與檔案位置。
+1. 開啟程式，前往「設定」確認 FFmpeg 狀態正常。
+2. 到「模型」下載想使用的模型：`Qwen3-ASR 1.7B` 準確度較高；`Qwen3-ASR 0.6B` 檔案較小、速度更快。
+3. 將音訊或影片拖入「轉錄任務」，或點選「新增任務」。
+4. 選擇速度與品質偏好以及語言；多數情況保持「自動偵測」即可。
+5. 選擇輸出格式（TXT、SRT、JSON），也可另外指定儲存資料夾。
+6. 加入佇列開始轉錄。完成後可在任務詳情查看逐字稿與輸出檔案位置。
 
 <table>
 <tr>
@@ -114,41 +122,41 @@ xattr -cr "/Applications/QwenASR Studio.app"
 
 ## 模型怎麼選
 
-| 模型                            | 下載大小 | 適合情況                                      |
-| ------------------------------- | -------: | --------------------------------------------- |
-| Qwen3-ASR 1.7B                  |   4.7 GB | 最準確，嘈雜或複雜的錄音也能應付。            |
-| Qwen3-ASR 0.6B                  |   1.9 GB | 最小也最快，適合清楚的錄音。                  |
-| Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | 日本動畫、Galgame 與視覺小說的角色對白。      |
-| Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | 同樣用途的較小版本。                          |
-| Qwen3 ForcedAligner 0.6B        |   1.8 GB | 產生精準的 SRT 時間軸，需要時程式會提示下載。 |
+| 模型                            | 下載大小 | 適用情境                                       |
+| ------------------------------- | -------: | ---------------------------------------------- |
+| Qwen3-ASR 1.7B                  |   4.7 GB | 準確度最高，適合背景較吵雜或內容較複雜的錄音。 |
+| Qwen3-ASR 0.6B                  |   1.9 GB | 體積最小、速度最快，適合語音清楚的錄音。       |
+| Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | 日文動畫、Galgame 與視覺小說的角色對白。       |
+| Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | 同類型用途的輕量版本。                         |
+| Qwen3 ForcedAligner 0.6B        |   1.8 GB | 產生精準的 SRT 時間軸，需要時程式會提示下載。  |
 
-模型會從 Hugging Face 下載到程式的資料夾，請預留足夠的磁碟空間。
+模型會從 Hugging Face 下載到程式的資料夾中，下載前請確認磁碟空間充足。
 
-JA Anime/Galgame 模型針對角色對白微調。若要處理日語會議、講座或新聞，建議先和原始模型比較。
+JA Anime/Galgame 模型針對角色對白調整；若要辨識日文會議、講座或新聞，建議先與一般模型比對效果。
 
-精準的 SRT 時間軸支援中文、英文、粵語、法文、德文、義大利文、日文、韓文、葡萄牙文、俄文與西班牙文。其他語言仍可輸出字幕，時間軸則依片段長度估算。
+精準 SRT 時間軸支援中文、英文、粵語、法文、德文、義大利文、日文、韓文、葡萄牙文、俄文與西班牙文。其他語言仍可匯出 SRT 字幕，時間軸則會依片段長度估算。
 
 ## 常見問題
 
-**找不到 FFmpeg。** 安裝 FFmpeg 後，完全結束並重新開啟程式。「設定」會顯示狀態與錯誤訊息。
+**找不到 FFmpeg 怎麼辦？** 安裝完成後，請完全結束並重新開啟 QwenASR Studio；「設定」頁面會顯示目前狀態與提示。
 
-**模型下載很慢或失敗。** 模型有好幾 GB。請確認網路連線與磁碟空間，再重新下載。
+**模型下載很慢或失敗怎麼辦？** 模型檔案約 1.6 GB 至 4.7 GB。請檢查網路與剩餘磁碟空間後再重新下載。
 
-**SRT 檔在哪裡？** 在你選的輸出資料夾；沒選的話，就在原始檔案的同一個資料夾。
+**SRT 字幕檔存放在哪裡？** 預設與原始檔案放在同一個資料夾；若在任務中另外指定輸出資料夾，則會存到該位置。
 
 ## 隱私
 
-- 轉錄完全在你的 Mac 上進行。音訊、影片、逐字稿與字幕都不會上傳。
-- 模型直接從 Hugging Face 下載。
-- 錄音可能含有敏感內容。回報問題時，請不要附上真實檔案或完整逐字稿。
+- 所有轉錄都在你的 Mac 上完成，音訊、影片、逐字稿與字幕不會上傳。
+- 模型檔案直接從 Hugging Face 下載。
+- 錄音內容可能包含個人或敏感資訊，回報問題時請勿附上真實錄音檔或完整逐字稿。
 
 ## 參與貢獻
 
-歡迎回報問題、提出想法或送 pull request。[貢獻指南](CONTRIBUTING.md)說明了環境設定、測試與送出變更的方式。
+歡迎回報問題、提供建議或提交 Pull Request。開發環境設定與送出方式請見 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 授權與致謝
 
-- [MIT License](LICENSE)。
+- 採用 [MIT License](LICENSE)。
 - 基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) 與 [MLX](https://github.com/ml-explore/mlx) 開發。
-- 語音模型：QwenLM 的 [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR)（[Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)）。
+- 語音辨識模型：QwenLM 的 [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR)（[Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)）。
 - JA Anime/Galgame 模型：由 [jaykwok](https://huggingface.co/jaykwok) 微調（[0.6B](https://huggingface.co/jaykwok/Qwen3-ASR-0.6B-JA-Anime-Galgame)、[1.7B](https://huggingface.co/jaykwok/Qwen3-ASR-1.7B-JA-Anime-Galgame)）。
