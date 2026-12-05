@@ -48,6 +48,7 @@ fn build_mlx() {
         config.out_dir(dir);
     }
     let dst = config.build();
+    require_nax_kernels(&dst);
     if persistent_dir.is_some() {
         expose_metallib_in_out_dir(&dst);
     }
@@ -78,6 +79,31 @@ fn build_mlx() {
     // Rerun if mlx-c sources change
     println!("cargo:rerun-if-changed=mlx-c/CMakeLists.txt");
     println!("cargo:rerun-if-changed=mlx-c/mlx/c/");
+}
+
+/// MLX compiles its M5 neural-accelerator (NAX) kernels only when the SDK and
+/// deployment target allow Metal 4, and otherwise builds without them and
+/// without telling anyone. A macOS 26.2+ target must get them.
+#[cfg(feature = "mlx")]
+fn require_nax_kernels(dst: &std::path::Path) {
+    println!("cargo:rerun-if-env-changed=MACOSX_DEPLOYMENT_TARGET");
+    let target = std::env::var("MACOSX_DEPLOYMENT_TARGET").unwrap_or_default();
+    let mut parts = target.split('.').map(|part| part.parse::<u32>().unwrap_or(0));
+    let version = (parts.next().unwrap_or(0), parts.next().unwrap_or(0));
+    if version < (26, 2) {
+        return;
+    }
+    let metallib = dst.join("lib").join("mlx.metallib");
+    let bytes = std::fs::read(&metallib)
+        .unwrap_or_else(|error| panic!("read {}: {error}", metallib.display()));
+    let needle = b"steel_gemm_fused_nax";
+    if !bytes.windows(needle.len()).any(|window| window == needle) {
+        panic!(
+            "{} has no NAX kernels although MACOSX_DEPLOYMENT_TARGET is {target}. \
+             MLX needs the macOS 26.2 SDK or newer to build them.",
+            metallib.display()
+        );
+    }
 }
 
 /// The app's bundling script looks for `mlx.metallib` under `OUT_DIR/lib`.

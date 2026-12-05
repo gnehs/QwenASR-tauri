@@ -15,7 +15,7 @@ This app is built on [second-state/qwen3_asr_rs](https://github.com/second-state
 
 ## Requirements
 
-- Apple Silicon Mac (M1 or newer) running macOS 14 or later
+- Apple Silicon Mac (M1 or newer) running macOS 26.2 or later
 - Network connection (required when downloading models for the first time)
 - [FFmpeg](https://ffmpeg.org/) for reading and preparing audio
 

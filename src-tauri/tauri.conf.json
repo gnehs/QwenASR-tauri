@@ -19,7 +19,7 @@
     "active": true,
     "targets": "all",
     "macOS": {
-      "minimumSystemVersion": "14.0",
+      "minimumSystemVersion": "26.2",
       "files": {
         "MacOS/mlx.metallib": "resources/mlx.metallib"
       }

@@ -97,3 +97,14 @@ it keyed by target, optimization level, debug info, and macOS deployment
 target, and CMake rebuilds only what changed. `mlx.metallib` is then linked
 into `OUT_DIR/lib`, where the app's bundling script looks for it. The app sets
 the variable in `.cargo/config.toml`.
+
+## Required NAX kernels
+
+MLX builds its M5 neural-accelerator (NAX) matmul and attention kernels only
+when the macOS SDK and deployment target are 26.2 or newer. Otherwise it
+defines `MLX_METAL_NO_NAX` and builds without them, and nothing reports it.
+QwenASR Studio targets macOS 26.2, so `build.rs` fails the build when
+`MACOSX_DEPLOYMENT_TARGET` is 26.2 or newer and `mlx.metallib` lacks them. On
+an M5 Pro with the 1.7B int8 model, NAX cut prefill for 32 minutes of
+LibriSpeech from about 15.5 s to 6.3 s and the whole file from about 49 s to
+36 s.

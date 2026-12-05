@@ -8,7 +8,7 @@
 - 桌面框架：Tauri 2
 - 前端：React、TypeScript、Vite、Tailwind CSS
 - 後端：Rust
-- 支援平台：搭載 Apple Silicon（M1 或更新）的 macOS 14 以上；Intel Mac 不支援
+- 支援平台：搭載 Apple Silicon（M1 或更新）的 macOS 26.2 以上；Intel Mac 不支援
 
 ## 開始前
 

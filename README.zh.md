@@ -15,7 +15,7 @@ QwenASR Studio 是在 Mac 上執行的本機語音轉文字工具。把音訊或
 
 ## 你需要準備什麼
 
-- 搭載 Apple Silicon（M1 或更新）並執行 macOS 14 或更新版本的 Mac
+- 搭載 Apple Silicon（M1 或更新）並執行 macOS 26.2 或更新版本的 Mac
 - 網路連線（第一次下載語音辨識模型時需要）
 - [FFmpeg](https://ffmpeg.org/)：用來讀取與整理音訊
 
