@@ -32,6 +32,7 @@ tokenizers = "0.21"
 ferrous-opencc = "0.4.0"
 hound = "3.5"
 tract-onnx = "0.22"
+matrixmultiply = "0.3"
 rustfft = "6.4"
 tauri-plugin-notification = "2"
 

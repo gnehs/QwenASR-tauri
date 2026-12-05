@@ -1,5 +1,4 @@
 use std::{
-    io::Cursor,
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc, Arc, OnceLock,
@@ -9,14 +8,12 @@ use std::{
 
 use rustfft::{num_complex::Complex32, Fft, FftPlanner};
 use serde::Deserialize;
-use tract_onnx::prelude::*;
 
 use crate::audio;
 use crate::error::{AppError, AppResult};
+use crate::vad_dfsmn::Dfsmn;
 
-type VadOnnxModel = TypedRunnableModel<TypedModel>;
-
-static VAD_ONNX_MODEL: OnceLock<Result<Arc<VadOnnxModel>, String>> = OnceLock::new();
+static VAD_MODEL: OnceLock<Result<Arc<Dfsmn>, String>> = OnceLock::new();
 static VAD_CMVN: OnceLock<Result<Cmvn, String>> = OnceLock::new();
 static VAD_MEL_FILTERBANK: OnceLock<Vec<Vec<f32>>> = OnceLock::new();
 static VAD_HANNING_WINDOW: OnceLock<Vec<f32>> = OnceLock::new();
@@ -32,8 +29,8 @@ const FRAME_SHIFT_S: f32 = 0.010;
 const NUM_MEL_BINS: usize = 80;
 const N_FFT: usize = 512;
 const PRE_EMPHASIS: f32 = 0.97;
-const ONNX_WINDOW_FRAMES: usize = 1_500;
-const ONNX_OVERLAP_FRAMES: usize = 100;
+const MODEL_WINDOW_FRAMES: usize = 1_500;
+const MODEL_OVERLAP_FRAMES: usize = 100;
 
 const SPEECH_THRESHOLD: f32 = 0.4;
 const SMOOTH_WINDOW_SIZE: usize = 5;
@@ -165,7 +162,7 @@ where
         return Ok(Vec::new());
     }
 
-    let probs = run_onnx(samples, frame_count, progress)?;
+    let probs = run_model(samples, frame_count, progress)?;
     emit_vad_progress(progress, 0.95, "整理 FireRedVAD 輸出");
 
     let decisions = VadPostprocessor::default().process(&probs);
@@ -241,23 +238,23 @@ fn extract_cmvn_fbank_window(
     Ok(features)
 }
 
-fn run_onnx<F>(samples: &[i16], frame_count: usize, progress: &mut F) -> AppResult<Vec<f32>>
+fn run_model<F>(samples: &[i16], frame_count: usize, progress: &mut F) -> AppResult<Vec<f32>>
 where
     F: FnMut(VadProgress),
 {
-    emit_vad_progress(progress, 0.08, "載入 FireRedVAD ONNX");
+    emit_vad_progress(progress, 0.08, "載入 FireRedVAD");
 
-    let model = cached_onnx_model()?;
+    let model = cached_model()?;
 
     emit_vad_progress(progress, 0.10, "分窗萃取特徵並執行 FireRedVAD");
 
-    let windows = onnx_windows(frame_count);
-    let worker_count = onnx_worker_count(windows.len());
+    let windows = model_windows(frame_count);
+    let worker_count = model_worker_count(windows.len());
 
     let probabilities = if worker_count == 1 {
-        run_onnx_sequential(model.as_ref(), samples, frame_count, &windows, progress)?
+        run_model_sequential(model.as_ref(), samples, frame_count, &windows, progress)?
     } else {
-        run_onnx_parallel(
+        run_model_parallel(
             model,
             samples,
             frame_count,
@@ -271,24 +268,13 @@ where
     Ok(probabilities)
 }
 
-fn load_onnx_model() -> AppResult<VadOnnxModel> {
-    let mut model_bytes = Cursor::new(MODEL_ONNX);
-    tract_onnx::onnx()
-        .model_for_read(&mut model_bytes)
-        .map_err(|error| AppError::Transcription(format!("FireRedVAD ONNX load failed: {error}")))?
-        .into_optimized()
-        .map_err(|error| {
-            AppError::Transcription(format!("FireRedVAD ONNX optimization failed: {error}"))
-        })?
-        .into_runnable()
-        .map_err(|error| {
-            AppError::Transcription(format!("FireRedVAD ONNX compilation failed: {error}"))
-        })
+fn load_model() -> AppResult<Dfsmn> {
+    Dfsmn::from_onnx(MODEL_ONNX)
 }
 
-fn cached_onnx_model() -> AppResult<Arc<VadOnnxModel>> {
-    match VAD_ONNX_MODEL.get_or_init(|| {
-        load_onnx_model()
+fn cached_model() -> AppResult<Arc<Dfsmn>> {
+    match VAD_MODEL.get_or_init(|| {
+        load_model()
             .map(Arc::new)
             .map_err(|error| error.to_string())
     }) {
@@ -297,11 +283,11 @@ fn cached_onnx_model() -> AppResult<Arc<VadOnnxModel>> {
     }
 }
 
-fn run_onnx_sequential<F>(
-    model: &VadOnnxModel,
+fn run_model_sequential<F>(
+    model: &Dfsmn,
     samples: &[i16],
     frame_count: usize,
-    windows: &[OnnxWindow],
+    windows: &[ModelWindow],
     progress: &mut F,
 ) -> AppResult<Vec<f32>>
 where
@@ -309,7 +295,7 @@ where
 {
     let mut probabilities = vec![0.0f32; frame_count];
     for window in windows.iter().copied() {
-        let inference = infer_onnx_window(model, samples, window)?;
+        let inference = infer_window(model, samples, window)?;
         copy_window_inference(&mut probabilities, inference);
 
         let inference_ratio = window.output_end as f64 / frame_count as f64;
@@ -323,11 +309,11 @@ where
     Ok(probabilities)
 }
 
-fn run_onnx_parallel<F>(
-    model: Arc<VadOnnxModel>,
+fn run_model_parallel<F>(
+    model: Arc<Dfsmn>,
     samples: &[i16],
     frame_count: usize,
-    windows: &[OnnxWindow],
+    windows: &[ModelWindow],
     worker_count: usize,
     progress: &mut F,
 ) -> AppResult<Vec<f32>>
@@ -344,12 +330,12 @@ where
             let stop_requested = Arc::clone(&stop_requested);
 
             scope.spawn(move || {
-                for window in assigned_onnx_windows(windows, worker_index, worker_count) {
+                for window in assigned_model_windows(windows, worker_index, worker_count) {
                     if stop_requested.load(Ordering::Relaxed) {
                         break;
                     }
 
-                    let result = infer_onnx_window(model.as_ref(), samples, window);
+                    let result = infer_window(model.as_ref(), samples, window);
                     let should_stop = result.is_err();
                     if should_stop {
                         stop_requested.store(true, Ordering::Relaxed);
@@ -403,33 +389,10 @@ struct WindowInference {
     probabilities: Vec<f32>,
 }
 
-fn infer_onnx_window(
-    model: &VadOnnxModel,
-    samples: &[i16],
-    window: OnnxWindow,
-) -> AppResult<WindowInference> {
+fn infer_window(model: &Dfsmn, samples: &[i16], window: ModelWindow) -> AppResult<WindowInference> {
     let window_frames = window.input_end - window.input_start;
     let features = extract_cmvn_fbank_window(samples, window.input_start, window.input_end)?;
-    let input = tract_ndarray::Array3::from_shape_vec((1, window_frames, NUM_MEL_BINS), features)
-        .map_err(|error| {
-        AppError::Transcription(format!("FireRedVAD input shape failed: {error}"))
-    })?;
-    let outputs = model
-        .run(tvec!(input.into_tensor().into()))
-        .map_err(|error| {
-            AppError::Transcription(format!("FireRedVAD ONNX inference failed: {error}"))
-        })?;
-    let output = outputs[0].to_array_view::<f32>().map_err(|error| {
-        AppError::Transcription(format!("FireRedVAD output decode failed: {error}"))
-    })?;
-    let window_probabilities = output.iter().copied().collect::<Vec<_>>();
-    if window_probabilities.len() != window_frames {
-        return Err(AppError::Transcription(format!(
-            "FireRedVAD returned {} frames for a {}-frame input window.",
-            window_probabilities.len(),
-            window_frames
-        )));
-    }
+    let window_probabilities = model.speech_probabilities(&features, window_frames);
 
     let probabilities = if window.output_start < window.output_end {
         let source_start = window.output_start - window.input_start;
@@ -458,31 +421,31 @@ fn copy_window_inference(probabilities: &mut [f32], inference: WindowInference) 
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct OnnxWindow {
+struct ModelWindow {
     input_start: usize,
     input_end: usize,
     output_start: usize,
     output_end: usize,
 }
 
-fn onnx_windows(frame_count: usize) -> Vec<OnnxWindow> {
+fn model_windows(frame_count: usize) -> Vec<ModelWindow> {
     if frame_count == 0 {
         return Vec::new();
     }
 
-    let stride = ONNX_WINDOW_FRAMES
-        .saturating_sub(ONNX_OVERLAP_FRAMES)
+    let stride = MODEL_WINDOW_FRAMES
+        .saturating_sub(MODEL_OVERLAP_FRAMES)
         .max(1);
-    let trim = if frame_count <= ONNX_WINDOW_FRAMES {
+    let trim = if frame_count <= MODEL_WINDOW_FRAMES {
         0
     } else {
-        ONNX_OVERLAP_FRAMES / 2
+        MODEL_OVERLAP_FRAMES / 2
     };
     let mut windows = Vec::new();
     let mut input_start = 0usize;
 
     while input_start < frame_count {
-        let input_end = (input_start + ONNX_WINDOW_FRAMES).min(frame_count);
+        let input_end = (input_start + MODEL_WINDOW_FRAMES).min(frame_count);
         let output_start = if input_start == 0 {
             input_start
         } else {
@@ -494,7 +457,7 @@ fn onnx_windows(frame_count: usize) -> Vec<OnnxWindow> {
             input_end.saturating_sub(trim).max(output_start)
         };
 
-        windows.push(OnnxWindow {
+        windows.push(ModelWindow {
             input_start,
             input_end,
             output_start,
@@ -510,7 +473,7 @@ fn onnx_windows(frame_count: usize) -> Vec<OnnxWindow> {
     windows
 }
 
-fn onnx_worker_count(window_count: usize) -> usize {
+fn model_worker_count(window_count: usize) -> usize {
     if window_count <= 1 {
         return 1;
     }
@@ -522,11 +485,11 @@ fn onnx_worker_count(window_count: usize) -> usize {
         .max(1)
 }
 
-fn assigned_onnx_windows(
-    windows: &[OnnxWindow],
+fn assigned_model_windows(
+    windows: &[ModelWindow],
     worker_index: usize,
     worker_count: usize,
-) -> impl Iterator<Item = OnnxWindow> + '_ {
+) -> impl Iterator<Item = ModelWindow> + '_ {
     windows
         .iter()
         .copied()
@@ -1089,14 +1052,14 @@ mod tests {
 
     #[test]
     fn windowed_features_preserve_absolute_overlap_frames() {
-        let frame_count = ONNX_WINDOW_FRAMES + ONNX_OVERLAP_FRAMES + 7;
+        let frame_count = MODEL_WINDOW_FRAMES + MODEL_OVERLAP_FRAMES + 7;
         let sample_count =
             ms_to_samples(FRAME_LENGTH_MS) + (frame_count - 1) * ms_to_samples(FRAME_SHIFT_MS);
         let samples = (0..sample_count)
             .map(|index| ((index % 4_001) as i32 - 2_000) as i16)
             .collect::<Vec<_>>();
         let all = extract_cmvn_fbank_window(&samples, 0, frame_count).unwrap();
-        let overlap_start = ONNX_WINDOW_FRAMES - ONNX_OVERLAP_FRAMES;
+        let overlap_start = MODEL_WINDOW_FRAMES - MODEL_OVERLAP_FRAMES;
         let overlap = extract_cmvn_fbank_window(&samples, overlap_start, frame_count).unwrap();
 
         assert_eq!(
@@ -1106,15 +1069,15 @@ mod tests {
     }
 
     #[test]
-    fn onnx_windows_bound_high_dimensional_feature_memory() {
-        let windows = onnx_windows(100_000);
+    fn model_windows_bound_high_dimensional_feature_memory() {
+        let windows = model_windows(100_000);
         let max_window_frames = windows
             .iter()
             .map(|window| window.input_end - window.input_start)
             .max()
             .unwrap();
 
-        assert_eq!(max_window_frames, ONNX_WINDOW_FRAMES);
+        assert_eq!(max_window_frames, MODEL_WINDOW_FRAMES);
         assert_eq!(
             max_window_frames * NUM_MEL_BINS * std::mem::size_of::<f32>(),
             480_000
@@ -1122,18 +1085,18 @@ mod tests {
     }
 
     #[test]
-    fn parallel_windowed_onnx_matches_sequential_overlap_output() {
-        let frame_count = ONNX_WINDOW_FRAMES + 1;
+    fn parallel_windowed_model_matches_sequential_overlap_output() {
+        let frame_count = MODEL_WINDOW_FRAMES + 1;
         let sample_count =
             ms_to_samples(FRAME_LENGTH_MS) + (frame_count - 1) * ms_to_samples(FRAME_SHIFT_MS);
         let samples = vec![0i16; sample_count];
-        let windows = onnx_windows(frame_count);
-        let model = cached_onnx_model().unwrap();
+        let windows = model_windows(frame_count);
+        let model = cached_model().unwrap();
         let expected =
-            run_onnx_sequential(model.as_ref(), &samples, frame_count, &windows, &mut |_| {})
+            run_model_sequential(model.as_ref(), &samples, frame_count, &windows, &mut |_| {})
                 .unwrap();
         let actual =
-            run_onnx_parallel(model, &samples, frame_count, &windows, 2, &mut |_| {}).unwrap();
+            run_model_parallel(model, &samples, frame_count, &windows, 2, &mut |_| {}).unwrap();
 
         assert_eq!(actual, expected);
     }
@@ -1168,17 +1131,17 @@ mod tests {
     }
 
     #[test]
-    fn reuses_compiled_onnx_model() {
-        let first = cached_onnx_model().unwrap();
-        let second = cached_onnx_model().unwrap();
+    fn reuses_loaded_model() {
+        let first = cached_model().unwrap();
+        let second = cached_model().unwrap();
 
         assert!(Arc::ptr_eq(&first, &second));
     }
 
     #[test]
-    fn onnx_windows_cover_each_frame_once() {
+    fn model_windows_cover_each_frame_once() {
         for frame_count in [1, 100, 1_499, 1_500, 1_501, 2_999, 10_653] {
-            let windows = onnx_windows(frame_count);
+            let windows = model_windows(frame_count);
             let mut covered = vec![false; frame_count];
 
             for window in windows {
@@ -1202,16 +1165,53 @@ mod tests {
     }
 
     #[test]
-    fn assigned_onnx_windows_partition_the_original_sequence() {
-        let windows = onnx_windows(10_653);
+    fn assigned_model_windows_partition_the_original_sequence() {
+        let windows = model_windows(10_653);
         let worker_count = 4;
         let mut assigned = Vec::new();
 
         for worker_index in 0..worker_count {
-            assigned.extend(assigned_onnx_windows(&windows, worker_index, worker_count));
+            assigned.extend(assigned_model_windows(&windows, worker_index, worker_count));
         }
         assigned.sort_by_key(|window| window.output_start);
 
         assert_eq!(assigned, windows);
+    }
+
+    #[test]
+    fn native_model_matches_onnx_reference() {
+        use tract_onnx::prelude::*;
+
+        let reference = tract_onnx::onnx()
+            .model_for_read(&mut std::io::Cursor::new(MODEL_ONNX))
+            .unwrap()
+            .into_optimized()
+            .unwrap()
+            .into_runnable()
+            .unwrap();
+        let model = cached_model().unwrap();
+        let mut seed = 12_345u32;
+        let mut next_feature = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 8) as f32 / (1u32 << 24) as f32 * 4.0 - 2.0
+        };
+
+        for frames in [20, 21, 40, MODEL_WINDOW_FRAMES] {
+            let features: Vec<f32> = (0..frames * NUM_MEL_BINS).map(|_| next_feature()).collect();
+            let input =
+                tract_ndarray::Array3::from_shape_vec((1, frames, NUM_MEL_BINS), features.clone())
+                    .unwrap();
+            let outputs = reference.run(tvec!(input.into_tensor().into())).unwrap();
+            let expected = outputs[0].to_array_view::<f32>().unwrap();
+            let actual = model.speech_probabilities(&features, frames);
+
+            assert_eq!(actual.len(), frames);
+            for (actual, expected) in actual.iter().zip(expected.iter()) {
+                assert!(
+                    (actual - expected).abs() < 1e-5,
+                    "{frames} frames: {actual} != {expected}"
+                );
+            }
+        }
     }
 }

@@ -10,6 +10,8 @@ mod error;
 mod models;
 #[path = "../src/vad.rs"]
 mod vad;
+#[path = "../src/vad_dfsmn.rs"]
+mod vad_dfsmn;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 

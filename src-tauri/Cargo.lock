@@ -4406,6 +4406,7 @@ dependencies = [
  "hf-hub",
  "hound",
  "libc",
+ "matrixmultiply",
  "objc2-app-kit",
  "qwen3-asr-rs",
  "rustfft",

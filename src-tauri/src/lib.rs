@@ -8,6 +8,7 @@ mod paths;
 mod srt;
 mod transcription;
 mod vad;
+mod vad_dfsmn;
 
 #[doc(hidden)]
 pub mod benchmark {
