@@ -110,8 +110,9 @@ function Copy() {
           flexDirection: "column",
         },
       },
-      ...["32 minutes of audio,", "transcribed in", "20 seconds."].map((line) =>
-        h("span", { key: line, style: { whiteSpace: "nowrap" } }, line),
+      ...["An hour of audio,", "transcribed in", "under a minute."].map(
+        (line) =>
+          h("span", { key: line, style: { whiteSpace: "nowrap" } }, line),
       ),
     ),
     h(
