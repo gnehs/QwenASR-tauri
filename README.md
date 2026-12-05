@@ -21,9 +21,9 @@
 
 ## Why QwenASR Studio
 
-- **An hour of audio in about a minute.** A 32-minute recording is transcribed in about 35 seconds on an M5 Pro, nearly twice as fast as other Mac apps running the same Qwen3-ASR 1.7B model. [See the numbers.](#speed)
+- **An hour of audio in about a minute.** A 32-minute recording is transcribed in about 30 seconds on an M5 Pro, more than twice as fast as other Mac apps running the same Qwen3-ASR 1.7B model. [See the numbers.](#speed)
 - **Private by design.** Audio, video, and transcripts are processed on your Mac. Nothing is uploaded.
-- **Accurate.** Built on Qwen3-ASR, which recognizes 30 languages and 22 Chinese dialects. It scores 1.34% word error rate on the LibriSpeech test-clean sample below.
+- **Accurate.** Built on Qwen3-ASR, which recognizes 30 languages and 22 Chinese dialects. It scores 1.36% word error rate on the LibriSpeech test-clean sample below.
 - **Subtitles with real timing.** Export `.srt` with word-level timestamps from Qwen3 ForcedAligner, plus `.txt` and `.json`.
 - **Batch friendly.** Drop in a pile of files, and the queue shows when everything will be done, based on how fast your Mac has run before.
 - **Speed or quality, your call.** Pick Fastest, Fast, Balanced, or Best quality per task.
@@ -37,14 +37,14 @@ We transcribed the first 200 utterances of [LibriSpeech](https://www.openslr.org
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-en-dark.svg">
-  <img src="docs/charts/benchmark-en-light.svg" alt="Bar chart of end-to-end transcription time for a 32-minute recording. QwenASR Studio takes 25 to 57 seconds; Whisper Transcription takes 63 and 82 seconds; speech-swift takes 85 and 103 seconds.">
+  <img src="docs/charts/benchmark-en-light.svg" alt="Bar chart of end-to-end transcription time for a 32-minute recording. QwenASR Studio takes 20 to 45 seconds; Whisper Transcription takes 63 and 82 seconds; speech-swift takes 85 and 103 seconds.">
 </picture>
 
 | App and model                                                      |     Time |   Speed | Word error rate |
 | ------------------------------------------------------------------ | -------: | ------: | --------------: |
-| **QwenASR Studio**, 0.6B 8-bit (Fastest)                           | **25 s** | **75x** |           1.67% |
-| **QwenASR Studio**, 1.7B 8-bit (Balanced)                          | **35 s** | **54x** |           1.34% |
-| **QwenASR Studio**, 1.7B full precision (Best quality)             |     57 s |     34x |           1.38% |
+| **QwenASR Studio**, 0.6B 8-bit (Fastest)                           | **20 s** | **95x** |           1.68% |
+| **QwenASR Studio**, 1.7B 8-bit (Balanced)                          | **30 s** | **64x** |           1.36% |
+| **QwenASR Studio**, 1.7B full precision (Best quality)             |     45 s |     42x |           1.38% |
 | Whisper Transcription, Qwen3-ASR 1.7B ≈6-bit                       |     63 s |     30x |           1.29% |
 | Whisper Transcription, Whisper Large v3 Turbo 16-bit               |     82 s |     23x |           1.42% |
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit |     85 s |     23x |           1.99% |
