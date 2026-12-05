@@ -45,12 +45,12 @@ We transcribed the first 200 utterances of [LibriSpeech](https://www.openslr.org
 | **QwenASR Studio**, 0.6B 8-bit (Fastest)                           | **25 s** | **75x** |           1.67% |
 | **QwenASR Studio**, 1.7B 8-bit (Balanced)                          | **35 s** | **54x** |           1.34% |
 | **QwenASR Studio**, 1.7B full precision (Best quality)             |     57 s |     34x |           1.38% |
-| Whisper Transcription, Qwen3-ASR 1.7B                              |     63 s |     30x |           1.29% |
-| Whisper Transcription, Whisper Large v3 Turbo                      |     82 s |     23x |           1.42% |
+| Whisper Transcription, Qwen3-ASR 1.7B ≈6-bit                       |     63 s |     30x |           1.29% |
+| Whisper Transcription, Whisper Large v3 Turbo 16-bit               |     82 s |     23x |           1.42% |
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit |     85 s |     23x |           1.99% |
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit |    103 s |     19x |           1.96% |
 
-"Speed" is audio length divided by processing time. Measured on 2026-12-05 on a MacBook Pro with M5 Pro and 64 GB of memory, macOS 27.3. speech-swift ran at commit `ef9f738` with `speech transcribe <file> --stream`. Whisper Transcription was version 16.1 (1611); its times are the "Transcribe Time" the app reports, with language set to English and speaker recognition turned off. Word error rate ignores case and punctuation.
+"Speed" is audio length divided by processing time. Measured on 2026-12-05 on a MacBook Pro with M5 Pro and 64 GB of memory, macOS 27.3. speech-swift ran at commit `ef9f738` with `speech transcribe <file> --stream`. Whisper Transcription was version 16.1 (1611); its times are the "Transcribe Time" the app reports, with language set to English and speaker recognition turned off. Its Qwen3-ASR model is Argmax's Core ML build, compressed with palettization: about 6 bits per weight in the decoder (estimated from file size) and 8 bits in the encoder, plus a small draft model for speculative decoding. Its Large v3 Turbo model is not quantized (16-bit). QwenASR Studio's bit width refers to its text decoder. Word error rate ignores case and punctuation.
 
 Why it is fast. QwenASR Studio decodes many speech segments at once in a single batch, and it uses the neural accelerators in the M5 GPU for matrix math. Macs with M1 to M4 chips are slower but still well above real time. To reproduce the numbers, run `src-tauri/examples/pipeline_bench.rs` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 

@@ -34,7 +34,7 @@ const runs = [
   {
     ours: false,
     app: "Whisper Transcription",
-    model: { en: "Qwen3-ASR 1.7B", "zh-Hant": "Qwen3-ASR 1.7B" },
+    model: { en: "Qwen3-ASR 1.7B ≈6-bit", "zh-Hant": "Qwen3-ASR 1.7B ≈6-bit" },
     seconds: 63,
     speed: 30,
     wer: 1.29,
@@ -43,8 +43,8 @@ const runs = [
     ours: false,
     app: "Whisper Transcription",
     model: {
-      en: "Whisper Large v3 Turbo",
-      "zh-Hant": "Whisper Large v3 Turbo",
+      en: "Whisper Large v3 Turbo 16-bit",
+      "zh-Hant": "Whisper Large v3 Turbo 16-bit",
     },
     seconds: 82,
     speed: 23,
