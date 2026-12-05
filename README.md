@@ -21,19 +21,19 @@
 
 ## Why QwenASR Studio
 
-- **An hour of audio in about a minute.** A 32-minute recording is transcribed in about 30 seconds on an M5 Pro, more than twice as fast as other Mac apps running the same Qwen3-ASR 1.7B model. [See the numbers.](#speed)
-- **Private by design.** Audio, video, and transcripts are processed on your Mac. Nothing is uploaded.
-- **Accurate.** Built on Qwen3-ASR, which recognizes 30 languages and 22 Chinese dialects. It scores 1.36% word error rate on the LibriSpeech test-clean sample below.
-- **Subtitles with real timing.** Export `.srt` with word-level timestamps from Qwen3 ForcedAligner, plus `.txt` and `.json`.
-- **Batch friendly.** Drop in a pile of files, and the queue shows when everything will be done, based on how fast your Mac has run before.
-- **Speed or quality, your call.** Pick Fastest, Fast, Balanced, or Best quality per task.
-- **Works with what you have.** Any audio or video FFmpeg can read: mp3, m4a, wav, flac, mp4, mov, mkv, and more.
-- **Context prompts.** Give the model names, jargon, or a topic so it spells them right.
-- **Japanese anime and galgame models.** Optional fine-tuned models for character dialogue.
+- **Fast.** On an M5 Pro, a 32-minute recording takes as little as 20 seconds. With the same Qwen3-ASR 1.7B model it takes about 30 seconds, more than twice as fast as other Mac apps. [See the numbers.](#speed)
+- **Your files stay on your Mac.** Audio, video, and transcripts are processed locally and never uploaded to the cloud.
+- **Many languages and dialects.** Covers 30 languages and 22 Chinese dialects, with a word error rate as low as 1.36% on LibriSpeech test-clean.
+- **Subtitles and other formats.** Export `.srt` subtitles with precise word-level timing, plus `.txt` and `.json`.
+- **Batches with time estimates.** Add many files at once, and the app estimates the time left based on how fast your Mac runs.
+- **Trade speed for quality per task.** Choose Fastest, Fast, Balanced, or Best quality for each task.
+- **Common audio and video formats.** With FFmpeg, it handles mp3, m4a, wav, flac, mp4, mov, mkv, and more.
+- **Prompts for better accuracy.** Enter names, terms, or a topic up front to help it get the words right.
+- **Models for Japanese anime and galgames.** Optional models tuned for character dialogue.
 
 ## Speed
 
-We transcribed the first 200 utterances of [LibriSpeech](https://www.openslr.org/12) test-clean, joined into one 32-minute file, end to end: model load, voice activity detection, and transcription. Lower is better.
+We ran a full test on a 32-minute file made from the first 200 utterances of [LibriSpeech](https://www.openslr.org/12) test-clean, covering model loading, voice activity detection, and transcription. Shorter is better.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-en-dark.svg">
@@ -50,13 +50,13 @@ We transcribed the first 200 utterances of [LibriSpeech](https://www.openslr.org
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit |     85 s |     23x |           1.99% |
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit |    103 s |     19x |           1.96% |
 
-"Speed" is audio length divided by processing time. Measured on 2026-12-05 on a MacBook Pro with M5 Pro and 64 GB of memory, macOS 27.3. speech-swift ran at commit `ef9f738` with `speech transcribe <file> --stream`. Whisper Transcription was version 16.1 (1611); its times are the "Transcribe Time" the app reports, with language set to English and speaker recognition turned off. Its Qwen3-ASR model is Argmax's Core ML build, compressed with palettization: about 6 bits per weight in the decoder (estimated from file size) and 8 bits in the encoder, plus a small draft model for speculative decoding. Its Large v3 Turbo model is not quantized (16-bit). QwenASR Studio's bit width refers to its text decoder. Word error rate ignores case and punctuation.
+Speed is audio length ÷ processing time. Tested on a MacBook Pro (M5 Pro, 64 GB memory, macOS 27.3) on 2026-12-05. Tool settings: speech-swift ran `speech transcribe <file> --stream` at commit `ef9f738`; Whisper Transcription was version 16.1 (1611), timed by the "Transcribe Time" the app reports, with language set to English and speaker recognition off. Whisper Transcription's Qwen3-ASR model is Argmax's Core ML build, compressed with palettization: about 6 bits per weight in the decoder (estimated from file size) and 8 bits in the encoder, plus a small draft model for speculative decoding. Its Large v3 Turbo model is not quantized (16-bit). QwenASR Studio's bit width refers to its text decoder. Word error rate ignores case and punctuation.
 
-Why it is fast. QwenASR Studio decodes many speech segments at once in a single batch, and it uses the neural accelerators in the M5 GPU for matrix math. Macs with M1 to M4 chips are slower but still well above real time. To reproduce the numbers, run `src-tauri/examples/pipeline_bench.rs` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+QwenASR Studio decodes many speech segments together in one batch and uses the M5 GPU's neural accelerators for matrix math. M1 to M4 Macs are somewhat slower than the M5 Pro but still much faster than real time. To run the test yourself, run `src-tauri/examples/pipeline_bench.rs` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Install
 
-You need an Apple Silicon Mac (M1 or newer) running **macOS 26.2 or later**. Intel Macs are not supported.
+Requires an Apple Silicon Mac (M1 or newer) running **macOS 26.2 or later**. Intel Macs are not supported.
 
 ### Homebrew (recommended)
 
@@ -64,21 +64,29 @@ You need an Apple Silicon Mac (M1 or newer) running **macOS 26.2 or later**. Int
 brew install --cask gnehs/tap/qwenasr-studio
 ```
 
-This also installs [FFmpeg](https://ffmpeg.org/) and clears the macOS quarantine flag. To update later:
+This also installs [FFmpeg](https://ffmpeg.org/) and removes the macOS quarantine flag.
+
+To update:
 
 ```bash
 brew update
 brew upgrade --cask qwenasr-studio
 ```
 
-To uninstall, run `brew uninstall --cask qwenasr-studio`. FFmpeg stays installed; remove it with `brew uninstall ffmpeg` if nothing else needs it.
+To uninstall:
+
+```bash
+brew uninstall --cask qwenasr-studio
+```
+
+FFmpeg is not removed with it; if nothing else uses it, run `brew uninstall ffmpeg`.
 
 ### Direct download
 
-1. Download `qwenasr-studio-macos-arm64-app.dmg` from the [latest release](https://github.com/gnehs/QwenASR-tauri/releases/latest).
+1. Go to the [latest release](https://github.com/gnehs/QwenASR-tauri/releases/latest) and download `qwenasr-studio-macos-arm64-app.dmg`.
 2. Open the DMG and drag `QwenASR Studio.app` into Applications.
-3. Install FFmpeg, for example with `brew install ffmpeg`.
-4. If macOS blocks the first launch, run this in Terminal and open the app again:
+3. Install FFmpeg (for example, run `brew install ffmpeg` in Terminal).
+4. If macOS blocks the first launch, run this in Terminal, then open the app again:
 
 ```bash
 xattr -cr "/Applications/QwenASR Studio.app"
@@ -88,12 +96,12 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Your first transcript
 
-1. Open the app. **Settings** shows whether FFmpeg is ready.
-2. In **Models**, download a model. `Qwen3-ASR 1.7B` gives the best accuracy; `Qwen3-ASR 0.6B` is smaller and faster.
+1. Open the app and check in **Settings** that FFmpeg is ready.
+2. In **Models**, download the model you want: `Qwen3-ASR 1.7B` is more accurate; `Qwen3-ASR 0.6B` is smaller and faster.
 3. Drag audio or video into **Transcription Tasks**, or click **Add Task**.
-4. Pick speed and quality, and a language. **Auto detect** works for most files.
-5. Choose output formats (TXT, SRT, JSON) and, optionally, an output folder.
-6. Add to the queue. When a task finishes, its details show the transcript and file paths.
+4. Choose speed and quality, and a language. **Auto detect** is fine in most cases.
+5. Choose output formats (TXT, SRT, JSON), and optionally a folder to save them in.
+6. Add the task to the queue. When it finishes, its details show the transcript and where the output files are.
 
 <table>
 <tr>
@@ -114,41 +122,41 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Which model to use
 
-| Model                           | Download | Best for                                                |
-| ------------------------------- | -------: | ------------------------------------------------------- |
-| Qwen3-ASR 1.7B                  |   4.7 GB | Best accuracy, including noisy or complex audio.        |
-| Qwen3-ASR 0.6B                  |   1.9 GB | Smallest and fastest; fine for clear recordings.        |
-| Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | Japanese anime, galgame, and visual novel dialogue.     |
-| Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | A smaller option for the same Japanese dialogue.        |
-| Qwen3 ForcedAligner 0.6B        |   1.8 GB | Precise SRT timing. The app offers it when you need it. |
+| Model                           | Download | Best for                                                            |
+| ------------------------------- | -------: | ------------------------------------------------------------------- |
+| Qwen3-ASR 1.7B                  |   4.7 GB | Highest accuracy; good for noisy or complex recordings.             |
+| Qwen3-ASR 0.6B                  |   1.9 GB | Smallest and fastest; good for clear speech.                        |
+| Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | Character dialogue in Japanese anime, galgames, and visual novels.  |
+| Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | A lighter version for the same use.                                 |
+| Qwen3 ForcedAligner 0.6B        |   1.8 GB | Precise SRT timing. The app prompts you to download it when needed. |
 
-Models download from Hugging Face into the app's data folder, so make sure you have the disk space.
+Models download from Hugging Face into the app's folder. Make sure you have enough disk space first.
 
-The JA Anime/Galgame models are tuned for character dialogue. For meetings, lectures, or news in Japanese, compare them with the original models first.
+The JA Anime/Galgame models are tuned for character dialogue. For Japanese meetings, lectures, or news, compare them with the general models first.
 
-Precise SRT timing covers Chinese, English, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian, and Spanish. Other languages still export subtitles, with timing estimated from segment length.
+Precise SRT timing covers Chinese, English, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian, and Spanish. Other languages still export SRT subtitles, with timing estimated from segment length.
 
 ## Troubleshooting
 
-**FFmpeg not found.** Install FFmpeg, then quit and reopen the app. **Settings** shows the status and any error.
+**FFmpeg not found?** After installing it, quit QwenASR Studio completely and reopen it. **Settings** shows the current status and hints.
 
-**Model download is slow or fails.** Models are several gigabytes. Check your connection and free disk space, then retry.
+**Model download is slow or fails?** Models are 1.6 GB to 4.7 GB. Check your network and free disk space, then download again.
 
-**Where is my SRT file?** In the output folder you chose, or next to the original file if you did not choose one.
+**Where are my SRT files?** By default, in the same folder as the original file. If you chose an output folder for the task, they are saved there.
 
 ## Privacy
 
-- Transcription runs entirely on your Mac. Audio, video, transcripts, and subtitles are never uploaded.
-- Models are downloaded directly from Hugging Face.
-- Recordings can be sensitive. When reporting an issue, do not attach real files or full transcripts.
+- All transcription happens on your Mac. Audio, video, transcripts, and subtitles are never uploaded.
+- Model files download directly from Hugging Face.
+- Recordings may contain personal or sensitive information. When reporting an issue, do not attach real recordings or full transcripts.
 
 ## Contributing
 
-Bug reports, ideas, and pull requests are welcome. The [contributing guide](CONTRIBUTING.md) covers setup, testing, and submitting changes.
+Bug reports, suggestions, and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and how to submit changes.
 
 ## License and credits
 
-- [MIT License](LICENSE).
+- Licensed under the [MIT License](LICENSE).
 - Built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) and [MLX](https://github.com/ml-explore/mlx).
-- Speech models: [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) by QwenLM ([Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)).
+- Speech recognition models: [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) by QwenLM ([Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)).
 - JA Anime/Galgame models: fine-tuned by [jaykwok](https://huggingface.co/jaykwok) ([0.6B](https://huggingface.co/jaykwok/Qwen3-ASR-0.6B-JA-Anime-Galgame), [1.7B](https://huggingface.co/jaykwok/Qwen3-ASR-1.7B-JA-Anime-Galgame)).
