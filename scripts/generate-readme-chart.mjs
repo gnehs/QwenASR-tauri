@@ -73,6 +73,7 @@ const copy = {
     title: "Transcribing 32 minutes of audio, end to end",
     subtitle:
       "LibriSpeech test-clean · MacBook Pro M5 Pro, macOS 27.3 · shorter is better",
+    speedHeader: "Speed",
     werHeader: "Word error rate",
     seconds: (s) => `${s} s`,
     speed: (x) => `${x}x`,
@@ -81,6 +82,7 @@ const copy = {
     title: "32 分鐘錄音，整段轉錄所需時間",
     subtitle:
       "LibriSpeech test-clean・MacBook Pro M5 Pro、macOS 27.3・越短越好",
+    speedHeader: "速度",
     werHeader: "字詞錯誤率",
     seconds: (s) => `${s} 秒`,
     speed: (x) => `${x} 倍`,
@@ -113,9 +115,10 @@ const pad = 32;
 const headerHeight = 112;
 const rowHeight = 52;
 const barX = 300;
-const barMaxWidth = 290;
+const barMaxWidth = 220;
 const barHeight = 18;
 const werX = width - pad;
+const speedX = werX - 120;
 const height = headerHeight + runs.length * rowHeight + pad - 8;
 const maxSeconds = Math.max(...runs.map((run) => run.seconds));
 
@@ -146,7 +149,8 @@ function render(locale, themeName) {
         4,
         run.ours ? c.ours : c.others,
       ),
-      `<text x="${barX + w + 10}" y="${mid + 5}" font-size="14"><tspan font-weight="${valueWeight}" fill="${valueColor}">${escape(t.seconds(run.seconds))}</tspan><tspan fill="${c.muted}" font-size="12.5" dx="6">${escape(t.speed(run.speed))}</tspan></text>`,
+      `<text x="${barX + w + 10}" y="${mid + 5}" font-size="14" font-weight="${valueWeight}" fill="${valueColor}">${escape(t.seconds(run.seconds))}</text>`,
+      `<text x="${speedX}" y="${mid + 5}" font-size="14" text-anchor="end" fill="${c.muted}">${escape(t.speed(run.speed))}</text>`,
       `<text x="${werX}" y="${mid + 5}" font-size="14" text-anchor="end" fill="${c.muted}">${run.wer.toFixed(2)}%</text>`,
     ].join("\n    ");
   });
@@ -163,6 +167,7 @@ function render(locale, themeName) {
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="${c.card}" stroke="${c.border}"/>
   <text x="${pad}" y="${pad + 20}" font-size="20" font-weight="600" fill="${c.foreground}">${escape(t.title)}</text>
   <text x="${pad}" y="${pad + 46}" font-size="13" fill="${c.muted}">${escape(t.subtitle)}</text>
+  <text x="${speedX}" y="${headerHeight - 4}" font-size="12.5" text-anchor="end" fill="${c.muted}">${escape(t.speedHeader)}</text>
   <text x="${werX}" y="${headerHeight - 4}" font-size="12.5" text-anchor="end" fill="${c.muted}">${escape(t.werHeader)}</text>
   <line x1="${barX}" y1="${firstRowTop + 8}" x2="${barX}" y2="${lastRowBottom - 8}" stroke="${c.border}" stroke-width="1"/>
   <g>

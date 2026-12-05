@@ -4,43 +4,51 @@
   <rect x="0.5" y="0.5" width="799" height="499" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
   <text x="32" y="52" font-size="20" font-weight="600" fill="#0a0a0a">Transcribing 32 minutes of audio, end to end</text>
   <text x="32" y="78" font-size="13" fill="#737373">LibriSpeech test-clean · MacBook Pro M5 Pro, macOS 27.3 · shorter is better</text>
+  <text x="648" y="108" font-size="12.5" text-anchor="end" fill="#737373">Speed</text>
   <text x="768" y="108" font-size="12.5" text-anchor="end" fill="#737373">Word error rate</text>
   <line x1="300" y1="120" x2="300" y2="468" stroke="#e5e5e5" stroke-width="1"/>
   <g>
     <text x="32" y="135" font-size="15" font-weight="600" fill="#0a0a0a">QwenASR Studio</text>
     <text x="32" y="153" font-size="12.5" fill="#737373">0.6B 8-bit · Fastest</text>
-    <path d="M300 129h66.3883495145631a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-66.3883495145631z" fill="#171717"/>
-    <text x="380.3883495145631" y="143" font-size="14"><tspan font-weight="600" fill="#0a0a0a">25 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">75x</tspan></text>
+    <path d="M300 129h49.398058252427184a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-49.398058252427184z" fill="#171717"/>
+    <text x="363.3980582524272" y="143" font-size="14" font-weight="600" fill="#0a0a0a">25 s</text>
+    <text x="648" y="143" font-size="14" text-anchor="end" fill="#737373">75x</text>
     <text x="768" y="143" font-size="14" text-anchor="end" fill="#737373">1.67%</text>
     <text x="32" y="187" font-size="15" font-weight="600" fill="#0a0a0a">QwenASR Studio</text>
     <text x="32" y="205" font-size="12.5" fill="#737373">1.7B 8-bit · Balanced</text>
-    <path d="M300 181h94.54368932038835a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-94.54368932038835z" fill="#171717"/>
-    <text x="408.54368932038835" y="195" font-size="14"><tspan font-weight="600" fill="#0a0a0a">35 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">54x</tspan></text>
+    <path d="M300 181h70.75728155339806a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-70.75728155339806z" fill="#171717"/>
+    <text x="384.75728155339806" y="195" font-size="14" font-weight="600" fill="#0a0a0a">35 s</text>
+    <text x="648" y="195" font-size="14" text-anchor="end" fill="#737373">54x</text>
     <text x="768" y="195" font-size="14" text-anchor="end" fill="#737373">1.34%</text>
     <text x="32" y="239" font-size="15" font-weight="600" fill="#0a0a0a">QwenASR Studio</text>
     <text x="32" y="257" font-size="12.5" fill="#737373">1.7B full precision · Best quality</text>
-    <path d="M300 233h156.48543689320388a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-156.48543689320388z" fill="#171717"/>
-    <text x="470.4854368932039" y="247" font-size="14"><tspan font-weight="600" fill="#0a0a0a">57 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">34x</tspan></text>
+    <path d="M300 233h117.74757281553397a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-117.74757281553397z" fill="#171717"/>
+    <text x="431.747572815534" y="247" font-size="14" font-weight="600" fill="#0a0a0a">57 s</text>
+    <text x="648" y="247" font-size="14" text-anchor="end" fill="#737373">34x</text>
     <text x="768" y="247" font-size="14" text-anchor="end" fill="#737373">1.38%</text>
     <text x="32" y="291" font-size="15" font-weight="500" fill="#0a0a0a">Whisper Transcription</text>
     <text x="32" y="309" font-size="12.5" fill="#737373">Qwen3-ASR 1.7B</text>
-    <path d="M300 285h173.378640776699a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-173.378640776699z" fill="#a3a3a3"/>
-    <text x="487.378640776699" y="299" font-size="14"><tspan font-weight="400" fill="#737373">63 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">30x</tspan></text>
+    <path d="M300 285h130.5631067961165a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-130.5631067961165z" fill="#a3a3a3"/>
+    <text x="444.5631067961165" y="299" font-size="14" font-weight="400" fill="#737373">63 s</text>
+    <text x="648" y="299" font-size="14" text-anchor="end" fill="#737373">30x</text>
     <text x="768" y="299" font-size="14" text-anchor="end" fill="#737373">1.29%</text>
     <text x="32" y="343" font-size="15" font-weight="500" fill="#0a0a0a">Whisper Transcription</text>
     <text x="32" y="361" font-size="12.5" fill="#737373">Whisper Large v3 Turbo</text>
-    <path d="M300 337h226.87378640776697a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-226.87378640776697z" fill="#a3a3a3"/>
-    <text x="540.8737864077669" y="351" font-size="14"><tspan font-weight="400" fill="#737373">82 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">23x</tspan></text>
+    <path d="M300 337h171.14563106796115a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-171.14563106796115z" fill="#a3a3a3"/>
+    <text x="485.1456310679612" y="351" font-size="14" font-weight="400" fill="#737373">82 s</text>
+    <text x="648" y="351" font-size="14" text-anchor="end" fill="#737373">23x</text>
     <text x="768" y="351" font-size="14" text-anchor="end" fill="#737373">1.42%</text>
     <text x="32" y="395" font-size="15" font-weight="500" fill="#0a0a0a">speech-swift</text>
     <text x="32" y="413" font-size="12.5" fill="#737373">Qwen3-ASR 1.7B 5-bit</text>
-    <path d="M300 389h235.32038834951456a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-235.32038834951456z" fill="#a3a3a3"/>
-    <text x="549.3203883495146" y="403" font-size="14"><tspan font-weight="400" fill="#737373">85 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">23x</tspan></text>
+    <path d="M300 389h177.5533980582524a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-177.5533980582524z" fill="#a3a3a3"/>
+    <text x="491.5533980582524" y="403" font-size="14" font-weight="400" fill="#737373">85 s</text>
+    <text x="648" y="403" font-size="14" text-anchor="end" fill="#737373">23x</text>
     <text x="768" y="403" font-size="14" text-anchor="end" fill="#737373">1.99%</text>
     <text x="32" y="447" font-size="15" font-weight="500" fill="#0a0a0a">speech-swift</text>
     <text x="32" y="465" font-size="12.5" fill="#737373">Qwen3-ASR 1.7B 8-bit</text>
-    <path d="M300 441h286a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-286z" fill="#a3a3a3"/>
-    <text x="600" y="455" font-size="14"><tspan font-weight="400" fill="#737373">103 s</tspan><tspan fill="#737373" font-size="12.5" dx="6">19x</tspan></text>
+    <path d="M300 441h216a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-216z" fill="#a3a3a3"/>
+    <text x="530" y="455" font-size="14" font-weight="400" fill="#737373">103 s</text>
+    <text x="648" y="455" font-size="14" text-anchor="end" fill="#737373">19x</text>
     <text x="768" y="455" font-size="14" text-anchor="end" fill="#737373">1.96%</text>
   </g>
 </svg>
