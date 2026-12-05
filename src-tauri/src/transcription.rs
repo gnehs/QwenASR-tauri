@@ -12,7 +12,7 @@ use ferrous_opencc::{config::BuiltinConfig, OpenCC};
 use qwen3_asr::{
     inference::{
         AsrInference, BatchStep, InferenceTimings, StreamingControl, StreamingStatus,
-        TranscribeResult as QwenTranscribeResult,
+        StreamingTranscribeResult, TranscribeResult as QwenTranscribeResult,
     },
     tensor::Device,
 };
@@ -1617,6 +1617,80 @@ fn token_limit_error(chunk_index: usize, total_chunks: usize) -> AppError {
     ))
 }
 
+/// Resolves how a chunk's decode ended. A decode that used up its tokens
+/// because the model looped on one phrase (common over music or silence)
+/// keeps the text before the loop; any other cutoff is real truncation.
+fn settled_chunk_result(
+    result: StreamingTranscribeResult,
+    cancel: &CancellationToken,
+    chunk_index: usize,
+    total_chunks: usize,
+) -> AppResult<QwenTranscribeResult> {
+    match result.status {
+        StreamingStatus::Completed => Ok(result.transcription),
+        StreamingStatus::StoppedByCallback => {
+            check_cancelled(cancel)?;
+            Err(unexpected_stop_error(chunk_index, total_chunks))
+        }
+        StreamingStatus::ReachedTokenLimit => {
+            let mut transcription = result.transcription;
+            // `text` can be empty when the loop runs straight after the
+            // language tag, so only `raw_output` decides whether it looped.
+            let Some(raw_output) = strip_repetition_loop(&transcription.raw_output) else {
+                return Err(token_limit_error(chunk_index, total_chunks));
+            };
+            eprintln!(
+                "Qwen3-ASR looped on chunk {chunk_index}/{total_chunks}; dropped the repeated tail"
+            );
+            if let Some(text) = strip_repetition_loop(&transcription.text) {
+                transcription.text = text;
+            }
+            transcription.raw_output = raw_output;
+            Ok(transcription)
+        }
+    }
+}
+
+const MIN_LOOP_REPEATS: usize = 4;
+const MAX_LOOP_UNIT_CHARS: usize = 64;
+
+/// Cuts a tail that repeats one unit at least `MIN_LOOP_REPEATS` times down to
+/// a single copy, or drops it when the unit holds no letters (`…。…。`).
+/// Returns `None` when the text does not end in such a loop.
+fn strip_repetition_loop(text: &str) -> Option<String> {
+    let chars = text
+        .trim_end()
+        .trim_end_matches(char::REPLACEMENT_CHARACTER)
+        .chars()
+        .collect::<Vec<_>>();
+    let (start, unit_len) = (1..=MAX_LOOP_UNIT_CHARS.min(chars.len() / MIN_LOOP_REPEATS))
+        .map(|unit_len| (periodic_tail_start(&chars, unit_len), unit_len))
+        .filter(|&(start, unit_len)| chars.len() - start >= unit_len * MIN_LOOP_REPEATS)
+        .min_by_key(|&(start, _)| start)?;
+    let unit = &chars[start..start + unit_len];
+    let keep = if unit.iter().any(|c| c.is_alphanumeric()) {
+        start + unit_len
+    } else {
+        start
+    };
+    Some(
+        chars[..keep]
+            .iter()
+            .collect::<String>()
+            .trim_end()
+            .to_string(),
+    )
+}
+
+/// Where the tail of `chars` starts repeating with period `unit_len`.
+fn periodic_tail_start(chars: &[char], unit_len: usize) -> usize {
+    let mut start = chars.len() - unit_len;
+    while start > 0 && chars[start - 1] == chars[start - 1 + unit_len] {
+        start -= 1;
+    }
+    start
+}
+
 fn unexpected_stop_error(chunk_index: usize, total_chunks: usize) -> AppError {
     AppError::Transcription(format!(
         "Qwen3-ASR streaming stopped unexpectedly on chunk {chunk_index}/{total_chunks}."
@@ -1741,26 +1815,22 @@ fn transcribe_chunk(
         if let Some(error) = stream_error {
             return Err(error);
         }
-        match streaming_result.status {
-            StreamingStatus::Completed => {}
-            StreamingStatus::StoppedByCallback => {
-                check_cancelled(cancel)?;
-                return Err(unexpected_stop_error(chunk_index, total_chunks));
-            }
-            StreamingStatus::ReachedTokenLimit => {
-                return Err(token_limit_error(chunk_index, total_chunks));
-            }
-        }
-        streaming_result.transcription
+        streaming_result
     } else {
         engine
-            .transcribe_samples_with_context(&chunk_samples_f32, context, asr_language)
+            .transcribe_samples_with_context_streaming(
+                &chunk_samples_f32,
+                context,
+                asr_language,
+                |_| StreamingControl::Continue,
+            )
             .map_err(|error| {
                 AppError::Transcription(format!(
                     "Qwen3-ASR failed to transcribe chunk {chunk_index}/{total_chunks}: {error}"
                 ))
             })?
     };
+    let raw_result = settled_chunk_result(raw_result, cancel, chunk_index, total_chunks)?;
     check_cancelled(cancel)?;
     let asr_chunk_elapsed_ms = asr_chunk_started.elapsed().as_millis();
     stage.timings.asr_ms = stage.timings.asr_ms.saturating_add(asr_chunk_elapsed_ms);
@@ -1847,18 +1917,12 @@ fn transcribe_chunk_batch(
                 "Qwen3-ASR failed to transcribe chunks {first_chunk_index}-{last_chunk_index}/{total_chunks}: {error}"
             ))
         })?;
-    for (chunk_index, sequence) in (first_chunk_index..).zip(&batch.sequences) {
-        match sequence.status {
-            StreamingStatus::Completed => {}
-            StreamingStatus::StoppedByCallback => {
-                check_cancelled(cancel)?;
-                return Err(unexpected_stop_error(chunk_index, total_chunks));
-            }
-            StreamingStatus::ReachedTokenLimit => {
-                return Err(token_limit_error(chunk_index, total_chunks));
-            }
-        }
-    }
+    let transcriptions = (first_chunk_index..)
+        .zip(batch.sequences)
+        .map(|(chunk_index, sequence)| {
+            settled_chunk_result(sequence, cancel, chunk_index, total_chunks)
+        })
+        .collect::<AppResult<Vec<_>>>()?;
     check_cancelled(cancel)?;
     stage.timings.asr_ms = stage
         .timings
@@ -1867,8 +1931,10 @@ fn transcribe_chunk_batch(
     add_inference_timings(&mut stage.timings, &batch.timings);
     stage.timings.asr_chunk_count = stage.timings.asr_chunk_count.saturating_add(chunks.len());
 
-    for ((chunk_index, chunk), sequence) in (first_chunk_index..).zip(chunks).zip(batch.sequences) {
-        stage.finish_chunk(chunk_index, *chunk, &sequence.transcription)?;
+    for ((chunk_index, chunk), transcription) in
+        (first_chunk_index..).zip(chunks).zip(transcriptions)
+    {
+        stage.finish_chunk(chunk_index, *chunk, &transcription)?;
     }
     Ok(())
 }
@@ -2877,6 +2943,36 @@ fn weighted_char_count(text: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strips_a_phrase_loop_to_one_copy() {
+        assert_eq!(
+            strip_repetition_loop("ごさ恥ずかしい。いや恥ずかしい。恥ずかしい。恥ずかしい。恥ずかしい。恥ずかしい。恥ず\u{FFFD}")
+                .as_deref(),
+            Some("ごさ恥ずかしい。いや恥ずかしい。")
+        );
+    }
+
+    #[test]
+    fn drops_a_loop_with_no_letters() {
+        assert_eq!(
+            strip_repetition_loop("language Japanese…。…。…。…。…。…。…").as_deref(),
+            Some("language Japanese")
+        );
+        assert_eq!(
+            strip_repetition_loop("…。…。…。…。…。").as_deref(),
+            Some("")
+        );
+    }
+
+    #[test]
+    fn leaves_text_without_a_loop_unresolved() {
+        assert_eq!(
+            strip_repetition_loop("今日はいい天気ですね。散歩に行きましょう。"),
+            None
+        );
+        assert_eq!(strip_repetition_loop("はい。はい。はい。"), None);
+    }
 
     fn assert_roughly_eq(actual: f64, expected: f64) {
         let difference = (actual - expected).abs();
