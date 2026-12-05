@@ -45,7 +45,7 @@
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 5-bit |     85 秒 |     23 倍 |      1.99% |
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 8-bit |    103 秒 |     19 倍 |      1.96% |
 
-「速度」是音訊長度除以處理時間。測試日期 2026-12-05，機器為 M5 Pro、64 GB 記憶體的 MacBook Pro，系統 macOS 26.2。speech-swift 使用 commit `ef9f738`，指令為 `speech transcribe <檔案> --stream`。Whisper Transcription 使用 16.1 版（1611），時間取自 App 顯示的「Transcribe Time」，語言設為英文，並關閉說話者辨識。字詞錯誤率不計大小寫與標點。
+「速度」是音訊長度除以處理時間。測試日期 2026-12-05，機器為 M5 Pro、64 GB 記憶體的 MacBook Pro，系統 macOS 27.3。speech-swift 使用 commit `ef9f738`，指令為 `speech transcribe <檔案> --stream`。Whisper Transcription 使用 16.1 版（1611），時間取自 App 顯示的「Transcribe Time」，語言設為英文，並關閉說話者辨識。字詞錯誤率不計大小寫與標點。
 
 為什麼這麼快：QwenASR Studio 會把多段語音放進同一個批次一起解碼，並用 M5 GPU 的神經網路加速器做矩陣運算。M1 到 M4 的 Mac 會慢一些，但仍遠快於即時。想自己重現這些數字，可以執行 `src-tauri/examples/pipeline_bench.rs`（見 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
