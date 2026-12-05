@@ -35,6 +35,11 @@
 
 We transcribed the first 200 utterances of [LibriSpeech](https://www.openslr.org/12) test-clean, joined into one 32-minute file, end to end: model load, voice activity detection, and transcription. Lower is better.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-en-dark.svg">
+  <img src="docs/charts/benchmark-en-light.svg" alt="Bar chart of end-to-end transcription time for a 32-minute recording. QwenASR Studio takes 25 to 57 seconds; Whisper Transcription takes 63 and 82 seconds; speech-swift takes 85 and 103 seconds.">
+</picture>
+
 | App and model                                                      |     Time |   Speed | Word error rate |
 | ------------------------------------------------------------------ | -------: | ------: | --------------: |
 | **QwenASR Studio**, 0.6B 8-bit (Fastest)                           | **25 s** | **75x** |           1.67% |

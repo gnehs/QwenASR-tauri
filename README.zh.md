@@ -35,6 +35,11 @@
 
 我們取 [LibriSpeech](https://www.openslr.org/12) test-clean 的前 200 句，串成一個 32 分鐘的檔案，測整段流程：載入模型、人聲偵測與轉錄。時間越短越好。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-zh-Hant-dark.svg">
+  <img src="docs/charts/benchmark-zh-Hant-light.svg" alt="32 分鐘錄音整段轉錄時間的長條圖。QwenASR Studio 需要 25 到 57 秒；Whisper Transcription 需要 63 與 82 秒；speech-swift 需要 85 與 103 秒。">
+</picture>
+
 | 工具與模型                                                         |      時間 |      速度 | 字詞錯誤率 |
 | ------------------------------------------------------------------ | --------: | --------: | ---------: |
 | **QwenASR Studio**，0.6B 8-bit（最快）                             | **25 秒** | **75 倍** |      1.67% |
