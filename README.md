@@ -45,7 +45,7 @@ We transcribed the first 200 utterances of [LibriSpeech](https://www.openslr.org
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit |     85 s |     23x |           1.99% |
 | [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit |    103 s |     19x |           1.96% |
 
-"Speed" is audio length divided by processing time. Measured on 2026-12-05 on a MacBook Pro with M5 Pro and 64 GB of memory, macOS 26.2. speech-swift ran at commit `ef9f738` with `speech transcribe <file> --stream`. Whisper Transcription times are the "Transcribe Time" the app reports, with language set to English; they include its speaker recognition, which QwenASR Studio does not do. Word error rate ignores case and punctuation.
+"Speed" is audio length divided by processing time. Measured on 2026-12-05 on a MacBook Pro with M5 Pro and 64 GB of memory, macOS 26.2. speech-swift ran at commit `ef9f738` with `speech transcribe <file> --stream`. Whisper Transcription was version 16.1 (1611); its times are the "Transcribe Time" the app reports, with language set to English; they include its speaker recognition, which QwenASR Studio does not do. Word error rate ignores case and punctuation.
 
 Why it is fast. QwenASR Studio decodes many speech segments at once in a single batch, and it uses the neural accelerators in the M5 GPU for matrix math. Macs with M1 to M4 chips are slower but still well above real time. To reproduce the numbers, run `src-tauri/examples/pipeline_bench.rs` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
