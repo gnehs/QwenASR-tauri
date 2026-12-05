@@ -108,7 +108,7 @@ const themes = {
   },
 };
 
-const font = `'IBM Plex Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', sans-serif`;
+const font = `-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', sans-serif`;
 
 const width = 800;
 const pad = 32;

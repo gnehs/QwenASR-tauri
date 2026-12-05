@@ -11,15 +11,6 @@ importers:
       '@base-ui/react':
         specifier: ^1.6.0
         version: 1.6.0(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@ibm/plex-sans-jp':
-        specifier: ^3.0.0
-        version: 3.0.0
-      '@ibm/plex-sans-sc':
-        specifier: ^1.1.0
-        version: 1.1.0
-      '@ibm/plex-sans-tc':
-        specifier: ^1.1.1
-        version: 1.1.1
       '@lingui/core':
         specifier: ^6.5.0
         version: 6.5.0
@@ -482,19 +473,6 @@ packages:
     engines: {node: '>=18.14.1'}
     peerDependencies:
       hono: ^4
-
-  '@ibm/plex-sans-jp@3.0.0':
-    resolution: {integrity: sha512-/v46f2qWBwOg0U/At3R9yVIWrHZKYHM0ByCz2lnNk60VqTHATcCHUT9djTmYBlRwaepybLzDsvx2DtxpHpIPvA==}
-
-  '@ibm/plex-sans-sc@1.1.0':
-    resolution: {integrity: sha512-IkhORwgw/CrsUss7uW9Rj6KKSsGQoIyIaNWjjju/7sV7SYS3yk0c/DgZN/leIG3Co5lN/X4Or/sQaL+SdvmSIg==}
-
-  '@ibm/plex-sans-tc@1.1.1':
-    resolution: {integrity: sha512-pM4DfRkKL4Vqrew/GDrqfXe1sqAcLuYR49Xks0yCAVQHhoMna0yJ5sV3KfC542h455oAK3XrH9CtSd0sfq+u9Q==}
-
-  '@ibm/telemetry-js@1.11.0':
-    resolution: {integrity: sha512-RO/9j+URJnSfseWg9ZkEX9p+a3Ousd33DBU7rOafoZB08RqdzxFVYJ2/iM50dkBuD0o7WX7GYt1sLbNgCoE+pA==}
-    hasBin: true
 
   '@jest/schemas@29.6.3':
     resolution: {integrity: sha512-mo5j5X+jIZmJQveBKeS/clAueipV7KgiX1vMgCxam1RNYiqE1w62n0/tJJnHtjW8ZHcQco5gY85jA3mi0L+nSA==}
@@ -2964,20 +2942,6 @@ snapshots:
   '@hono/node-server@1.19.14(hono@4.12.27)':
     dependencies:
       hono: 4.12.27
-
-  '@ibm/plex-sans-jp@3.0.0':
-    dependencies:
-      '@ibm/telemetry-js': 1.11.0
-
-  '@ibm/plex-sans-sc@1.1.0':
-    dependencies:
-      '@ibm/telemetry-js': 1.11.0
-
-  '@ibm/plex-sans-tc@1.1.1':
-    dependencies:
-      '@ibm/telemetry-js': 1.11.0
-
-  '@ibm/telemetry-js@1.11.0': {}
 
   '@jest/schemas@29.6.3':
     dependencies:
