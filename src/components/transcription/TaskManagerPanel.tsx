@@ -406,6 +406,7 @@ export function TaskManagerPanel({
   const outputId = useId();
   const segmentId = useId();
   const speakerId = useId();
+  const skipNonSpeechId = useId();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isSupportBannerDismissed, setIsSupportBannerDismissed] =
     useState(false);
@@ -722,6 +723,33 @@ export function TaskManagerPanel({
                         輸入容易辨識錯誤的人名、專有名詞或對話背景，幫助模型選擇正確用字。
                       </Trans>
                     </FieldDescription>
+                  </Field>
+
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldTitle id={`${skipNonSpeechId}-label`}>
+                        <Trans>自動跳過非說話片段</Trans>
+                      </FieldTitle>
+                      <FieldDescription id={`${skipNonSpeechId}-description`}>
+                        <Trans>
+                          可以自動跳過非說話片段，加速語音轉錄流程，但可能某些說話片段會被意外跳過。
+                        </Trans>
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      aria-labelledby={`${skipNonSpeechId}-label`}
+                      aria-describedby={`${skipNonSpeechId}-description`}
+                      checked={taskDraft.options.autoSkipNonSpeech}
+                      onCheckedChange={(checked) =>
+                        onTaskDraftChange((current) => ({
+                          ...current,
+                          options: {
+                            ...current.options,
+                            autoSkipNonSpeech: checked,
+                          },
+                        }))
+                      }
+                    />
                   </Field>
                 </FieldGroup>
               </TaskDraftSection>

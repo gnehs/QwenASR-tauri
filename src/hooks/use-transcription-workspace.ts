@@ -1043,18 +1043,6 @@ export function useTranscriptionWorkspace() {
     );
   }
 
-  function setAutoSkipNonSpeech(autoSkipNonSpeech: boolean) {
-    setOptions((current) => {
-      const next = { ...current, autoSkipNonSpeech };
-      writeStoredTranscriptionOptions(next);
-      return next;
-    });
-    setTaskDraft((current) => ({
-      ...current,
-      options: { ...current.options, autoSkipNonSpeech },
-    }));
-  }
-
   async function cancelTask(taskId: string) {
     const task = tasks.find((item) => item.id === taskId);
     if (task?.status !== "running" || cancellingTaskIdRef.current) return;
@@ -1127,7 +1115,6 @@ export function useTranscriptionWorkspace() {
     transcribedFileCount,
     outputDir,
     options,
-    setAutoSkipNonSpeech,
     downloadProgress,
     downloadMovingAverageSpeedBytesPerSec,
     isDownloading,
