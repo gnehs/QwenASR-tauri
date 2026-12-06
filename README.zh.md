@@ -1,5 +1,12 @@
 > [English](README.md) | 繁體中文
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/app-icon-dark.png">
+    <img src="docs/app-icon-light.png" width="128" height="128" alt="">
+  </picture>
+</p>
+
 <h1 align="center">QwenASR Studio</h1>
 
 <p align="center">
@@ -25,6 +32,7 @@
 - **資料不離開電腦。** 音訊、影片與逐字稿都在本機處理，不會上傳到雲端。
 - **支援多國語言與方言。** 涵蓋 30 種語言與 22 種中文方言，在 LibriSpeech test-clean 測試中字詞錯誤率低至 1.27%。
 - **支援字幕與多種格式。** 可輸出逐字時間軸精準的 `.srt` 字幕，也能匯出 `.txt` 與 `.json`。
+- **標示誰在說話。** 可選擇辨識說話者，在逐字稿與字幕標示最多 8 位說話者，每 15 分鐘音訊約多花 3 秒。
 - **批次處理與時間預估。** 一次加入多個檔案後，系統會依據你這台 Mac 的處理速度估算剩餘時間。
 - **依需求調整速度與品質。** 每個任務都能選擇「最快」、「快速」、「均衡」或「最高品質」。
 - **常見影音格式都能轉。** 搭配 FFmpeg 後，支援 mp3、m4a、wav、flac、mp4、mov、mkv 等常見格式。
@@ -142,6 +150,7 @@ xattr -cr "/Applications/QwenASR Studio.app"
 | Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | 日文動畫、Galgame 與視覺小說的角色對白。       |
 | Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | 同類型用途的輕量版本。                         |
 | Qwen3 ForcedAligner 0.6B        |   1.8 GB | 產生精準的 SRT 時間軸，需要時程式會提示下載。  |
+| Nemotron 3 Diarization          |   103 MB | 辨識說話者，需要時程式會提示下載。             |
 
 模型會從 Hugging Face 下載到程式的資料夾中，下載前請確認磁碟空間充足。
 
@@ -173,3 +182,5 @@ JA Anime/Galgame 模型針對角色對白調整；若要辨識日文會議、講
 - 基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) 與 [MLX](https://github.com/ml-explore/mlx) 開發。
 - 語音辨識模型：QwenLM 的 [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR)（[Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)）。
 - JA Anime/Galgame 模型：由 [jaykwok](https://huggingface.co/jaykwok) 微調（[0.6B](https://huggingface.co/jaykwok/Qwen3-ASR-0.6B-JA-Anime-Galgame)、[1.7B](https://huggingface.co/jaykwok/Qwen3-ASR-1.7B-JA-Anime-Galgame)）。
+- 說話者辨識模型：NVIDIA 的 [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization)，使用 aufklarer 轉換的 [Core ML INT8 版本](https://huggingface.co/aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8)（OpenMDW 1.1）。
+- 特別感謝 [soniqo/speech-swift](https://github.com/soniqo/speech-swift)（Apache 2.0）。本專案的說話者辨識移植了它的 Nemotron 3 前後處理邏輯，包括 log-mel 特徵、speaker cache 更新與片段後處理。

@@ -1,5 +1,12 @@
 > English | [繁體中文](README.zh.md)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/app-icon-dark.png">
+    <img src="docs/app-icon-light.png" width="128" height="128" alt="">
+  </picture>
+</p>
+
 <h1 align="center">QwenASR Studio</h1>
 
 <p align="center">
@@ -25,6 +32,7 @@
 - **Your files stay on your Mac.** Audio, video, and transcripts are processed locally and never uploaded to the cloud.
 - **Many languages and dialects.** Covers 30 languages and 22 Chinese dialects, with a word error rate as low as 1.27% on LibriSpeech test-clean.
 - **Subtitles and other formats.** Export `.srt` subtitles with precise word-level timing, plus `.txt` and `.json`.
+- **Who said what.** Optional speaker recognition labels up to 8 speakers in the transcript and subtitles, adding about 3 seconds per 15 minutes of audio.
 - **Batches with time estimates.** Add many files at once, and the app estimates the time left based on how fast your Mac runs.
 - **Trade speed for quality per task.** Choose Fastest, Fast, Balanced, or Best quality for each task.
 - **Common audio and video formats.** With FFmpeg, it handles mp3, m4a, wav, flac, mp4, mov, mkv, and more.
@@ -135,13 +143,14 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Which model to use
 
-| Model                           | Download | Best for                                                            |
-| ------------------------------- | -------: | ------------------------------------------------------------------- |
-| Qwen3-ASR 1.7B                  |   4.7 GB | Highest accuracy; good for noisy or complex recordings.             |
-| Qwen3-ASR 0.6B                  |   1.9 GB | Smallest and fastest; good for clear speech.                        |
-| Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | Character dialogue in Japanese anime, galgames, and visual novels.  |
-| Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | A lighter version for the same use.                                 |
-| Qwen3 ForcedAligner 0.6B        |   1.8 GB | Precise SRT timing. The app prompts you to download it when needed. |
+| Model                           | Download | Best for                                                             |
+| ------------------------------- | -------: | -------------------------------------------------------------------- |
+| Qwen3-ASR 1.7B                  |   4.7 GB | Highest accuracy; good for noisy or complex recordings.              |
+| Qwen3-ASR 0.6B                  |   1.9 GB | Smallest and fastest; good for clear speech.                         |
+| Qwen3-ASR 1.7B JA Anime/Galgame |   4.1 GB | Character dialogue in Japanese anime, galgames, and visual novels.   |
+| Qwen3-ASR 0.6B JA Anime/Galgame |   1.6 GB | A lighter version for the same use.                                  |
+| Qwen3 ForcedAligner 0.6B        |   1.8 GB | Precise SRT timing. The app prompts you to download it when needed.  |
+| Nemotron 3 Diarization          |   103 MB | Speaker recognition. The app prompts you to download it when needed. |
 
 Models download from Hugging Face into the app's folder. Make sure you have enough disk space first.
 
@@ -173,3 +182,5 @@ Bug reports, suggestions, and pull requests are welcome. See [CONTRIBUTING.md](C
 - Built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) and [MLX](https://github.com/ml-explore/mlx).
 - Speech recognition models: [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) by QwenLM ([Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)).
 - JA Anime/Galgame models: fine-tuned by [jaykwok](https://huggingface.co/jaykwok) ([0.6B](https://huggingface.co/jaykwok/Qwen3-ASR-0.6B-JA-Anime-Galgame), [1.7B](https://huggingface.co/jaykwok/Qwen3-ASR-1.7B-JA-Anime-Galgame)).
+- Speaker recognition model: [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) by NVIDIA, using the [Core ML INT8 export](https://huggingface.co/aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8) by aufklarer (OpenMDW 1.1).
+- Special thanks to [soniqo/speech-swift](https://github.com/soniqo/speech-swift) (Apache 2.0). Our speaker recognition ports its Nemotron 3 host logic: log-mel features, the speaker cache update, and segment post-processing.

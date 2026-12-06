@@ -1,19 +1,28 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="background" x1="128" y1="96" x2="896" y2="928" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#D8FBE7"/>
-      <stop offset="1" stop-color="#9BE9C9"/>
+    <linearGradient id="background" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7BEFC4"/>
+      <stop offset="1" stop-color="#10A97A"/>
     </linearGradient>
-    <filter id="bar-shadow" x="58" y="58" width="908" height="908" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="28" stdDeviation="36" flood-color="#1B8C68" flood-opacity="0.24"/>
+    <linearGradient id="bubble" x1="512" y1="222" x2="512" y2="860" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="512" y1="304" x2="512" y2="664" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10B981"/>
+      <stop offset="1" stop-color="#0E8F6E"/>
+    </linearGradient>
+    <filter id="shadow" x="100" y="150" width="824" height="800" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#0B6B4E" flood-opacity="0.28"/>
     </filter>
   </defs>
   <rect width="1024" height="1024" rx="226" fill="url(#background)"/>
-  <g filter="url(#bar-shadow)" fill="#FFFFFF">
-    <rect x="216" y="348" width="70" height="328" rx="35"/>
-    <rect x="354" y="250" width="70" height="524" rx="35"/>
-    <rect x="492" y="164" width="70" height="696" rx="35"/>
-    <rect x="630" y="250" width="70" height="524" rx="35"/>
-    <rect x="768" y="348" width="70" height="328" rx="35"/>
+  <path filter="url(#shadow)" fill="url(#bubble)" d="M296 222 H728 A124 124 0 0 1 852 346 V622 A124 124 0 0 1 728 746 H486 L346 846 C326 860 314 852 320 830 L344 746 H296 A124 124 0 0 1 172 622 V346 A124 124 0 0 1 296 222 Z"/>
+  <g fill="url(#wave)">
+    <rect x="304" y="409" width="56" height="150" rx="28"/>
+    <rect x="394" y="349" width="56" height="270" rx="28"/>
+    <rect x="484" y="304" width="56" height="360" rx="28"/>
+    <rect x="574" y="349" width="56" height="270" rx="28"/>
+    <rect x="664" y="409" width="56" height="150" rx="28"/>
   </g>
 </svg>
