@@ -3,6 +3,8 @@
 // Run `pnpm dev`, then open
 // http://127.0.0.1:1420/scripts/readme-screenshots/index.html?lang=en
 // (or ?lang=zh-Hant) at 1180x760, click "Choose files", then "Add task".
+// Save 2x captures to scripts/readme-screenshots/raw/, then run
+// `pnpm screenshots:frame` to place them on a wallpaper in docs/screenshots/.
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 
 type Args = Record<string, unknown> & {

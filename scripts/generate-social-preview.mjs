@@ -25,7 +25,9 @@ async function dataUri(path) {
 }
 
 const iconSrc = await dataUri("src-tauri/icons/icon.png");
-const screenshotSrc = await dataUri("docs/screenshots/tasks-en-light.png");
+const screenshotSrc = await dataUri(
+  "scripts/readme-screenshots/raw/tasks-en-light.png",
+);
 
 // The screenshot is 2360x1520 at 2x; show it at 1x so the app reads at its real size.
 const SHOT_WIDTH = 1180;
