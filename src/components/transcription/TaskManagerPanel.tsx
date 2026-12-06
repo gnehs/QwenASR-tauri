@@ -97,6 +97,8 @@ import {
 import { TranscriptionProgressPanel } from "@/components/transcription/TranscriptionProgressPanel";
 import { QualityField } from "@/components/transcription/QualityField";
 import { SupportBanner } from "@/components/transcription/SupportBanner";
+import { UpdateBanner } from "@/components/transcription/UpdateBanner";
+import type { Release } from "@/lib/update-check";
 import { localizeLanguageGroups } from "@/lib/app-constants";
 import {
   basename,
@@ -358,6 +360,8 @@ const TaskTableRow = memo(function TaskTableRow({
 export function TaskManagerPanel({
   tasks,
   transcribedFileCount,
+  availableRelease,
+  onDismissRelease,
   models,
   taskDraft,
   downloadModelTitles,
@@ -383,6 +387,8 @@ export function TaskManagerPanel({
 }: {
   tasks: TranscriptionTask[];
   transcribedFileCount: number;
+  availableRelease: Release | null;
+  onDismissRelease: () => void;
   models: ModelStatus[];
   taskDraft: TaskDraft;
   downloadModelTitles: string[];
@@ -559,6 +565,12 @@ export function TaskManagerPanel({
                       </Button>
                     </EmptyContent>
                   </div>
+                  {availableRelease ? (
+                    <UpdateBanner
+                      release={availableRelease}
+                      onDismiss={onDismissRelease}
+                    />
+                  ) : null}
                   {shouldShowSupportBanner ? (
                     <SupportBanner
                       onDismiss={() => setIsSupportBannerDismissed(true)}

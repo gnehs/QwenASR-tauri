@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLingui } from "@lingui/react/macro";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { toast } from "sonner";
 
 import {
   fetchLatestRelease,
   isCheckDue,
   isNewerVersion,
+  type Release,
 } from "@/lib/update-check";
 
 const ENABLED_KEY = "update-check-enabled";
 const LAST_CHECKED_KEY = "update-check-last-checked-at";
-const NOTIFIED_VERSION_KEY = "update-check-notified-version";
+const AVAILABLE_KEY = "update-check-available-release";
+const DISMISSED_VERSION_KEY = "update-check-dismissed-version";
 // The app often stays open for days, so it looks again every hour whether a
 // day has passed since the last check.
 const POLL_MS = 60 * 60 * 1000;
@@ -21,15 +20,46 @@ function readLastCheckedAt(): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+// The release a check found, kept until a newer check replaces it so the
+// banner survives restarts between daily checks.
+function readAvailableRelease(): Release | null {
+  try {
+    const release = JSON.parse(
+      window.localStorage.getItem(AVAILABLE_KEY) ?? "null",
+    ) as Partial<Release> | null;
+    if (
+      typeof release?.version !== "string" ||
+      typeof release.url !== "string" ||
+      !isNewerVersion(release.version, __APP_VERSION__) ||
+      window.localStorage.getItem(DISMISSED_VERSION_KEY) === release.version
+    ) {
+      return null;
+    }
+    return { version: release.version, url: release.url };
+  } catch {
+    return null;
+  }
+}
+
 export function useUpdateCheck() {
-  const { t } = useLingui();
   const [enabled, setEnabledState] = useState(
     () => window.localStorage.getItem(ENABLED_KEY) !== "false",
   );
+  const [availableRelease, setAvailableRelease] =
+    useState(readAvailableRelease);
 
   const setEnabled = useCallback((value: boolean) => {
     window.localStorage.setItem(ENABLED_KEY, String(value));
     setEnabledState(value);
+  }, []);
+
+  const dismissRelease = useCallback(() => {
+    setAvailableRelease((release) => {
+      if (release) {
+        window.localStorage.setItem(DISMISSED_VERSION_KEY, release.version);
+      }
+      return null;
+    });
   }, []);
 
   useEffect(() => {
@@ -45,27 +75,12 @@ export function useUpdateCheck() {
       window.localStorage.setItem(LAST_CHECKED_KEY, String(now));
       try {
         const release = await fetchLatestRelease(controller.signal);
-        if (
-          !isNewerVersion(release.version, __APP_VERSION__) ||
-          window.localStorage.getItem(NOTIFIED_VERSION_KEY) === release.version
-        ) {
-          return;
+        if (isNewerVersion(release.version, __APP_VERSION__)) {
+          window.localStorage.setItem(AVAILABLE_KEY, JSON.stringify(release));
+        } else {
+          window.localStorage.removeItem(AVAILABLE_KEY);
         }
-        window.localStorage.setItem(NOTIFIED_VERSION_KEY, release.version);
-        const version = release.version;
-        const currentVersion = __APP_VERSION__;
-        toast.info(t`QwenASR Studio ${version} 已推出`, {
-          description: t`目前版本是 ${currentVersion}。`,
-          duration: Infinity,
-          action: {
-            label: t`查看更新`,
-            onClick: () => {
-              openUrl(release.url).catch((error) => {
-                console.error("Unable to open the release page", error);
-              });
-            },
-          },
-        });
+        setAvailableRelease(readAvailableRelease());
       } catch (error) {
         if (!controller.signal.aborted) {
           console.warn("Update check failed", error);
@@ -79,7 +94,12 @@ export function useUpdateCheck() {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [enabled, t]);
+  }, [enabled]);
 
-  return { enabled, setEnabled };
+  return {
+    enabled,
+    setEnabled,
+    availableRelease: enabled ? availableRelease : null,
+    dismissRelease,
+  };
 }

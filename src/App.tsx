@@ -163,6 +163,8 @@ function App() {
             <TaskManagerPanel
               tasks={workspace.tasks}
               transcribedFileCount={workspace.transcribedFileCount}
+              availableRelease={updateCheck.availableRelease}
+              onDismissRelease={updateCheck.dismissRelease}
               models={workspace.transcriptionModels}
               taskDraft={workspace.taskDraft}
               downloadModelTitles={workspace.taskDownloadModelTitles}
