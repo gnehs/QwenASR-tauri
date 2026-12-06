@@ -19,6 +19,8 @@ const PAD_TOP = 160;
 const PAD_BOTTOM = 220;
 const WIDTH = SHOT_WIDTH + PAD_X * 2;
 const HEIGHT = SHOT_HEIGHT + PAD_TOP + PAD_BOTTOM;
+// Corners outside this radius stay transparent, so the image itself has rounded edges.
+const OUTER_RADIUS = 56;
 
 const wallpapers = {
   light: {
@@ -56,6 +58,7 @@ function Wallpaper({ theme }) {
         display: "flex",
         background: w.base,
         overflow: "hidden",
+        borderRadius: OUTER_RADIUS,
       },
     },
     ...w.blobs.map((blob, index) => {
