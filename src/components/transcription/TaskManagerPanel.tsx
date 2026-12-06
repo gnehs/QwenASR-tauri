@@ -621,7 +621,17 @@ export function TaskManagerPanel({
         </SheetContent>
       </Sheet>
 
-      <Dialog open={isTaskDialogOpen} onOpenChange={onTaskDialogOpenChange}>
+      <Dialog
+        open={isTaskDialogOpen}
+        disablePointerDismissal
+        onOpenChange={(open, { reason, cancel }) => {
+          if (reason === "escape-key") {
+            cancel();
+            return;
+          }
+          onTaskDialogOpenChange(open);
+        }}
+      >
         <DialogContent className="w-[min(920px,calc(100vw-2rem))] !max-w-[min(920px,calc(100vw-2rem))]">
           <DialogHeader>
             <DialogTitle>
