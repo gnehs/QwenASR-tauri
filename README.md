@@ -48,25 +48,25 @@ We ran a full test on a 32-minute file made from the first 200 utterances of [Li
   <img src="docs/charts/benchmark-en-light.svg" alt="Bar chart of end-to-end transcription time for a 32-minute recording. QwenASR Studio takes 11 to 23 seconds; the other tools take 53 to 116 seconds.">
 </picture>
 
-| App and model                                                             |     Time |    Speed | Word error rate |
-| ------------------------------------------------------------------------- | -------: | -------: | --------------: |
-| **QwenASR Studio**, 0.6B 8-bit (Fastest)                                  | **11 s** | **173x** |           1.68% |
-| **QwenASR Studio**, 1.7B 8-bit (Balanced)                                 | **16 s** | **121x** |           1.27% |
-| **QwenASR Studio**, 1.7B full precision (Best quality)                    |     23 s |      85x |           1.34% |
-| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr), 0.6B 16-bit    |     53 s |      36x |           1.55% |
-| [vllm-metal](https://github.com/vllm-project/vllm-metal), 0.6B 16-bit     |     57 s |      34x |           1.90% |
-| Whisper Transcription, Qwen3-ASR 1.7B ≈6-bit                              |     63 s |      30x |           1.29% |
-| Whisper Transcription, Whisper Large v3 Turbo 16-bit                      |     82 s |      23x |           1.42% |
-| [OminiX-MLX](https://github.com/OminiX-ai/OminiX-MLX), 1.7B 8-bit         |     84 s |      23x |           1.79% |
-| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit        |     85 s |      23x |           1.99% |
-| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr), 1.7B 16-bit    |     98 s |      20x |           1.27% |
-| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit        |    103 s |      19x |           1.96% |
-| [qwen3-asr-mlx](https://github.com/gabrimatic/qwen3-asr-mlx), 1.7B 16-bit |    111 s |      17x |           1.55% |
-| [vllm-metal](https://github.com/vllm-project/vllm-metal), 1.7B 16-bit     |    116 s |      17x |           1.36% |
+| App and model                                                                                                            |     Time |    Speed | Word error rate |
+| ------------------------------------------------------------------------------------------------------------------------ | -------: | -------: | --------------: |
+| **QwenASR Studio**, 0.6B 8-bit (Fastest)                                                                                 | **11 s** | **173x** |           1.68% |
+| **QwenASR Studio**, 1.7B 8-bit (Balanced)                                                                                | **16 s** | **121x** |           1.27% |
+| **QwenASR Studio**, 1.7B full precision (Best quality)                                                                   |     23 s |      85x |           1.34% |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr), 0.6B 16-bit                                                   |     53 s |      36x |           1.55% |
+| [vllm-metal](https://github.com/vllm-project/vllm-metal), 0.6B 16-bit                                                    |     57 s |      34x |           1.90% |
+| [Whisper Transcription](https://apps.apple.com/tw/app/whisper-transcription/id1668083311), Qwen3-ASR 1.7B ≈6-bit         |     63 s |      30x |           1.29% |
+| [Whisper Transcription](https://apps.apple.com/tw/app/whisper-transcription/id1668083311), Whisper Large v3 Turbo 16-bit |     82 s |      23x |           1.42% |
+| [OminiX-MLX](https://github.com/OminiX-ai/OminiX-MLX), 1.7B 8-bit                                                        |     84 s |      23x |           1.79% |
+| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit                                                       |     85 s |      23x |           1.99% |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr), 1.7B 16-bit                                                   |     98 s |      20x |           1.27% |
+| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit                                                       |    103 s |      19x |           1.96% |
+| [qwen3-asr-mlx](https://github.com/gabrimatic/qwen3-asr-mlx), 1.7B 16-bit                                                |    111 s |      17x |           1.55% |
+| [vllm-metal](https://github.com/vllm-project/vllm-metal), 1.7B 16-bit                                                    |    116 s |      17x |           1.36% |
 
 Speed is audio length ÷ processing time, and word error rate ignores case and punctuation. Tested on a MacBook Pro (M5 Pro, 64 GB memory, macOS 27.3) on 2026-12-06. Tool settings:
 
-- **Whisper Transcription:** version 16.1 (1611), timed by the "Transcribe Time" the app reports, with language set to English and speaker recognition off.
+- **[Whisper Transcription](https://apps.apple.com/tw/app/whisper-transcription/id1668083311):** version 16.1 (1611), timed by the "Transcribe Time" the app reports, with language set to English and speaker recognition off.
 - **speech-swift:** `speech transcribe <file> --stream` at commit `ef9f738`.
 - **mlx-qwen3-asr:** version 0.4.4, command-line tool with `--language English`.
 - **OminiX-MLX:** the `transcribe` example at commit `3c22ec5`, with `--language English`.

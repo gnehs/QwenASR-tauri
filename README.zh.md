@@ -48,25 +48,25 @@
   <img src="docs/charts/benchmark-zh-Hant-light.svg" alt="32 分鐘錄音整段轉錄時間的長條圖。QwenASR Studio 需要 11 到 23 秒；其他工具需要 53 到 116 秒。">
 </picture>
 
-| 工具與模型                                                                |      時間 |       速度 | 字詞錯誤率 |
-| ------------------------------------------------------------------------- | --------: | ---------: | ---------: |
-| **QwenASR Studio**，0.6B 8-bit（最快）                                    | **11 秒** | **173 倍** |      1.68% |
-| **QwenASR Studio**，1.7B 8-bit（均衡）                                    | **16 秒** | **121 倍** |      1.27% |
-| **QwenASR Studio**，1.7B 完整精度（最高品質）                             |     23 秒 |      85 倍 |      1.34% |
-| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr)，0.6B 16-bit    |     53 秒 |      36 倍 |      1.55% |
-| [vllm-metal](https://github.com/vllm-project/vllm-metal)，0.6B 16-bit     |     57 秒 |      34 倍 |      1.90% |
-| Whisper Transcription，Qwen3-ASR 1.7B ≈6-bit                              |     63 秒 |      30 倍 |      1.29% |
-| Whisper Transcription，Whisper Large v3 Turbo 16-bit                      |     82 秒 |      23 倍 |      1.42% |
-| [OminiX-MLX](https://github.com/OminiX-ai/OminiX-MLX)，1.7B 8-bit         |     84 秒 |      23 倍 |      1.79% |
-| [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 5-bit        |     85 秒 |      23 倍 |      1.99% |
-| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr)，1.7B 16-bit    |     98 秒 |      20 倍 |      1.27% |
-| [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 8-bit        |    103 秒 |      19 倍 |      1.96% |
-| [qwen3-asr-mlx](https://github.com/gabrimatic/qwen3-asr-mlx)，1.7B 16-bit |    111 秒 |      17 倍 |      1.55% |
-| [vllm-metal](https://github.com/vllm-project/vllm-metal)，1.7B 16-bit     |    116 秒 |      17 倍 |      1.36% |
+| 工具與模型                                                                                                               |      時間 |       速度 | 字詞錯誤率 |
+| ------------------------------------------------------------------------------------------------------------------------ | --------: | ---------: | ---------: |
+| **QwenASR Studio**，0.6B 8-bit（最快）                                                                                   | **11 秒** | **173 倍** |      1.68% |
+| **QwenASR Studio**，1.7B 8-bit（均衡）                                                                                   | **16 秒** | **121 倍** |      1.27% |
+| **QwenASR Studio**，1.7B 完整精度（最高品質）                                                                            |     23 秒 |      85 倍 |      1.34% |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr)，0.6B 16-bit                                                   |     53 秒 |      36 倍 |      1.55% |
+| [vllm-metal](https://github.com/vllm-project/vllm-metal)，0.6B 16-bit                                                    |     57 秒 |      34 倍 |      1.90% |
+| [Whisper Transcription](https://apps.apple.com/tw/app/whisper-transcription/id1668083311)，Qwen3-ASR 1.7B ≈6-bit         |     63 秒 |      30 倍 |      1.29% |
+| [Whisper Transcription](https://apps.apple.com/tw/app/whisper-transcription/id1668083311)，Whisper Large v3 Turbo 16-bit |     82 秒 |      23 倍 |      1.42% |
+| [OminiX-MLX](https://github.com/OminiX-ai/OminiX-MLX)，1.7B 8-bit                                                        |     84 秒 |      23 倍 |      1.79% |
+| [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 5-bit                                                       |     85 秒 |      23 倍 |      1.99% |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr)，1.7B 16-bit                                                   |     98 秒 |      20 倍 |      1.27% |
+| [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 8-bit                                                       |    103 秒 |      19 倍 |      1.96% |
+| [qwen3-asr-mlx](https://github.com/gabrimatic/qwen3-asr-mlx)，1.7B 16-bit                                                |    111 秒 |      17 倍 |      1.55% |
+| [vllm-metal](https://github.com/vllm-project/vllm-metal)，1.7B 16-bit                                                    |    116 秒 |      17 倍 |      1.36% |
 
 速度倍數為「音訊長度 ÷ 處理時間」，字詞錯誤率不計大小寫與標點。測試環境為 MacBook Pro（M5 Pro、64 GB 記憶體、macOS 27.3），測試日期 2026-12-06。各工具設定如下：
 
-- **Whisper Transcription：** 16.1 版（1611），取 App 顯示的「Transcribe Time」，語言設為英文並關閉說話者辨識。
+- **[Whisper Transcription](https://apps.apple.com/tw/app/whisper-transcription/id1668083311)：** 16.1 版（1611），取 App 顯示的「Transcribe Time」，語言設為英文並關閉說話者辨識。
 - **speech-swift：** commit `ef9f738` 的 `speech transcribe <檔案> --stream`。
 - **mlx-qwen3-asr：** 0.4.4 版，以命令列工具加上 `--language English` 執行。
 - **OminiX-MLX：** commit `3c22ec5` 的 `transcribe` 範例，加上 `--language English`。
