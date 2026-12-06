@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="812" viewBox="0 0 800 812" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', sans-serif">
-  <title>32 分鐘錄音，整段轉錄所需時間</title>
+  <title>轉錄 32 分鐘音訊所需時間</title>
   <desc>QwenASR Studio 0.6B 8-bit · Fastest: 11 s, WER 1.68%; QwenASR Studio 1.7B 8-bit · Balanced: 16 s, WER 1.27%; QwenASR Studio 1.7B full precision · Best quality: 23 s, WER 1.34%; mlx-qwen3-asr Qwen3-ASR 0.6B 16-bit: 53 s, WER 1.55%; vllm-metal Qwen3-ASR 0.6B 16-bit: 57 s, WER 1.9%; Whisper Transcription Qwen3-ASR 1.7B ≈6-bit: 63 s, WER 1.29%; Whisper Transcription Whisper Large v3 Turbo 16-bit: 82 s, WER 1.42%; OminiX-MLX Qwen3-ASR 1.7B 8-bit: 84 s, WER 1.79%; speech-swift Qwen3-ASR 1.7B 5-bit: 85 s, WER 1.99%; mlx-qwen3-asr Qwen3-ASR 1.7B 16-bit: 98 s, WER 1.27%; speech-swift Qwen3-ASR 1.7B 8-bit: 103 s, WER 1.96%; qwen3-asr-mlx Qwen3-ASR 1.7B 16-bit: 111 s, WER 1.55%; vllm-metal Qwen3-ASR 1.7B 16-bit: 116 s, WER 1.36%</desc>
   <rect x="0.5" y="0.5" width="799" height="811" rx="14" fill="#171717" stroke="#2e2e2e"/>
-  <text x="32" y="52" font-size="20" font-weight="600" fill="#fafafa">32 分鐘錄音，整段轉錄所需時間</text>
+  <text x="32" y="52" font-size="20" font-weight="600" fill="#fafafa">轉錄 32 分鐘音訊所需時間</text>
   <text x="32" y="78" font-size="13" fill="#a1a1a1">LibriSpeech test-clean・MacBook Pro M5 Pro、macOS 27.3・越短越好</text>
   <text x="648" y="108" font-size="12.5" text-anchor="end" fill="#a1a1a1">速度</text>
   <text x="768" y="108" font-size="12.5" text-anchor="end" fill="#a1a1a1">字詞錯誤率</text>

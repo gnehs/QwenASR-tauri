@@ -127,7 +127,7 @@ const copy = {
     speed: (x) => `${x}x`,
   },
   "zh-Hant": {
-    title: "32 分鐘錄音，整段轉錄所需時間",
+    title: "轉錄 32 分鐘音訊所需時間",
     subtitle:
       "LibriSpeech test-clean・MacBook Pro M5 Pro、macOS 27.3・越短越好",
     speedHeader: "速度",
