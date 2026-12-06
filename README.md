@@ -179,8 +179,11 @@ Bug reports, suggestions, and pull requests are welcome. See [CONTRIBUTING.md](C
 ## License and credits
 
 - Licensed under the [MIT License](LICENSE).
-- Built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) and [MLX](https://github.com/ml-explore/mlx).
+- Built on [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) (Apache 2.0), [MLX](https://github.com/ml-explore/mlx), and [mlx-c](https://github.com/ml-explore/mlx-c) (MIT).
 - Speech recognition models: [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) by QwenLM ([Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)).
+- Forced alignment model: [Qwen3-ForcedAligner-0.6B](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) by QwenLM (Apache 2.0).
 - JA Anime/Galgame models: fine-tuned by [jaykwok](https://huggingface.co/jaykwok) ([0.6B](https://huggingface.co/jaykwok/Qwen3-ASR-0.6B-JA-Anime-Galgame), [1.7B](https://huggingface.co/jaykwok/Qwen3-ASR-1.7B-JA-Anime-Galgame)).
 - Speaker recognition model: [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) by NVIDIA, using the [Core ML INT8 export](https://huggingface.co/aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8) by aufklarer (OpenMDW 1.1).
+- Voice activity detection model: [FireRedVAD](https://huggingface.co/FireRedTeam/FireRedVAD) by FireRedTeam (Apache 2.0), bundled in the app as the [ONNX export](https://huggingface.co/tardigrade-doc/FireRedVAD_onnx) by tardigrade-doc (Apache 2.0).
+- Audio and video decoding: [FFmpeg](https://ffmpeg.org/), installed separately.
 - Special thanks to [soniqo/speech-swift](https://github.com/soniqo/speech-swift) (Apache 2.0). Our speaker recognition ports its Nemotron 3 host logic: log-mel features, the speaker cache update, and segment post-processing.

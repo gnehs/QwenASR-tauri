@@ -179,8 +179,11 @@ JA Anime/Galgame 模型針對角色對白調整；若要辨識日文會議、講
 ## 授權與致謝
 
 - 採用 [MIT License](LICENSE)。
-- 基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs) 與 [MLX](https://github.com/ml-explore/mlx) 開發。
+- 基於 [second-state/qwen3_asr_rs](https://github.com/second-state/qwen3_asr_rs)（Apache 2.0）、[MLX](https://github.com/ml-explore/mlx) 與 [mlx-c](https://github.com/ml-explore/mlx-c)（MIT）開發。
 - 語音辨識模型：QwenLM 的 [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR)（[Hugging Face](https://huggingface.co/collections/Qwen/qwen3-asr)）。
+- 強制對齊模型：QwenLM 的 [Qwen3-ForcedAligner-0.6B](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B)（Apache 2.0）。
 - JA Anime/Galgame 模型：由 [jaykwok](https://huggingface.co/jaykwok) 微調（[0.6B](https://huggingface.co/jaykwok/Qwen3-ASR-0.6B-JA-Anime-Galgame)、[1.7B](https://huggingface.co/jaykwok/Qwen3-ASR-1.7B-JA-Anime-Galgame)）。
 - 說話者辨識模型：NVIDIA 的 [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization)，使用 aufklarer 轉換的 [Core ML INT8 版本](https://huggingface.co/aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8)（OpenMDW 1.1）。
+- 語音活動偵測模型：FireRedTeam 的 [FireRedVAD](https://huggingface.co/FireRedTeam/FireRedVAD)（Apache 2.0），App 內建 tardigrade-doc 轉換的 [ONNX 版本](https://huggingface.co/tardigrade-doc/FireRedVAD_onnx)（Apache 2.0）。
+- 影音解碼：[FFmpeg](https://ffmpeg.org/)，需另外安裝。
 - 特別感謝 [soniqo/speech-swift](https://github.com/soniqo/speech-swift)（Apache 2.0）。本專案的說話者辨識移植了它的 Nemotron 3 前後處理邏輯，包括 log-mel 特徵、speaker cache 更新與片段後處理。
