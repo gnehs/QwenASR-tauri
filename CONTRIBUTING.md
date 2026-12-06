@@ -132,6 +132,14 @@ cargo run --release --example forced_alignment_smoke -- \
 
 省略 `asr_smoke` 的 `model_dir` 時，程式會嘗試使用應用程式資料目錄中的 `qwen3-asr-0.6b`。
 
+## 發佈新版本
+
+1. 在 `docs/release-notes/<版本>.md` 寫這一版的更新內容，格式比照既有檔案：先「## 更新重點」，再「## Highlights」。
+2. 執行 `scripts/release-notes.sh <版本>` 預覽完整的 Release 說明，安裝說明來自 `docs/release-notes/install.md`。
+3. Commit 並 push 後，推送版本標籤，例如 `git tag -a 0.1.14 -m "" && git push origin 0.1.14`。
+
+CI 會依標籤同步版本號、建置 DMG 並發佈 GitHub Release。缺少更新內容檔案時，CI 會在建置前直接失敗。
+
 ## 提交變更
 
 1. 先確認修改範圍與測試結果。
