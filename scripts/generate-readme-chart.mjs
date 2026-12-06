@@ -33,6 +33,22 @@ const runs = [
   },
   {
     ours: false,
+    app: "mlx-qwen3-asr",
+    model: { en: "Qwen3-ASR 0.6B 16-bit", "zh-Hant": "Qwen3-ASR 0.6B 16-bit" },
+    seconds: 53,
+    speed: 36,
+    wer: 1.55,
+  },
+  {
+    ours: false,
+    app: "vllm-metal",
+    model: { en: "Qwen3-ASR 0.6B 16-bit", "zh-Hant": "Qwen3-ASR 0.6B 16-bit" },
+    seconds: 57,
+    speed: 34,
+    wer: 1.9,
+  },
+  {
+    ours: false,
     app: "Whisper Transcription",
     model: { en: "Qwen3-ASR 1.7B ≈6-bit", "zh-Hant": "Qwen3-ASR 1.7B ≈6-bit" },
     seconds: 63,
@@ -52,6 +68,14 @@ const runs = [
   },
   {
     ours: false,
+    app: "OminiX-MLX",
+    model: { en: "Qwen3-ASR 1.7B 8-bit", "zh-Hant": "Qwen3-ASR 1.7B 8-bit" },
+    seconds: 84,
+    speed: 23,
+    wer: 1.79,
+  },
+  {
+    ours: false,
     app: "speech-swift",
     model: { en: "Qwen3-ASR 1.7B 5-bit", "zh-Hant": "Qwen3-ASR 1.7B 5-bit" },
     seconds: 85,
@@ -60,11 +84,35 @@ const runs = [
   },
   {
     ours: false,
+    app: "mlx-qwen3-asr",
+    model: { en: "Qwen3-ASR 1.7B 16-bit", "zh-Hant": "Qwen3-ASR 1.7B 16-bit" },
+    seconds: 98,
+    speed: 20,
+    wer: 1.27,
+  },
+  {
+    ours: false,
     app: "speech-swift",
     model: { en: "Qwen3-ASR 1.7B 8-bit", "zh-Hant": "Qwen3-ASR 1.7B 8-bit" },
     seconds: 103,
     speed: 19,
     wer: 1.96,
+  },
+  {
+    ours: false,
+    app: "qwen3-asr-mlx",
+    model: { en: "Qwen3-ASR 1.7B 16-bit", "zh-Hant": "Qwen3-ASR 1.7B 16-bit" },
+    seconds: 111,
+    speed: 17,
+    wer: 1.55,
+  },
+  {
+    ours: false,
+    app: "vllm-metal",
+    model: { en: "Qwen3-ASR 1.7B 16-bit", "zh-Hant": "Qwen3-ASR 1.7B 16-bit" },
+    seconds: 116,
+    speed: 17,
+    wer: 1.36,
   },
 ];
 

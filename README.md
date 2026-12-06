@@ -37,20 +37,26 @@ We ran a full test on a 32-minute file made from the first 200 utterances of [Li
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-en-dark.svg">
-  <img src="docs/charts/benchmark-en-light.svg" alt="Bar chart of end-to-end transcription time for a 32-minute recording. QwenASR Studio takes 11 to 23 seconds; Whisper Transcription takes 63 and 82 seconds; speech-swift takes 85 and 103 seconds.">
+  <img src="docs/charts/benchmark-en-light.svg" alt="Bar chart of end-to-end transcription time for a 32-minute recording. QwenASR Studio takes 11 to 23 seconds; the other tools take 53 to 116 seconds.">
 </picture>
 
-| App and model                                                      |     Time |    Speed | Word error rate |
-| ------------------------------------------------------------------ | -------: | -------: | --------------: |
-| **QwenASR Studio**, 0.6B 8-bit (Fastest)                           | **11 s** | **173x** |           1.68% |
-| **QwenASR Studio**, 1.7B 8-bit (Balanced)                          | **16 s** | **121x** |           1.27% |
-| **QwenASR Studio**, 1.7B full precision (Best quality)             |     23 s |      85x |           1.34% |
-| Whisper Transcription, Qwen3-ASR 1.7B ≈6-bit                       |     63 s |      30x |           1.29% |
-| Whisper Transcription, Whisper Large v3 Turbo 16-bit               |     82 s |      23x |           1.42% |
-| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit |     85 s |      23x |           1.99% |
-| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit |    103 s |      19x |           1.96% |
+| App and model                                                             |     Time |    Speed | Word error rate |
+| ------------------------------------------------------------------------- | -------: | -------: | --------------: |
+| **QwenASR Studio**, 0.6B 8-bit (Fastest)                                  | **11 s** | **173x** |           1.68% |
+| **QwenASR Studio**, 1.7B 8-bit (Balanced)                                 | **16 s** | **121x** |           1.27% |
+| **QwenASR Studio**, 1.7B full precision (Best quality)                    |     23 s |      85x |           1.34% |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr), 0.6B 16-bit    |     53 s |      36x |           1.55% |
+| [vllm-metal](https://github.com/vllm-project/vllm-metal), 0.6B 16-bit     |     57 s |      34x |           1.90% |
+| Whisper Transcription, Qwen3-ASR 1.7B ≈6-bit                              |     63 s |      30x |           1.29% |
+| Whisper Transcription, Whisper Large v3 Turbo 16-bit                      |     82 s |      23x |           1.42% |
+| [OminiX-MLX](https://github.com/OminiX-ai/OminiX-MLX), 1.7B 8-bit         |     84 s |      23x |           1.79% |
+| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 5-bit        |     85 s |      23x |           1.99% |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr), 1.7B 16-bit    |     98 s |      20x |           1.27% |
+| [speech-swift](https://github.com/soniqo/speech-swift), 1.7B 8-bit        |    103 s |      19x |           1.96% |
+| [qwen3-asr-mlx](https://github.com/gabrimatic/qwen3-asr-mlx), 1.7B 16-bit |    111 s |      17x |           1.55% |
+| [vllm-metal](https://github.com/vllm-project/vllm-metal), 1.7B 16-bit     |    116 s |      17x |           1.36% |
 
-Speed is audio length ÷ processing time. Tested on a MacBook Pro (M5 Pro, 64 GB memory, macOS 27.3) on 2026-12-06. Tool settings: speech-swift ran `speech transcribe <file> --stream` at commit `ef9f738`; Whisper Transcription was version 16.1 (1611), timed by the "Transcribe Time" the app reports, with language set to English and speaker recognition off. Word error rate ignores case and punctuation.
+Speed is audio length ÷ processing time. Tested on a MacBook Pro (M5 Pro, 64 GB memory, macOS 27.3) on 2026-12-06. Tool settings: speech-swift ran `speech transcribe <file> --stream` at commit `ef9f738`; Whisper Transcription was version 16.1 (1611), timed by the "Transcribe Time" the app reports, with language set to English and speaker recognition off; mlx-qwen3-asr 0.4.4 ran its command-line tool with `--language English`; OminiX-MLX ran its `transcribe` example at commit `3c22ec5` with `--language English`; qwen3-asr-mlx 0.3.0 ran `transcribe` with English and 30-second chunks, because with its default 20-minute chunks it used 54 GB of memory and macOS stopped it; vllm-metal 0.34.0 served the model with its upload size and audio length limits raised, and its time covers the transcription request only, not about 20 seconds of server startup. Word error rate ignores case and punctuation.
 
 QwenASR Studio decodes many speech segments together in one batch and uses the M5 GPU's neural accelerators for matrix math. M1 to M4 Macs are somewhat slower than the M5 Pro but still much faster than real time. To run the test yourself, run `src-tauri/examples/pipeline_bench.rs` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
