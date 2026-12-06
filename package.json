@@ -11,6 +11,8 @@
     "i18n:extract": "lingui extract",
     "i18n:compile": "lingui compile --strict",
     "social-preview:generate": "node scripts/generate-social-preview.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs && node scripts/frame-screenshots.mjs",
+    "screenshots:capture": "node scripts/capture-screenshots.mjs",
     "screenshots:frame": "node scripts/frame-screenshots.mjs",
     "readme-chart:generate": "node scripts/generate-readme-chart.mjs",
     "prepare": "husky",

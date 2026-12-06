@@ -121,7 +121,7 @@ xattr -cr "/Applications/QwenASR Studio.app"
 <td>
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-zh-Hant-dark.webp">
-<img src="docs/screenshots/new-task-zh-Hant-light.webp" alt="新增轉錄任務對話框，可選擇模型、語言與輸出格式">
+<img src="docs/screenshots/new-task-zh-Hant-light.webp" alt="新增轉錄任務對話框，顯示已選檔案，並可選擇速度與品質、語言與輸出格式">
 </picture>
 </td>
 <td>

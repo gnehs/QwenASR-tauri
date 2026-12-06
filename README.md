@@ -121,7 +121,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 <td>
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-en-dark.webp">
-<img src="docs/screenshots/new-task-en-light.webp" alt="Add transcription task dialog with model, language, and output format options">
+<img src="docs/screenshots/new-task-en-light.webp" alt="Add transcription task dialog with the selected files, speed and quality, language, and output format options">
 </picture>
 </td>
 <td>
