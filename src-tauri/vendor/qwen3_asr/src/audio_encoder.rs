@@ -168,13 +168,13 @@ impl AudioEncoder {
     /// Conv stem over `(mel_bins, chunk_size)` chunks, returning
     /// `(chunks, tokens_per_chunk, d_model)` with positions added.
     fn stem(&self, chunks: &[Tensor]) -> Tensor {
-        let batched = Tensor::stack(chunks, 0).unsqueeze(1);
+        let batched = Tensor::stack(chunks, 0).unsqueeze(3);
         let x = self.conv2d1.forward(&batched).gelu();
         let x = self.conv2d2.forward(&x).gelu();
         let x = self.conv2d3.forward(&x).gelu();
-        let (b, c, f, t) = x.size4();
+        let (b, f, t, c) = x.size4();
         let x = x
-            .permute(&[0, 3, 1, 2])
+            .permute(&[0, 2, 3, 1])
             .contiguous()
             .reshape(&[b, t, c * f]);
         let x = self.conv_out.forward(&x);

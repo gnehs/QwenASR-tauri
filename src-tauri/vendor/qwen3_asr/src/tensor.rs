@@ -459,7 +459,9 @@ impl Tensor {
 
     // -- Convolution --
 
-    pub fn conv2d(
+    /// Channels-last conv: input `[N, H, W, C]`, weight `[C_out, C_in, kH, kW]`,
+    /// output `[N, H_out, W_out, C_out]`.
+    pub fn conv2d_nhwc(
         &self,
         weight: &Tensor,
         bias: Option<&Tensor>,
@@ -469,9 +471,12 @@ impl Tensor {
         groups: i64,
     ) -> Self {
         let bias_inner = bias.map(|b| &b.inner);
-        Tensor::from_tch(self.inner.conv2d(
-            &weight.inner, bias_inner, stride, padding, dilation, groups,
-        ))
+        Tensor::from_tch(
+            self.inner
+                .permute(&[0, 3, 1, 2])
+                .conv2d(&weight.inner, bias_inner, stride, padding, dilation, groups)
+                .permute(&[0, 2, 3, 1]),
+        )
     }
 
     // -- Signal --
@@ -998,7 +1003,10 @@ impl Tensor {
 
     // -- Convolution --
 
-    pub fn conv2d(
+    /// Channels-last conv: input `[N, H, W, C]`, weight `[C_out, C_in, kH, kW]`,
+    /// output `[N, H_out, W_out, C_out]`. MLX convolves channels-last, so
+    /// keeping activations in this layout avoids a transpose copy per layer.
+    pub fn conv2d_nhwc(
         &self,
         weight: &Tensor,
         bias: Option<&Tensor>,
@@ -1007,26 +1015,18 @@ impl Tensor {
         dilation: &[i64],
         groups: i64,
     ) -> Self {
-        // PyTorch: input [N, C, H, W], weight [C_out, C_in, kH, kW]
-        // MLX:     input [N, H, W, C], weight [C_out, kH, kW, C_in]
-        let input_t = self.permute(&[0, 2, 3, 1]); // [N, C, H, W] -> [N, H, W, C]
-        let weight_t = weight.permute(&[0, 2, 3, 1]); // [C_out, C_in, kH, kW] -> [C_out, kH, kW, C_in]
-
-        let result = crate::backend::mlx::ops::conv2d(
-            &input_t.inner,
+        let weight_t = weight.permute(&[0, 2, 3, 1]); // [C_out, kH, kW, C_in]
+        let out = Tensor::from_mlx(crate::backend::mlx::ops::conv2d(
+            &self.inner,
             &weight_t.inner,
             [stride[0] as i32, stride[1] as i32],
             [padding[0] as i32, padding[1] as i32],
             [dilation[0] as i32, dilation[1] as i32],
             groups as i32,
-        );
-        // Output: [N, H_out, W_out, C_out] -> [N, C_out, H_out, W_out]
-        let out = Tensor::from_mlx(result).permute(&[0, 3, 1, 2]);
-        if let Some(b) = bias {
-            // bias is [C_out], reshape to [1, C_out, 1, 1] for broadcasting
-            &out + &b.reshape(&[-1, 1, 1]).unsqueeze(0)
-        } else {
-            out
+        ));
+        match bias {
+            Some(b) => &out + b,
+            None => out,
         }
     }
 

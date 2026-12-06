@@ -145,6 +145,16 @@ the 0.6B, 1.7B int8 and 1.7B BF16 models. Padded batches round differently,
 and the 1.7B int8 transcript changed in one word and six punctuation marks of
 4,634 words.
 
+The conv stem keeps its activations channels-last. MLX convolves `[N, H, W, C]`
+tensors, and upstream's `conv2d` transposed each layer's input in and its
+output back to PyTorch's `[N, C, H, W]`; the bias add then materialized the
+transposed layout, so every layer copied its activations twice.
+`Tensor::conv2d_nhwc` takes and returns channels-last tensors. On the same
+file this cut the 1.7B int8 encoder by about 0.3 to 0.4 s with an identical
+transcript. Two other stem changes were measured and dropped: running the
+convs in BF16, and im2col with a matmul for conv2 and conv3. Each saved at
+most 0.2 s and changed the transcript.
+
 ## Batched prefill
 
 A chunk's prompt averages about 140 tokens, too few to keep the GPU busy: on

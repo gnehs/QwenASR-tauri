@@ -129,8 +129,9 @@ impl Conv2d {
         })
     }
 
+    /// `x` is channels-last: `[batch, height, width, channels]`.
     pub fn forward(&self, x: &Tensor) -> Tensor {
-        x.conv2d(
+        x.conv2d_nhwc(
             &self.weight,
             self.bias.as_ref(),
             &self.stride,
