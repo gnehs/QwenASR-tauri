@@ -5,7 +5,7 @@ export type ModelStatus = {
   description: string;
   sizeHint: string;
   recommended: boolean;
-  role: "transcription" | "forcedAlignment";
+  role: "transcription" | "forcedAlignment" | "speakerDiarization";
   installed: boolean;
   path: string;
   files: string[];
@@ -34,6 +34,8 @@ export type TranscriptSegment = {
   startMs: number;
   endMs: number;
   text: string;
+  /** One-based, set when speaker diarization ran. */
+  speaker?: number;
 };
 
 export type TranscriptWord = {
@@ -57,6 +59,7 @@ export type TranscriptionTimings = {
   asrDecodeMs: number;
   asrPostprocessMs: number;
   alignmentMs: number;
+  diarizationMs?: number;
   finalizeMs: number;
   asrChunkCount: number;
   asrBatchSize?: number;
@@ -119,6 +122,7 @@ export type OptionsState = {
   segmentByPunctuation: boolean;
   autoSkipNonSpeech: boolean;
   asrPrecision: AsrPrecision;
+  diarizeSpeakers: boolean;
 };
 
 export type TaskStatus =

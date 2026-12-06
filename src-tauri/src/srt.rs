@@ -1,3 +1,4 @@
+use crate::diarization::speaker_prefix;
 use crate::models::TranscriptSegment;
 
 pub fn format_time(ms: u64) -> String {
@@ -8,7 +9,8 @@ pub fn format_time(ms: u64) -> String {
     format!("{hours:02}:{minutes:02}:{seconds:02},{millis:03}")
 }
 
-pub fn render(segments: &[TranscriptSegment]) -> String {
+/// Cues carry a `speaker_label N: ` prefix on segments with a speaker.
+pub fn render(segments: &[TranscriptSegment], speaker_label: &str) -> String {
     let mut output = String::new();
     let mut index = 1usize;
 
@@ -24,6 +26,9 @@ pub fn render(segments: &[TranscriptSegment]) -> String {
         output.push_str(" --> ");
         output.push_str(&format_time(segment.end_ms));
         output.push('\n');
+        if let Some(speaker) = segment.speaker {
+            output.push_str(&speaker_prefix(speaker_label, speaker));
+        }
         output.push_str(text);
         output.push_str("\n\n");
         index += 1;

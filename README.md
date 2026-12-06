@@ -32,7 +32,7 @@
 - **Your files stay on your Mac.** Audio, video, and transcripts are processed locally and never uploaded to the cloud.
 - **Many languages and dialects.** Covers 30 languages and 22 Chinese dialects, with a word error rate as low as 1.27% on LibriSpeech test-clean.
 - **Subtitles and other formats.** Export `.srt` subtitles with precise word-level timing, plus `.txt` and `.json`.
-- **Who said what.** Optional speaker recognition labels up to 8 speakers in the transcript and subtitles, adding about 3 seconds per 15 minutes of audio.
+- **Who said what.** Optional speaker recognition labels up to 8 speakers in the transcript and subtitles, running on the CPU alongside transcription; on a 15-minute recording it added under a second.
 - **Batches with time estimates.** Add many files at once, and the app estimates the time left based on how fast your Mac runs.
 - **Trade speed for quality per task.** Choose Fastest, Fast, Balanced, or Best quality for each task.
 - **Common audio and video formats.** With FFmpeg, it handles mp3, m4a, wav, flac, mp4, mov, mkv, and more.

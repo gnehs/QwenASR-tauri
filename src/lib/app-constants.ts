@@ -190,4 +190,5 @@ export const defaultOptions: OptionsState = {
   segmentByPunctuation: true,
   autoSkipNonSpeech: true,
   asrPrecision: "int8",
+  diarizeSpeakers: false,
 };

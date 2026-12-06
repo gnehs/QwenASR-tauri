@@ -61,6 +61,7 @@ const modelDescriptionMessages = {
   "qwen3-asr-1.7b": msg`較高準確度，適合重要錄音或較複雜的聲學環境。`,
   "qwen3-asr-1.7b-ja-anime-galgame": msg`針對日本動畫、Galgame 與視覺小說語音微調，適合需要較高準確度的日語角色對白。`,
   "qwen3-forced-aligner-0.6b": msg`對齊音訊與逐字稿，產生精準的字詞級字幕時間戳。`,
+  "nemotron-3-diarization": msg`辨識最多 8 位說話者，在逐字稿與字幕標示誰在說話。`,
 };
 
 const approximateLabel = msg`約`;
@@ -97,6 +98,219 @@ export function ModelPanel({
   );
   const isDeletingModel = deletingModelId !== null;
 
+  const renderModelCard = (model: ModelStatus) => {
+    const descriptionMessage =
+      modelDescriptionMessages[
+        model.id as keyof typeof modelDescriptionMessages
+      ];
+    const activeDownloadProgress =
+      isDownloading && downloadProgress?.modelId === model.id
+        ? downloadProgress
+        : null;
+    const isActiveDownload = activeDownloadProgress !== null;
+    const isDeletingThisModel = deletingModelId === model.id;
+    const isDeleteDialogOpen = deleteDialogModelId === model.id;
+    const canDeleteModel =
+      model.installed && !isDownloading && !isDeletingModel && !isTranscribing;
+
+    return (
+      <Card key={model.id}>
+        <CardHeader>
+          <CardTitle className="flex min-w-0 flex-wrap items-center gap-2">
+            <span>{model.title}</span>
+            {model.recommended ? (
+              <Badge variant="secondary">
+                <Trans>建議</Trans>
+              </Badge>
+            ) : null}
+          </CardTitle>
+          {model.installed ? (
+            <CardAction>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t`${model.title} 更多操作`}
+                    />
+                  }
+                >
+                  <EllipsisIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onClick={() => void onOpenModelFolder(model.id)}
+                  >
+                    <FolderOpenIcon />
+                    <Trans>在 Finder 顯示</Trans>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!canDeleteModel}
+                    onClick={() => void onRedownload(model.id)}
+                  >
+                    <RefreshCwIcon />
+                    <Trans>重新下載</Trans>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardAction>
+          ) : null}
+          <CardDescription>
+            {descriptionMessage ? _(descriptionMessage) : model.description}
+          </CardDescription>
+        </CardHeader>
+
+        <CardFooter className="flex flex-col items-stretch gap-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2 text-[0.8125rem] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <HardDriveIcon className="size-4" />
+                <Trans>
+                  下載大小
+                  {model.sizeHint.replace(/^~\s*/, `${_(approximateLabel)} `)}
+                </Trans>
+              </span>
+              {isActiveDownload ? (
+                <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-foreground">
+                  <Spinner />
+                  <Trans>下載中</Trans>
+                </span>
+              ) : null}
+            </div>
+
+            {!model.installed && !isActiveDownload ? (
+              <Button
+                size="sm"
+                disabled={isDownloading || isDeletingModel}
+                onClick={() => onDownload(model.id)}
+              >
+                <DownloadIcon data-icon="inline-start" />
+                <Trans>下載模型</Trans>
+              </Button>
+            ) : null}
+
+            {model.installed ? (
+              <Dialog
+                open={isDeleteDialogOpen}
+                onOpenChange={(open) =>
+                  setDeleteDialogModelId(open ? model.id : null)
+                }
+                disablePointerDismissal={isDeletingThisModel}
+              >
+                <DialogTrigger
+                  disabled={!canDeleteModel}
+                  render={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!canDeleteModel}
+                    />
+                  }
+                >
+                  <Trash2Icon data-icon="inline-start" />
+                  <Trans>移除</Trans>
+                </DialogTrigger>
+                <DialogContent showCloseButton={!isDeletingThisModel}>
+                  <DialogHeader>
+                    <DialogTitle>
+                      <Trans>移除 {model.title}</Trans>
+                    </DialogTitle>
+                    <DialogDescription>
+                      <Trans>
+                        這會移除已下載的模型檔案；之後需重新下載才能使用此模型。
+                      </Trans>
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose
+                      render={<Button variant="outline" />}
+                      disabled={isDeletingThisModel}
+                    >
+                      <Trans>取消</Trans>
+                    </DialogClose>
+                    <Button
+                      variant="destructive"
+                      disabled={isDeletingThisModel}
+                      onClick={async () => {
+                        const deleted = await onDeleteModel(model.id);
+                        if (deleted) {
+                          setDeleteDialogModelId(null);
+                        }
+                      }}
+                    >
+                      {isDeletingThisModel ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <Trash2Icon data-icon="inline-start" />
+                      )}
+                      <Trans>移除模型</Trans>
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            ) : null}
+          </div>
+
+          {isActiveDownload ? (
+            <div className="flex min-w-0 flex-col items-stretch gap-2.5">
+              <Progress
+                aria-label={t`${model.title} 下載進度`}
+                className="gap-2"
+                value={activeDownloadProgress.percent}
+              >
+                <ProgressLabel className="min-w-0 flex-1 truncate">
+                  <Trans>正在下載模型檔案</Trans>
+                </ProgressLabel>
+                <ProgressValue className="shrink-0 text-foreground">
+                  {() => `${activeDownloadProgress.percent.toFixed(0)}%`}
+                </ProgressValue>
+              </Progress>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 text-xs/relaxed text-muted-foreground tabular-nums">
+                <span className="truncate">
+                  {activeDownloadProgress.currentFile ?? (
+                    <Trans>準備下載</Trans>
+                  )}
+                </span>
+                <span>
+                  <Trans>
+                    {activeDownloadProgress.fileIndex}/
+                    {activeDownloadProgress.totalFiles} 個檔案
+                  </Trans>
+                </span>
+                <span>
+                  {formatBytes(activeDownloadProgress.fileBytesCompleted)} /{" "}
+                  {formatBytes(activeDownloadProgress.fileTotalBytes)}
+                </span>
+                <span>
+                  {formatBytes(downloadMovingAverageSpeedBytesPerSec)}
+                  /s
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </CardFooter>
+      </Card>
+    );
+  };
+
+  const modelGroups = [
+    {
+      id: "transcription",
+      title: <Trans context="model group">轉錄模型</Trans>,
+      description: null,
+      models: models.filter((model) => model.role === "transcription"),
+    },
+    {
+      id: "helpers",
+      title: <Trans>輔助模型</Trans>,
+      description: (
+        <Trans>產生精準字幕時間戳與辨識說話者，需要時會提示下載。</Trans>
+      ),
+      models: models.filter((model) => model.role !== "transcription"),
+    },
+  ].filter((group) => group.models.length > 0);
+
   return (
     <SettingsSection
       id="model-panel-title"
@@ -126,214 +340,29 @@ export function ModelPanel({
           </EmptyContent>
         </Empty>
       ) : (
-        <div className="flex flex-col gap-3">
-          {models.map((model) => {
-            const descriptionMessage =
-              modelDescriptionMessages[
-                model.id as keyof typeof modelDescriptionMessages
-              ];
-            const activeDownloadProgress =
-              isDownloading && downloadProgress?.modelId === model.id
-                ? downloadProgress
-                : null;
-            const isActiveDownload = activeDownloadProgress !== null;
-            const isDeletingThisModel = deletingModelId === model.id;
-            const isDeleteDialogOpen = deleteDialogModelId === model.id;
-            const canDeleteModel =
-              model.installed &&
-              !isDownloading &&
-              !isDeletingModel &&
-              !isTranscribing;
-
-            return (
-              <Card key={model.id}>
-                <CardHeader>
-                  <CardTitle className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span>{model.title}</span>
-                    {model.recommended ? (
-                      <Badge variant="secondary">
-                        <Trans>建議</Trans>
-                      </Badge>
-                    ) : null}
-                  </CardTitle>
-                  {model.installed ? (
-                    <CardAction>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={t`${model.title} 更多操作`}
-                            />
-                          }
-                        >
-                          <EllipsisIcon />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem
-                            onClick={() => void onOpenModelFolder(model.id)}
-                          >
-                            <FolderOpenIcon />
-                            <Trans>在 Finder 顯示</Trans>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            disabled={!canDeleteModel}
-                            onClick={() => void onRedownload(model.id)}
-                          >
-                            <RefreshCwIcon />
-                            <Trans>重新下載</Trans>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </CardAction>
-                  ) : null}
-                  <CardDescription>
-                    {descriptionMessage
-                      ? _(descriptionMessage)
-                      : model.description}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardFooter className="flex flex-col items-stretch gap-3 py-2">
-                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2 text-[0.8125rem] text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <HardDriveIcon className="size-4" />
-                        <Trans>
-                          下載大小
-                          {model.sizeHint.replace(
-                            /^~\s*/,
-                            `${_(approximateLabel)} `,
-                          )}
-                        </Trans>
-                      </span>
-                      {isActiveDownload ? (
-                        <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-foreground">
-                          <Spinner />
-                          <Trans>下載中</Trans>
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {!model.installed && !isActiveDownload ? (
-                      <Button
-                        size="sm"
-                        disabled={isDownloading || isDeletingModel}
-                        onClick={() => onDownload(model.id)}
-                      >
-                        <DownloadIcon data-icon="inline-start" />
-                        <Trans>下載模型</Trans>
-                      </Button>
-                    ) : null}
-
-                    {model.installed ? (
-                      <Dialog
-                        open={isDeleteDialogOpen}
-                        onOpenChange={(open) =>
-                          setDeleteDialogModelId(open ? model.id : null)
-                        }
-                        disablePointerDismissal={isDeletingThisModel}
-                      >
-                        <DialogTrigger
-                          disabled={!canDeleteModel}
-                          render={
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={!canDeleteModel}
-                            />
-                          }
-                        >
-                          <Trash2Icon data-icon="inline-start" />
-                          <Trans>移除</Trans>
-                        </DialogTrigger>
-                        <DialogContent showCloseButton={!isDeletingThisModel}>
-                          <DialogHeader>
-                            <DialogTitle>
-                              <Trans>移除 {model.title}</Trans>
-                            </DialogTitle>
-                            <DialogDescription>
-                              <Trans>
-                                這會移除已下載的模型檔案；之後需重新下載才能使用此模型。
-                              </Trans>
-                            </DialogDescription>
-                          </DialogHeader>
-                          <DialogFooter>
-                            <DialogClose
-                              render={<Button variant="outline" />}
-                              disabled={isDeletingThisModel}
-                            >
-                              <Trans>取消</Trans>
-                            </DialogClose>
-                            <Button
-                              variant="destructive"
-                              disabled={isDeletingThisModel}
-                              onClick={async () => {
-                                const deleted = await onDeleteModel(model.id);
-                                if (deleted) {
-                                  setDeleteDialogModelId(null);
-                                }
-                              }}
-                            >
-                              {isDeletingThisModel ? (
-                                <Spinner data-icon="inline-start" />
-                              ) : (
-                                <Trash2Icon data-icon="inline-start" />
-                              )}
-                              <Trans>移除模型</Trans>
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
-                    ) : null}
-                  </div>
-
-                  {isActiveDownload ? (
-                    <div className="flex min-w-0 flex-col items-stretch gap-2.5">
-                      <Progress
-                        aria-label={t`${model.title} 下載進度`}
-                        className="gap-2"
-                        value={activeDownloadProgress.percent}
-                      >
-                        <ProgressLabel className="min-w-0 flex-1 truncate">
-                          <Trans>正在下載模型檔案</Trans>
-                        </ProgressLabel>
-                        <ProgressValue className="shrink-0 text-foreground">
-                          {() =>
-                            `${activeDownloadProgress.percent.toFixed(0)}%`
-                          }
-                        </ProgressValue>
-                      </Progress>
-                      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 text-xs/relaxed text-muted-foreground tabular-nums">
-                        <span className="truncate">
-                          {activeDownloadProgress.currentFile ?? (
-                            <Trans>準備下載</Trans>
-                          )}
-                        </span>
-                        <span>
-                          <Trans>
-                            {activeDownloadProgress.fileIndex}/
-                            {activeDownloadProgress.totalFiles} 個檔案
-                          </Trans>
-                        </span>
-                        <span>
-                          {formatBytes(
-                            activeDownloadProgress.fileBytesCompleted,
-                          )}{" "}
-                          / {formatBytes(activeDownloadProgress.fileTotalBytes)}
-                        </span>
-                        <span>
-                          {formatBytes(downloadMovingAverageSpeedBytesPerSec)}
-                          /s
-                        </span>
-                      </div>
-                    </div>
-                  ) : null}
-                </CardFooter>
-              </Card>
-            );
-          })}
+        <div className="flex flex-col gap-6">
+          {modelGroups.map((group) => (
+            <section
+              key={group.id}
+              aria-labelledby={`model-group-${group.id}`}
+              className="flex flex-col gap-3"
+            >
+              <div className="flex flex-col gap-1">
+                <h3
+                  id={`model-group-${group.id}`}
+                  className="text-sm font-medium"
+                >
+                  {group.title}
+                </h3>
+                {group.description ? (
+                  <p className="text-sm text-muted-foreground">
+                    {group.description}
+                  </p>
+                ) : null}
+              </div>
+              {group.models.map(renderModelCard)}
+            </section>
+          ))}
         </div>
       )}
     </SettingsSection>

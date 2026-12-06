@@ -32,6 +32,7 @@ const selectedModelStorageKey = "qwenasr:selected-model-id";
 const transcriptionOptionsStorageKey = "qwenasr:transcription-options";
 const transcribedFileCountStorageKey = "qwenasr:transcribed-file-count";
 const forcedAlignerModelId = "qwen3-forced-aligner-0.6b";
+const speakerDiarizationModelId = "nemotron-3-diarization";
 let notificationPermissionRequested = false;
 const downloadSpeedWindowMs = 5000;
 const progressUpdateIntervalMs = 200;
@@ -114,6 +115,10 @@ function readStoredTranscriptionOptions(): OptionsState {
       stored.asrPrecision === "int4"
         ? stored.asrPrecision
         : defaultOptions.asrPrecision;
+    const diarizeSpeakers =
+      typeof stored.diarizeSpeakers === "boolean"
+        ? stored.diarizeSpeakers
+        : defaultOptions.diarizeSpeakers;
 
     return {
       language,
@@ -124,6 +129,7 @@ function readStoredTranscriptionOptions(): OptionsState {
       segmentByPunctuation,
       autoSkipNonSpeech,
       asrPrecision,
+      diarizeSpeakers,
     };
   } catch {
     return { ...defaultOptions };
@@ -171,7 +177,7 @@ function pathsFromDialogSelection(selected: string | string[] | null) {
   return [];
 }
 
-function buildOptionsPayload(task: TranscriptionTask) {
+function buildOptionsPayload(task: TranscriptionTask, speakerLabel: string) {
   return {
     modelId: task.modelId,
     language: task.options.language,
@@ -182,6 +188,8 @@ function buildOptionsPayload(task: TranscriptionTask) {
     segmentByPunctuation: task.options.segmentByPunctuation,
     autoSkipNonSpeech: task.options.autoSkipNonSpeech,
     asrPrecision: task.options.asrPrecision,
+    diarizeSpeakers: task.options.diarizeSpeakers,
+    speakerLabel,
     outputDir: task.outputDir || null,
   };
 }
@@ -559,7 +567,7 @@ export function useTranscriptionWorkspace() {
             request: {
               taskId: task.id,
               audioPath: task.audioPath,
-              options: buildOptionsPayload(task),
+              options: buildOptionsPayload(task, t`說話者`),
             },
             onProgress,
           },
@@ -853,7 +861,9 @@ export function useTranscriptionWorkspace() {
       (task) =>
         (task.modelId === modelId ||
           (modelId === forcedAlignerModelId &&
-            shouldUseForcedAligner(task.options))) &&
+            shouldUseForcedAligner(task.options)) ||
+          (modelId === speakerDiarizationModelId &&
+            task.options.diarizeSpeakers)) &&
         (task.status === "queued" || task.status === "running"),
     );
 
@@ -915,9 +925,15 @@ export function useTranscriptionWorkspace() {
       (model) => model.id === forcedAlignerModelId,
     );
     const needsForcedAligner = shouldUseForcedAligner(taskDraft.options);
+    const speakerDiarizer = models.find(
+      (model) => model.id === speakerDiarizationModelId,
+    );
+    const needsSpeakerDiarizer =
+      taskDraft.options.diarizeSpeakers && !speakerDiarizer?.installed;
     const needsDownload =
       !draftModel.installed ||
-      (needsForcedAligner && !forcedAligner?.installed);
+      (needsForcedAligner && !forcedAligner?.installed) ||
+      needsSpeakerDiarizer;
     setIsConfirmingTasks(true);
     setTaskModelDownloadError(null);
     if (needsDownload) {
@@ -936,6 +952,12 @@ export function useTranscriptionWorkspace() {
             throw new Error(t`找不到 Qwen3 ForcedAligner 模型設定`);
           }
           await downloadModel(forcedAligner.id);
+        }
+        if (needsSpeakerDiarizer) {
+          if (!speakerDiarizer) {
+            throw new Error(t`找不到說話者辨識模型設定`);
+          }
+          await downloadModel(speakerDiarizer.id);
         }
       }
 

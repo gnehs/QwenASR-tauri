@@ -22,12 +22,13 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::asr_batch::asr_batch_size_for_model;
 use crate::audio;
+use crate::diarization::{self, SpeakerTurn};
 use crate::error::{AppError, AppResult};
 use crate::forced_alignment::{tokenize_alignment_units, AlignedUnit, ForcedAlignerInference};
 use crate::models::{
     AsrPrecision, TranscribeBatchRequest, TranscribeFileRequest, TranscribeOptions,
     TranscriptSegment, TranscriptWord, TranscriptionProgress, TranscriptionResult,
-    TranscriptionTimings, FORCED_ALIGNER_MODEL_ID,
+    TranscriptionTimings, FORCED_ALIGNER_MODEL_ID, SPEAKER_DIARIZATION_MODEL_ID,
 };
 use crate::paths::{model_dir, model_status};
 use crate::srt;
@@ -1155,6 +1156,7 @@ struct PendingTranscription {
     language_source: String,
     vad_estimated_segments: Vec<TranscriptSegment>,
     chunks: Vec<PendingChunk>,
+    speaker_turns: Vec<SpeakerTurn>,
     duration_ms: u128,
     timings: TranscriptionTimings,
 }
@@ -1494,33 +1496,58 @@ fn transcribe_speech(
         vad_estimated_segments: Vec::new(),
     };
 
-    let batch_size = options.asr_batch_size_override.unwrap_or_else(|| {
-        asr_batch_size_for_model(model_path, options.asr_precision, total_chunks)
+    let diarization_dir = options
+        .diarize_speakers
+        .then(|| ensure_model(SPEAKER_DIARIZATION_MODEL_ID))
+        .transpose()?;
+    // Diarization runs on the CPU while ASR runs on the GPU.
+    let (asr_result, diarization) = thread::scope(|scope| {
+        let diarization = diarization_dir.as_deref().map(|dir| {
+            let samples = normalized_samples.as_slice();
+            scope.spawn(move || diarization::diarize_i16(dir, samples, &|| check_cancelled(cancel)))
+        });
+        let asr_result = (|| -> AppResult<()> {
+            let batch_size = options.asr_batch_size_override.unwrap_or_else(|| {
+                asr_batch_size_for_model(model_path, options.asr_precision, total_chunks)
+            });
+            stage.timings.asr_batch_size = batch_size;
+            if batch_size <= 1 {
+                for (index, chunk) in chunks.iter().enumerate() {
+                    transcribe_chunk(
+                        &mut stage,
+                        engine,
+                        &normalized_samples,
+                        &options.context,
+                        index + 1,
+                        *chunk,
+                        cancel,
+                    )?;
+                }
+            } else {
+                transcribe_chunks_continuous(
+                    &mut stage,
+                    engine,
+                    &normalized_samples,
+                    &options.context,
+                    &chunks,
+                    batch_size,
+                    cancel,
+                )?;
+            }
+            Ok(())
+        })();
+        let diarization = diarization.map(|handle| {
+            handle.join().unwrap_or_else(|_| {
+                Err(AppError::Transcription(
+                    "Speaker diarization crashed.".into(),
+                ))
+            })
+        });
+        (asr_result, diarization)
     });
-    stage.timings.asr_batch_size = batch_size;
-    if batch_size <= 1 {
-        for (index, chunk) in chunks.iter().enumerate() {
-            transcribe_chunk(
-                &mut stage,
-                engine,
-                &normalized_samples,
-                &options.context,
-                index + 1,
-                *chunk,
-                cancel,
-            )?;
-        }
-    } else {
-        transcribe_chunks_continuous(
-            &mut stage,
-            engine,
-            &normalized_samples,
-            &options.context,
-            &chunks,
-            batch_size,
-            cancel,
-        )?;
-    }
+    asr_result?;
+    let (speaker_turns, diarization_ms) = diarization.transpose()?.unwrap_or_default();
+    stage.timings.diarization_ms = diarization_ms;
 
     let AsrStage {
         output_language: specified_language,
@@ -1558,6 +1585,7 @@ fn transcribe_speech(
         language_source,
         vad_estimated_segments,
         chunks: pending_chunks,
+        speaker_turns,
         duration_ms,
         timings,
     })
@@ -2196,6 +2224,9 @@ fn finalize_transcription_with_context(
     }
 
     pending.timings.alignment_ms = alignment_started.elapsed().as_millis();
+    if pending.options.diarize_speakers {
+        diarization::assign_speakers(&mut segments, &pending.speaker_turns);
+    }
     let alignment_coverage = if total_alignment_audio_ms == 0 {
         0.0
     } else {
@@ -2250,6 +2281,13 @@ fn finalize_transcription_with_context(
 
     let finalize_started = Instant::now();
     let text = pending.transcript_parts.join("\n");
+    // Speaker-labeled paragraphs for the TXT file and the app; JSON keeps
+    // the plain text with a speaker on each segment.
+    let display_text = if pending.options.diarize_speakers {
+        diarization::labeled_transcript(&segments, &pending.options.speaker_label)
+    } else {
+        text.clone()
+    };
     check_cancelled(cancel)?;
     let audio_path = pending.audio_path.clone();
     let output_stem =
@@ -2263,7 +2301,7 @@ fn finalize_transcription_with_context(
             &audio_path,
             &pending.options,
             output_stem.as_deref().expect("output stem is required"),
-            &text,
+            &display_text,
         )?)
     } else {
         None
@@ -2328,7 +2366,7 @@ fn finalize_transcription_with_context(
         audio_path,
         detected_language: pending.detected_language,
         language_source: pending.language_source,
-        text,
+        text: display_text,
         segments,
         words,
         alignment_status,
@@ -2652,6 +2690,7 @@ fn build_approximate_segments_with_offset(
             start_ms: offset_ms.saturating_add(cursor_ms),
             end_ms: offset_ms.saturating_add(end_ms),
             text: unit.clone(),
+            speaker: None,
         });
         cursor_ms = end_ms;
     }
@@ -2795,6 +2834,7 @@ fn build_aligned_segments_with_offset(
             start_ms: offset_ms.saturating_add(local_start),
             end_ms: offset_ms.saturating_add(local_end),
             text: phrase,
+            speaker: None,
         });
         aligned_cursor = aligned_end;
     }
@@ -3803,6 +3843,7 @@ mod tests {
             start_ms: 0,
             end_ms: 1_000,
             text: "上一段。".into(),
+            speaker: None,
         }];
         let chunk = AudioRange::new(
             audio::ASR_SAMPLE_RATE as usize * 2,
@@ -3972,6 +4013,8 @@ mod tests {
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
             asr_precision: AsrPrecision::Full,
+            diarize_speakers: false,
+            speaker_label: "Speaker".into(),
             asr_batch_size_override: None,
             output_dir: None,
         };
@@ -3991,6 +4034,8 @@ mod tests {
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
             asr_precision: AsrPrecision::Full,
+            diarize_speakers: false,
+            speaker_label: "Speaker".into(),
             asr_batch_size_override: None,
             output_dir: None,
         };
@@ -4007,6 +4052,7 @@ mod tests {
             start_ms: 0,
             end_ms: 500,
             text: "AI".into(),
+            speaker: None,
         }];
         let words = vec![TranscriptWord {
             start_ms: 100,
@@ -4074,6 +4120,8 @@ mod tests {
             segment_by_punctuation: true,
             auto_skip_non_speech: true,
             asr_precision: AsrPrecision::Full,
+            diarize_speakers: false,
+            speaker_label: "Speaker".into(),
             asr_batch_size_override: None,
             output_dir: Some(directory.to_string_lossy().into_owned()),
         };
@@ -4114,7 +4162,7 @@ fn write_srt(
     segments: &[TranscriptSegment],
 ) -> AppResult<String> {
     let path = output_path(audio_path, options, output_stem, "srt")?;
-    fs::write(&path, srt::render(segments))?;
+    fs::write(&path, srt::render(segments, &options.speaker_label))?;
     Ok(path.to_string_lossy().to_string())
 }
 

@@ -54,6 +54,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             AsrPrecision::Full
         },
+        diarize_speakers: args.iter().any(|arg| arg == "--diarize"),
+        speaker_label: "Speaker".into(),
         output_dir: Some(output_dir.to_string_lossy().into_owned()),
         asr_batch_size_override,
     };

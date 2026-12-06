@@ -217,6 +217,16 @@ function timingRows(
       translate(msg`產生 token`),
       String(timings.asrGeneratedTokens),
     ],
+    ...(timings.diarizationMs
+      ? ([
+          [
+            translate(msg`說話者辨識`),
+            formatTiming(timings.diarizationMs),
+            "",
+            "",
+          ],
+        ] as const)
+      : []),
   ] as const;
 }
 
@@ -395,6 +405,7 @@ export function TaskManagerPanel({
   const { _ } = useLinguiRuntime();
   const outputId = useId();
   const segmentId = useId();
+  const speakerId = useId();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isSupportBannerDismissed, setIsSupportBannerDismissed] =
     useState(false);
@@ -884,6 +895,34 @@ export function TaskManagerPanel({
                       }
                     />
                   </Field>
+
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldTitle id={`${speakerId}-label`}>
+                        <Trans>辨識說話者</Trans>
+                      </FieldTitle>
+                      <FieldDescription id={`${speakerId}-description`}>
+                        <Trans>
+                          在逐字稿與字幕標示誰在說話，最多 8
+                          人。首次使用時需下載約 103 MB 的模型。
+                        </Trans>
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      aria-labelledby={`${speakerId}-label`}
+                      aria-describedby={`${speakerId}-description`}
+                      checked={taskDraft.options.diarizeSpeakers}
+                      onCheckedChange={(checked) =>
+                        onTaskDraftChange((current) => ({
+                          ...current,
+                          options: {
+                            ...current.options,
+                            diarizeSpeakers: checked,
+                          },
+                        }))
+                      }
+                    />
+                  </Field>
                 </FieldGroup>
               </TaskDraftSection>
             </div>
@@ -1166,6 +1205,7 @@ function TaskDetail({
   if (!result) return null;
 
   const resultTimingRows = timingRows(result.timings, _);
+  const hasSpeakers = result.segments.some((segment) => segment.speaker);
   const detectedLanguage = result.detectedLanguage
     ? (localizedLanguageItems.find(
         (item) => item.value === result.detectedLanguage,
@@ -1261,6 +1301,11 @@ function TaskDetail({
                   <TableHead>
                     <Trans>時間</Trans>
                   </TableHead>
+                  {hasSpeakers ? (
+                    <TableHead>
+                      <Trans>說話者</Trans>
+                    </TableHead>
+                  ) : null}
                   <TableHead>
                     <Trans>文字</Trans>
                   </TableHead>
@@ -1273,6 +1318,13 @@ function TaskDetail({
                       {formatTimestamp(segment.startMs)} -{" "}
                       {formatTimestamp(segment.endMs)}
                     </TableCell>
+                    {hasSpeakers ? (
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {segment.speaker ? (
+                          <Trans>說話者 {segment.speaker}</Trans>
+                        ) : null}
+                      </TableCell>
+                    ) : null}
                     <TableCell className="leading-relaxed break-words whitespace-pre-wrap">
                       {segment.text}
                     </TableCell>

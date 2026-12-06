@@ -1,12 +1,14 @@
 use serde::{Deserialize, Serialize};
 
 pub const FORCED_ALIGNER_MODEL_ID: &str = "qwen3-forced-aligner-0.6b";
+pub const SPEAKER_DIARIZATION_MODEL_ID: &str = "nemotron-3-diarization";
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ModelRole {
     Transcription,
     ForcedAlignment,
+    SpeakerDiarization,
 }
 
 #[derive(Clone, Copy)]
@@ -104,6 +106,29 @@ pub const KNOWN_MODELS: &[KnownModel] = &[
         recommended: false,
         role: ModelRole::ForcedAlignment,
     },
+    KnownModel {
+        id: SPEAKER_DIARIZATION_MODEL_ID,
+        title: "Nemotron 3 Diarization",
+        repo: "aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8",
+        files: &[
+            "config.json",
+            "learnable_silence.f32",
+            "Nemotron3PreEncoder.mlmodelc/coremldata.bin",
+            "Nemotron3PreEncoder.mlmodelc/analytics/coremldata.bin",
+            "Nemotron3PreEncoder.mlmodelc/metadata.json",
+            "Nemotron3PreEncoder.mlmodelc/model.mil",
+            "Nemotron3PreEncoder.mlmodelc/weights/weight.bin",
+            "Nemotron3Head.mlmodelc/coremldata.bin",
+            "Nemotron3Head.mlmodelc/analytics/coremldata.bin",
+            "Nemotron3Head.mlmodelc/metadata.json",
+            "Nemotron3Head.mlmodelc/model.mil",
+            "Nemotron3Head.mlmodelc/weights/weight.bin",
+        ],
+        description: "辨識最多 8 位說話者，在逐字稿與字幕標示誰在說話。",
+        size_hint: "~103 MB",
+        recommended: false,
+        role: ModelRole::SpeakerDiarization,
+    },
 ];
 
 pub fn find_known_model(id: &str) -> Option<KnownModel> {
@@ -189,6 +214,12 @@ pub struct TranscribeOptions {
     pub auto_skip_non_speech: bool,
     #[serde(default)]
     pub asr_precision: AsrPrecision,
+    /// Labels each segment with who spoke it, using the diarization model.
+    #[serde(default)]
+    pub diarize_speakers: bool,
+    /// Localized word for "Speaker" in TXT and SRT labels, e.g. "說話者".
+    #[serde(default = "default_speaker_label")]
+    pub speaker_label: String,
     pub output_dir: Option<String>,
     /// Benchmark-only: forces how many VAD chunks decode together. The app
     /// always leaves it unset and sizes batches from system memory.
@@ -198,6 +229,10 @@ pub struct TranscribeOptions {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_speaker_label() -> String {
+    "Speaker".into()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -221,6 +256,10 @@ pub struct TranscriptSegment {
     pub start_ms: u64,
     pub end_ms: u64,
     pub text: String,
+    /// One-based speaker number, numbered by first appearance; set only
+    /// when speaker diarization ran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<usize>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -244,6 +283,7 @@ pub struct TranscriptionTimings {
     pub asr_decode_ms: u128,
     pub asr_postprocess_ms: u128,
     pub alignment_ms: u128,
+    pub diarization_ms: u128,
     pub finalize_ms: u128,
     pub asr_chunk_count: usize,
     pub asr_batch_size: usize,
@@ -264,6 +304,7 @@ impl Default for TranscriptionTimings {
             asr_decode_ms: 0,
             asr_postprocess_ms: 0,
             alignment_ms: 0,
+            diarization_ms: 0,
             finalize_ms: 0,
             asr_chunk_count: 0,
             asr_batch_size: 0,

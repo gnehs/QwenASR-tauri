@@ -1,5 +1,6 @@
 mod asr_batch;
 mod audio;
+mod diarization;
 mod downloader;
 mod error;
 mod forced_alignment;
@@ -12,6 +13,8 @@ mod vad_dfsmn;
 
 #[doc(hidden)]
 pub mod benchmark {
+    #[cfg(target_os = "macos")]
+    pub use crate::diarization::{Diarizer, SpeakerTurn};
     pub use crate::models::{AsrPrecision, TranscribeOptions, TranscriptionResult};
     pub use crate::transcription::benchmark_transcribe_file;
 }
