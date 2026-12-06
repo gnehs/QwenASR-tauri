@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', sans-serif">
   <title>32 分鐘錄音，整段轉錄所需時間</title>
-  <desc>QwenASR Studio 0.6B 8-bit · Fastest: 20 s, WER 1.68%; QwenASR Studio 1.7B 8-bit · Balanced: 30 s, WER 1.36%; QwenASR Studio 1.7B full precision · Best quality: 45 s, WER 1.38%; Whisper Transcription Qwen3-ASR 1.7B ≈6-bit: 63 s, WER 1.29%; Whisper Transcription Whisper Large v3 Turbo 16-bit: 82 s, WER 1.42%; speech-swift Qwen3-ASR 1.7B 5-bit: 85 s, WER 1.99%; speech-swift Qwen3-ASR 1.7B 8-bit: 103 s, WER 1.96%</desc>
+  <desc>QwenASR Studio 0.6B 8-bit · Fastest: 16 s, WER 1.68%; QwenASR Studio 1.7B 8-bit · Balanced: 24 s, WER 1.32%; QwenASR Studio 1.7B full precision · Best quality: 32 s, WER 1.36%; Whisper Transcription Qwen3-ASR 1.7B ≈6-bit: 63 s, WER 1.29%; Whisper Transcription Whisper Large v3 Turbo 16-bit: 82 s, WER 1.42%; speech-swift Qwen3-ASR 1.7B 5-bit: 85 s, WER 1.99%; speech-swift Qwen3-ASR 1.7B 8-bit: 103 s, WER 1.96%</desc>
   <rect x="0.5" y="0.5" width="799" height="499" rx="14" fill="#171717" stroke="#2e2e2e"/>
   <text x="32" y="52" font-size="20" font-weight="600" fill="#fafafa">32 分鐘錄音，整段轉錄所需時間</text>
   <text x="32" y="78" font-size="13" fill="#a1a1a1">LibriSpeech test-clean・MacBook Pro M5 Pro、macOS 27.3・越短越好</text>
@@ -10,22 +10,22 @@
   <g>
     <text x="32" y="135" font-size="15" font-weight="600" fill="#fafafa">QwenASR Studio</text>
     <text x="32" y="153" font-size="12.5" fill="#a1a1a1">0.6B 8-bit・最快</text>
-    <path d="M300 129h38.71844660194175a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-38.71844660194175z" fill="#e5e5e5"/>
-    <text x="352.71844660194176" y="143" font-size="14" font-weight="600" fill="#fafafa">20 秒</text>
-    <text x="648" y="143" font-size="14" text-anchor="end" fill="#a1a1a1">95 倍</text>
+    <path d="M300 129h30.174757281553397a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-30.174757281553397z" fill="#e5e5e5"/>
+    <text x="344.1747572815534" y="143" font-size="14" font-weight="600" fill="#fafafa">16 秒</text>
+    <text x="648" y="143" font-size="14" text-anchor="end" fill="#a1a1a1">118 倍</text>
     <text x="768" y="143" font-size="14" text-anchor="end" fill="#a1a1a1">1.68%</text>
     <text x="32" y="187" font-size="15" font-weight="600" fill="#fafafa">QwenASR Studio</text>
     <text x="32" y="205" font-size="12.5" fill="#a1a1a1">1.7B 8-bit・均衡</text>
-    <path d="M300 181h60.07766990291262a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-60.07766990291262z" fill="#e5e5e5"/>
-    <text x="374.0776699029126" y="195" font-size="14" font-weight="600" fill="#fafafa">30 秒</text>
-    <text x="648" y="195" font-size="14" text-anchor="end" fill="#a1a1a1">64 倍</text>
-    <text x="768" y="195" font-size="14" text-anchor="end" fill="#a1a1a1">1.36%</text>
+    <path d="M300 181h47.262135922330096a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-47.262135922330096z" fill="#e5e5e5"/>
+    <text x="361.2621359223301" y="195" font-size="14" font-weight="600" fill="#fafafa">24 秒</text>
+    <text x="648" y="195" font-size="14" text-anchor="end" fill="#a1a1a1">79 倍</text>
+    <text x="768" y="195" font-size="14" text-anchor="end" fill="#a1a1a1">1.32%</text>
     <text x="32" y="239" font-size="15" font-weight="600" fill="#fafafa">QwenASR Studio</text>
     <text x="32" y="257" font-size="12.5" fill="#a1a1a1">1.7B 完整精度・最高品質</text>
-    <path d="M300 233h92.11650485436893a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-92.11650485436893z" fill="#e5e5e5"/>
-    <text x="406.11650485436894" y="247" font-size="14" font-weight="600" fill="#fafafa">45 秒</text>
-    <text x="648" y="247" font-size="14" text-anchor="end" fill="#a1a1a1">42 倍</text>
-    <text x="768" y="247" font-size="14" text-anchor="end" fill="#a1a1a1">1.38%</text>
+    <path d="M300 233h64.3495145631068a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-64.3495145631068z" fill="#e5e5e5"/>
+    <text x="378.3495145631068" y="247" font-size="14" font-weight="600" fill="#fafafa">32 秒</text>
+    <text x="648" y="247" font-size="14" text-anchor="end" fill="#a1a1a1">59 倍</text>
+    <text x="768" y="247" font-size="14" text-anchor="end" fill="#a1a1a1">1.36%</text>
     <text x="32" y="291" font-size="15" font-weight="500" fill="#fafafa">Whisper Transcription</text>
     <text x="32" y="309" font-size="12.5" fill="#a1a1a1">Qwen3-ASR 1.7B ≈6-bit</text>
     <path d="M300 285h130.5631067961165a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-130.5631067961165z" fill="#737373"/>

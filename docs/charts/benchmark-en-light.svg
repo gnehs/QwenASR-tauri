@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', sans-serif">
   <title>Transcribing 32 minutes of audio, end to end</title>
-  <desc>QwenASR Studio 0.6B 8-bit · Fastest: 20 s, WER 1.68%; QwenASR Studio 1.7B 8-bit · Balanced: 30 s, WER 1.36%; QwenASR Studio 1.7B full precision · Best quality: 45 s, WER 1.38%; Whisper Transcription Qwen3-ASR 1.7B ≈6-bit: 63 s, WER 1.29%; Whisper Transcription Whisper Large v3 Turbo 16-bit: 82 s, WER 1.42%; speech-swift Qwen3-ASR 1.7B 5-bit: 85 s, WER 1.99%; speech-swift Qwen3-ASR 1.7B 8-bit: 103 s, WER 1.96%</desc>
+  <desc>QwenASR Studio 0.6B 8-bit · Fastest: 16 s, WER 1.68%; QwenASR Studio 1.7B 8-bit · Balanced: 24 s, WER 1.32%; QwenASR Studio 1.7B full precision · Best quality: 32 s, WER 1.36%; Whisper Transcription Qwen3-ASR 1.7B ≈6-bit: 63 s, WER 1.29%; Whisper Transcription Whisper Large v3 Turbo 16-bit: 82 s, WER 1.42%; speech-swift Qwen3-ASR 1.7B 5-bit: 85 s, WER 1.99%; speech-swift Qwen3-ASR 1.7B 8-bit: 103 s, WER 1.96%</desc>
   <rect x="0.5" y="0.5" width="799" height="499" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
   <text x="32" y="52" font-size="20" font-weight="600" fill="#0a0a0a">Transcribing 32 minutes of audio, end to end</text>
   <text x="32" y="78" font-size="13" fill="#737373">LibriSpeech test-clean · MacBook Pro M5 Pro, macOS 27.3 · shorter is better</text>
@@ -10,22 +10,22 @@
   <g>
     <text x="32" y="135" font-size="15" font-weight="600" fill="#0a0a0a">QwenASR Studio</text>
     <text x="32" y="153" font-size="12.5" fill="#737373">0.6B 8-bit · Fastest</text>
-    <path d="M300 129h38.71844660194175a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-38.71844660194175z" fill="#171717"/>
-    <text x="352.71844660194176" y="143" font-size="14" font-weight="600" fill="#0a0a0a">20 s</text>
-    <text x="648" y="143" font-size="14" text-anchor="end" fill="#737373">95x</text>
+    <path d="M300 129h30.174757281553397a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-30.174757281553397z" fill="#171717"/>
+    <text x="344.1747572815534" y="143" font-size="14" font-weight="600" fill="#0a0a0a">16 s</text>
+    <text x="648" y="143" font-size="14" text-anchor="end" fill="#737373">118x</text>
     <text x="768" y="143" font-size="14" text-anchor="end" fill="#737373">1.68%</text>
     <text x="32" y="187" font-size="15" font-weight="600" fill="#0a0a0a">QwenASR Studio</text>
     <text x="32" y="205" font-size="12.5" fill="#737373">1.7B 8-bit · Balanced</text>
-    <path d="M300 181h60.07766990291262a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-60.07766990291262z" fill="#171717"/>
-    <text x="374.0776699029126" y="195" font-size="14" font-weight="600" fill="#0a0a0a">30 s</text>
-    <text x="648" y="195" font-size="14" text-anchor="end" fill="#737373">64x</text>
-    <text x="768" y="195" font-size="14" text-anchor="end" fill="#737373">1.36%</text>
+    <path d="M300 181h47.262135922330096a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-47.262135922330096z" fill="#171717"/>
+    <text x="361.2621359223301" y="195" font-size="14" font-weight="600" fill="#0a0a0a">24 s</text>
+    <text x="648" y="195" font-size="14" text-anchor="end" fill="#737373">79x</text>
+    <text x="768" y="195" font-size="14" text-anchor="end" fill="#737373">1.32%</text>
     <text x="32" y="239" font-size="15" font-weight="600" fill="#0a0a0a">QwenASR Studio</text>
     <text x="32" y="257" font-size="12.5" fill="#737373">1.7B full precision · Best quality</text>
-    <path d="M300 233h92.11650485436893a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-92.11650485436893z" fill="#171717"/>
-    <text x="406.11650485436894" y="247" font-size="14" font-weight="600" fill="#0a0a0a">45 s</text>
-    <text x="648" y="247" font-size="14" text-anchor="end" fill="#737373">42x</text>
-    <text x="768" y="247" font-size="14" text-anchor="end" fill="#737373">1.38%</text>
+    <path d="M300 233h64.3495145631068a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-64.3495145631068z" fill="#171717"/>
+    <text x="378.3495145631068" y="247" font-size="14" font-weight="600" fill="#0a0a0a">32 s</text>
+    <text x="648" y="247" font-size="14" text-anchor="end" fill="#737373">59x</text>
+    <text x="768" y="247" font-size="14" text-anchor="end" fill="#737373">1.36%</text>
     <text x="32" y="291" font-size="15" font-weight="500" fill="#0a0a0a">Whisper Transcription</text>
     <text x="32" y="309" font-size="12.5" fill="#737373">Qwen3-ASR 1.7B ≈6-bit</text>
     <path d="M300 285h130.5631067961165a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-130.5631067961165z" fill="#a3a3a3"/>
