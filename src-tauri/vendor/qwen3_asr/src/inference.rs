@@ -482,7 +482,7 @@ impl AsrInference {
                         }
                         let lens: Vec<usize> =
                             encoded.iter().map(|chunk| chunk.prompt.seq_len).collect();
-                        let group = encoded.drain(..prefill_group_len(&lens)).collect();
+                        let group = encoded.drain(..prefill_group_len(&lens, prefill_batch())).collect();
                         prefilled = self.prefill_rows(group, &mut rope)?;
                     }
                     let Some(PrefilledRow {
@@ -815,19 +815,28 @@ struct PrefilledRow {
 }
 
 /// Most prompts prefilled in one batch. Per-row cost stops falling at about
-/// 4 to 8 rows on M5 Pro.
+/// 4 to 8 rows on M5 Pro. Without neural accelerators one prompt already fills
+/// the GPU: on an M3 Pro, batching made 1.7B prefill 3 to 7% slower.
 const PREFILL_BATCH: usize = 8;
 /// Padding may add at most this fraction of the group's real tokens.
 const PREFILL_PADDING_LIMIT: f64 = 0.25;
 
+fn prefill_batch() -> usize {
+    #[cfg(feature = "mlx")]
+    if crate::backend::mlx::stream::gpu_has_neural_accelerators() {
+        return PREFILL_BATCH;
+    }
+    1
+}
+
 /// How many prompts from the front of `lens` to prefill together: up to
-/// [`PREFILL_BATCH`], stopping before left-padding to the longest would add
-/// more than [`PREFILL_PADDING_LIMIT`] of the real tokens. At least one when
+/// `max_rows`, stopping before left-padding to the longest would add more
+/// than [`PREFILL_PADDING_LIMIT`] of the real tokens. At least one when
 /// `lens` is not empty.
-fn prefill_group_len(lens: &[usize]) -> usize {
+fn prefill_group_len(lens: &[usize], max_rows: usize) -> usize {
     let mut longest = 0;
     let mut real = 0;
-    for (count, &len) in lens.iter().take(PREFILL_BATCH).enumerate() {
+    for (count, &len) in lens.iter().take(max_rows).enumerate() {
         let next_longest = longest.max(len);
         let next_real = real + len;
         let padding = next_longest * (count + 1) - next_real;
@@ -837,7 +846,7 @@ fn prefill_group_len(lens: &[usize]) -> usize {
         longest = next_longest;
         real = next_real;
     }
-    lens.len().min(PREFILL_BATCH)
+    lens.len().min(max_rows)
 }
 
 /// A chunk whose prompt is encoded and waiting for a decode slot.
@@ -1104,12 +1113,13 @@ mod tests {
 
     #[test]
     fn prefill_groups_stop_before_padding_grows_too_large() {
-        assert_eq!(prefill_group_len(&[]), 0);
-        assert_eq!(prefill_group_len(&[300]), 1);
-        assert_eq!(prefill_group_len(&[100; 12]), PREFILL_BATCH);
+        assert_eq!(prefill_group_len(&[], 8), 0);
+        assert_eq!(prefill_group_len(&[300], 8), 1);
+        assert_eq!(prefill_group_len(&[100; 12], 8), 8);
+        assert_eq!(prefill_group_len(&[100; 12], 1), 1);
         // 120 + 100 pads 20 of 220 real tokens; then 40 would pad 200 of 260.
-        assert_eq!(prefill_group_len(&[120, 100, 40, 40]), 2);
-        assert_eq!(prefill_group_len(&[400, 40, 400]), 1);
+        assert_eq!(prefill_group_len(&[120, 100, 40, 40], 8), 2);
+        assert_eq!(prefill_group_len(&[400, 40, 400], 8), 1);
     }
 
     #[test]

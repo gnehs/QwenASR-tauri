@@ -181,3 +181,19 @@ Chunks therefore start decoding out of file order within each batch of
 On that file, with the machine otherwise busy, 1.7B BF16 prefill fell from
 13.1 s to 6.7 s, 0.6B int8 from 3.5 s to 2.6 s, and 1.7B int8 by 0.2 to 1.7 s
 across runs.
+
+Only GPUs with neural accelerators (M5 and later) batch prefill. Without them
+one prompt already fills the GPU: on an M3 Pro, batched 1.7B prefill took 3 to
+7% longer than one prompt at a time. `stream::gpu_has_neural_accelerators`
+reads the Metal architecture name and applies MLX's own NAX rule; other GPUs
+prefill with `max_rows` of 1.
+
+## Typed scalar reads
+
+MLX's `item` and `data` accessors reinterpret the buffer as the requested type
+without converting it. Upstream read `argmax`'s uint32 token as int64, so the
+upper half came from the next four bytes in memory. When those were not zero,
+the single-chunk decoder missed `<|im_end|>`, kept generating, and transcribed
+the chunk a second time after a stray "assistant". It hit one chunk in 200 on
+32 minutes of LibriSpeech on some runs, on both M3 and M5. Every `MlxArray`
+reader now casts to the type it reads first.

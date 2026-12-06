@@ -12,6 +12,7 @@ use std::os::raw::{c_char, c_float, c_int, c_void};
 pub type mlx_array = *mut c_void;
 pub type mlx_stream = *mut c_void;
 pub type mlx_device = *mut c_void;
+pub type mlx_device_info = *mut c_void;
 pub type mlx_map_string_to_array = *mut c_void;
 pub type mlx_map_string_to_string = *mut c_void;
 pub type mlx_map_string_to_array_iterator = *mut c_void;
@@ -119,6 +120,14 @@ extern "C" {
     pub fn mlx_get_default_device(res: *mut mlx_device) -> c_int;
     pub fn mlx_set_default_device(dev: mlx_device) -> c_int;
     pub fn mlx_metal_is_available(res: *mut bool) -> c_int;
+    pub fn mlx_device_info_new() -> mlx_device_info;
+    pub fn mlx_device_info_get(info: *mut mlx_device_info, dev: mlx_device) -> c_int;
+    pub fn mlx_device_info_get_string(
+        value: *mut *const c_char,
+        info: mlx_device_info,
+        key: *const c_char,
+    ) -> c_int;
+    pub fn mlx_device_info_free(info: mlx_device_info) -> c_int;
 
     // -----------------------------------------------------------------------
     // Stream
