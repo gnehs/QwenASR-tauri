@@ -59,8 +59,9 @@ row idles until the longest chunk in a fixed batch finishes. On 32 minutes of
 LibriSpeech, fixed batches of 32 ran 442 decoder steps with 41% of rows doing
 useful work; continuous batching needs about 215.
 
-Each chunk runs mel, the audio encoder and prefill on its own, exactly as the
-single-chunk path does. `KvCache::insert_row` then writes its cache into the
+When a slot needs a chunk and none is waiting, the next `slots` chunks are
+encoded together (see "Batched audio encoder"); each then prefills on its own.
+`KvCache::insert_row` writes a prefilled chunk's cache into the
 batch so it ends at the current write column. All rows share write columns,
 so each occupies a suffix of the cache and an additive mask hides the columns
 before its start. A prompt longer than the columns written so far moves every
@@ -123,3 +124,22 @@ binding. The mel spectrogram is lazy, so its cost appeared inside the audio
 encoder's time: on 32 minutes of LibriSpeech it fell from about 1.65 s to
 0.1 s. Batched and per-frame FFTs round differently, and the transcript
 changed on one word of 4,634.
+
+## Batched audio encoder
+
+Upstream encodes one chunk at a time and runs each 8-second encoder window
+through the transformer on its own, so a 10-second chunk makes two calls of
+about 104 tokens per layer. Those calls are bound by kernel launches: on 32
+minutes of LibriSpeech the 1.7B encoder sustained roughly 2 TFLOPS against
+about 12 for prefill. `AudioEncoder::forward_batch` takes several mel
+spectrograms at once. It runs their one-second conv stem chunks 32 per call,
+then right-pads every window from every input to the longest and runs up to
+64 windows per transformer call, with an additive mask hiding the padded keys.
+Windows attend only within themselves, so batching does not change what each
+token sees. `forward` is `forward_batch` with one input.
+
+On the same file the 1.7B int8 encoder fell from about 10.2 s to 4.6 s and the
+whole file from 23.4 s to 17.9 s; peak memory rose about 0.2 to 0.6 GB across
+the 0.6B, 1.7B int8 and 1.7B BF16 models. Padded batches round differently,
+and the 1.7B int8 transcript changed in one word and six punctuation marks of
+4,634 words.

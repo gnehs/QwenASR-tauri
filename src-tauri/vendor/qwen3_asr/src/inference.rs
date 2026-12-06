@@ -1,5 +1,6 @@
 use crate::tensor::{Device, Tensor};
 use anyhow::{Context, Result};
+use std::collections::VecDeque;
 use std::ops::Range;
 use std::path::Path;
 use std::time::Instant;
@@ -317,20 +318,63 @@ impl AsrInference {
         language: Option<&str>,
         timings: &mut InferenceTimings,
     ) -> Result<EncodedPrompt> {
-        let duration_seconds = samples_duration_seconds(samples);
+        let audio_embeds = self
+            .encode_audio(&[samples], std::slice::from_mut(timings))?
+            .pop()
+            .expect("one chunk gives one embedding");
+        self.embed_prompt(
+            &audio_embeds,
+            samples_duration_seconds(samples),
+            context,
+            language,
+            timings,
+        )
+    }
 
+    /// Mel and audio encoder for several chunks in one encoder batch. Each
+    /// chunk's timings get the batch's time in proportion to its length.
+    fn encode_audio(
+        &self,
+        chunks: &[&[f32]],
+        timings: &mut [InferenceTimings],
+    ) -> Result<Vec<Tensor>> {
         let mel_started = Instant::now();
-        let mel = self.mel_extractor.extract(samples, self.device)?;
-        timings.mel_ms = mel_started.elapsed().as_millis();
-        let num_mel_frames = mel.size()[1] as usize;
-        tracing::info!("Mel spectrogram: {} frames", num_mel_frames);
+        let mels = chunks
+            .iter()
+            .map(|samples| self.mel_extractor.extract(samples, self.device))
+            .collect::<Result<Vec<_>>>()?;
+        let mel_ms = mel_started.elapsed().as_millis();
 
         let audio_encoder_started = Instant::now();
-        let audio_embeds = self.audio_encoder.forward(&mel);
-        audio_embeds.eval(); // Materialize encoder output before decode phase
-        timings.audio_encoder_ms = audio_encoder_started.elapsed().as_millis();
+        let audio_embeds = self.audio_encoder.forward_batch(&mels);
+        for embeds in &audio_embeds {
+            embeds.eval();
+        }
+        let audio_encoder_ms = audio_encoder_started.elapsed().as_millis();
+
+        let total_samples: usize = chunks.iter().map(|samples| samples.len()).sum();
+        for (samples, timings) in chunks.iter().zip(timings.iter_mut()) {
+            let share = |ms: u128| match total_samples {
+                0 => ms,
+                total => ms * samples.len() as u128 / total as u128,
+            };
+            timings.mel_ms = share(mel_ms);
+            timings.audio_encoder_ms = share(audio_encoder_ms);
+        }
+        Ok(audio_embeds)
+    }
+
+    /// Prompt embedding with `audio_embeds` injected at the audio placeholders.
+    fn embed_prompt(
+        &self,
+        audio_embeds: &Tensor,
+        duration_seconds: f64,
+        context: &str,
+        language: Option<&str>,
+        timings: &mut InferenceTimings,
+    ) -> Result<EncodedPrompt> {
         let num_audio_tokens = audio_embeds.size()[0] as usize;
-        tracing::info!("Audio encoder: {} tokens", num_audio_tokens);
+        tracing::debug!("Audio encoder: {} tokens", num_audio_tokens);
 
         let prompt_started = Instant::now();
         let (input_ids, audio_positions) =
@@ -413,15 +457,22 @@ impl AsrInference {
         let mut rows: Vec<Option<DecodeRow>> = (0..slots).map(|_| None).collect();
         let mut next_inputs = vec![0i64; slots];
         let mut next_chunk = 0;
+        let mut encoded = VecDeque::new();
 
         loop {
             for slot in 0..slots {
-                while rows[slot].is_none() && next_chunk < chunk_count {
-                    let index = next_chunk;
-                    next_chunk += 1;
-                    let samples = load_chunk(index);
-                    let (mut row, row_cache, first_token) =
-                        self.prefill_row(index, &samples, context, language, &mut rope)?;
+                while rows[slot].is_none() && (!encoded.is_empty() || next_chunk < chunk_count) {
+                    if encoded.is_empty() {
+                        let indices = next_chunk..chunk_count.min(next_chunk + slots);
+                        next_chunk = indices.end;
+                        encoded =
+                            self.encode_chunks(indices, &mut load_chunk, context, language)?;
+                    }
+                    let Some(chunk) = encoded.pop_front() else {
+                        break;
+                    };
+                    let index = chunk.index;
+                    let (mut row, row_cache, first_token) = self.prefill_row(chunk, &mut rope)?;
                     let shift = cache.insert_row(slot, slots, &row_cache);
                     for other in rows.iter_mut().flatten() {
                         other.start += shift;
@@ -523,18 +574,53 @@ impl AsrInference {
         Ok(self.close_totals(totals, started))
     }
 
-    /// Encodes and prefills one chunk on its own, returning its decode state,
-    /// its single-row cache and its first generated token.
-    fn prefill_row(
+    /// Loads and encodes `indices` as one audio encoder batch.
+    fn encode_chunks<L>(
         &self,
-        index: usize,
-        samples: &[f32],
+        indices: Range<usize>,
+        load_chunk: &mut L,
         context: &str,
         language: Option<&str>,
+    ) -> Result<VecDeque<EncodedChunk>>
+    where
+        L: FnMut(usize) -> Vec<f32>,
+    {
+        let samples: Vec<Vec<f32>> = indices.clone().map(&mut *load_chunk).collect();
+        let slices: Vec<&[f32]> = samples.iter().map(Vec::as_slice).collect();
+        let mut timings = vec![InferenceTimings::default(); samples.len()];
+        let audio_embeds = self.encode_audio(&slices, &mut timings)?;
+        indices
+            .zip(samples.iter())
+            .zip(audio_embeds.iter().zip(timings))
+            .map(|((index, samples), (audio_embeds, mut timings))| {
+                let prompt = self.embed_prompt(
+                    audio_embeds,
+                    samples_duration_seconds(samples),
+                    context,
+                    language,
+                    &mut timings,
+                )?;
+                Ok(EncodedChunk {
+                    index,
+                    prompt,
+                    timings,
+                })
+            })
+            .collect()
+    }
+
+    /// Prefills one encoded chunk on its own, returning its decode state, its
+    /// single-row cache and its first generated token.
+    fn prefill_row(
+        &self,
+        chunk: EncodedChunk,
         rope: &mut RopeTable,
     ) -> Result<(DecodeRow, KvCache, i64)> {
-        let mut timings = InferenceTimings::default();
-        let prompt = self.encode_prompt(samples, context, language, &mut timings)?;
+        let EncodedChunk {
+            index,
+            prompt,
+            mut timings,
+        } = chunk;
         let prefill_started = Instant::now();
         rope.ensure(self, prompt.seq_len + MAX_NEW_TOKENS);
         let mut row_cache =
@@ -653,6 +739,13 @@ struct EncodedPrompt {
     hidden_states: Tensor,
     seq_len: usize,
     duration_seconds: f64,
+}
+
+/// A chunk whose prompt is encoded and waiting for a decode slot.
+struct EncodedChunk {
+    index: usize,
+    prompt: EncodedPrompt,
+    timings: InferenceTimings,
 }
 
 /// Once every live row starts at least this many columns in, the batch

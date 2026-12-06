@@ -6,6 +6,12 @@ use std::ops::Range;
 use crate::config::AudioEncoderConfig;
 use crate::layers::{AudioEncoderLayer, Conv2d, LayerNorm, Linear};
 
+/// One-second mel chunks per conv stem call. The first conv's output is about
+/// 6 MB per chunk in F32, so this bounds the stem's peak memory.
+const STEM_BATCH_CHUNKS: usize = 32;
+/// Encoder windows (up to 8 s each) per transformer call.
+const WINDOW_BATCH: usize = 64;
+
 /// Qwen3 ASR Audio Encoder (Whisper-style with chunk-based processing).
 pub struct AudioEncoder {
     // Convolutional downsampling
@@ -78,107 +84,146 @@ impl AudioEncoder {
 
     /// Encode mel spectrogram features into continuous audio embeddings.
     pub fn forward(&self, mel_features: &Tensor) -> Tensor {
-        let num_frames = mel_features.size()[1] as usize;
+        self.forward_batch(std::slice::from_ref(mel_features))
+            .pop()
+            .expect("one mel gives one embedding")
+    }
 
-        // Chunk size = n_window * 2
+    /// Encodes several mel spectrograms together, returning one
+    /// `(num_tokens, output_dim)` embedding per input. Every encoder window
+    /// attends only within itself, so windows from different inputs batch
+    /// into the same transformer call; one call per small window is bound by
+    /// kernel launches, not arithmetic.
+    pub fn forward_batch(&self, mels: &[Tensor]) -> Vec<Tensor> {
         let chunk_size = self.config.n_window * 2;
+        let chunks_per_window = self.config.n_window_infer / chunk_size;
 
-        // Split mel into chunks
-        let num_full_chunks = num_frames / chunk_size;
-        let tail_frames = num_frames % chunk_size;
-        let num_chunks = num_full_chunks + if tail_frames > 0 { 1 } else { 0 };
-
-        let device = mel_features.device();
-
-        // Batch all chunks together
-        let mut chunk_mels: Vec<Tensor> = Vec::with_capacity(num_chunks);
-        let mut chunk_valid_tokens: Vec<usize> = Vec::with_capacity(num_chunks);
-
-        for i in 0..num_full_chunks {
-            let start = (i * chunk_size) as i64;
-            let chunk_mel = mel_features
-                .narrow(1, start, chunk_size as i64)
-                .unsqueeze(0); // (1, mel_bins, chunk_size)
-            chunk_mels.push(chunk_mel);
-            chunk_valid_tokens.push(Self::feat_extract_output_length(chunk_size));
+        let mut stem_inputs = Vec::new();
+        let mut stem_tokens = Vec::new();
+        let mut chunks_per_mel = Vec::with_capacity(mels.len());
+        for mel in mels {
+            let num_frames = mel.size()[1] as usize;
+            let mut count = 0;
+            for start in (0..num_frames).step_by(chunk_size) {
+                let frames = chunk_size.min(num_frames - start);
+                let mut chunk = mel.narrow(1, start as i64, frames as i64);
+                if frames < chunk_size {
+                    let pad = Tensor::zeros(
+                        &[mel.size()[0], (chunk_size - frames) as i64],
+                        DType::Float32,
+                        mel.device(),
+                    );
+                    chunk = Tensor::cat(&[chunk, pad], 1);
+                }
+                stem_inputs.push(chunk);
+                stem_tokens.push(Self::feat_extract_output_length(frames));
+                count += 1;
+            }
+            chunks_per_mel.push(count);
         }
 
-        if tail_frames > 0 {
-            let start = (num_full_chunks * chunk_size) as i64;
-            let tail_mel = mel_features.narrow(1, start, tail_frames as i64);
-            let pad_frames = chunk_size - tail_frames;
-            let pad = Tensor::zeros(
-                &[mel_features.size()[0], pad_frames as i64],
-                DType::Float32,
-                device,
+        let mut chunk_embeds = Vec::with_capacity(stem_inputs.len());
+        for (inputs, tokens) in stem_inputs
+            .chunks(STEM_BATCH_CHUNKS)
+            .zip(stem_tokens.chunks(STEM_BATCH_CHUNKS))
+        {
+            let embeds = self.stem(inputs);
+            embeds.eval();
+            for (i, &valid) in tokens.iter().enumerate() {
+                chunk_embeds.push(embeds.get(i as i64).narrow(0, 0, valid as i64));
+            }
+        }
+
+        let mut windows = Vec::new();
+        let mut windows_per_mel = Vec::with_capacity(mels.len());
+        let mut first_chunk = 0;
+        for &count in &chunks_per_mel {
+            let embeds = &chunk_embeds[first_chunk..first_chunk + count];
+            let tokens = &stem_tokens[first_chunk..first_chunk + count];
+            first_chunk += count;
+            let flattened = Tensor::cat(embeds, 0);
+            let ranges = token_window_ranges(tokens, chunks_per_window);
+            windows_per_mel.push(ranges.len());
+            windows.extend(
+                ranges
+                    .into_iter()
+                    .map(|range| flattened.narrow(0, range.start as i64, range.len() as i64)),
             );
-            let padded_mel = Tensor::cat(&[tail_mel, pad], 1).unsqueeze(0);
-            chunk_mels.push(padded_mel);
-            chunk_valid_tokens.push(Self::feat_extract_output_length(tail_frames));
         }
 
-        // Batch all chunks: (num_chunks, 1, mel_bins, chunk_size)
-        let batched = Tensor::cat(&chunk_mels, 0).unsqueeze(1);
+        let mut encoded = Vec::with_capacity(windows.len());
+        for group in windows.chunks(WINDOW_BATCH) {
+            encoded.extend(self.encode_windows(group));
+        }
 
-        // Process all chunks through Conv2d stem as a batch
+        let mut outputs = Vec::with_capacity(mels.len());
+        let mut encoded = encoded.into_iter();
+        for count in windows_per_mel {
+            let parts: Vec<Tensor> = encoded.by_ref().take(count).collect();
+            outputs.push(Tensor::cat(&parts, 0));
+        }
+        outputs
+    }
+
+    /// Conv stem over `(mel_bins, chunk_size)` chunks, returning
+    /// `(chunks, tokens_per_chunk, d_model)` with positions added.
+    fn stem(&self, chunks: &[Tensor]) -> Tensor {
+        let batched = Tensor::stack(chunks, 0).unsqueeze(1);
         let x = self.conv2d1.forward(&batched).gelu();
         let x = self.conv2d2.forward(&x).gelu();
         let x = self.conv2d3.forward(&x).gelu();
-
-        // Reshape: (b, channels, freq, time) -> (b, time, channels*freq)
         let (b, c, f, t) = x.size4();
-        let reshaped = x
+        let x = x
             .permute(&[0, 3, 1, 2])
             .contiguous()
             .reshape(&[b, t, c * f]);
-        let conv_out = self.conv_out.forward(&reshaped);
+        let x = self.conv_out.forward(&x);
+        x + self.positional_embedding.narrow(0, 0, t).unsqueeze(0)
+    }
 
-        // Add positional embedding
-        let pos_emb = self.positional_embedding.narrow(0, 0, t).unsqueeze(0);
-        let conv_out = conv_out + pos_emb;
+    /// Runs independent `(tokens, d_model)` windows through the transformer
+    /// and output projection as one right-padded batch.
+    fn encode_windows(&self, windows: &[Tensor]) -> Vec<Tensor> {
+        let lengths: Vec<i64> = windows.iter().map(|window| window.size()[0]).collect();
+        let longest = *lengths.iter().max().expect("at least one window");
+        let padded: Vec<Tensor> = windows
+            .iter()
+            .zip(&lengths)
+            .map(|(window, &len)| {
+                if len == longest {
+                    return window.shallow_clone();
+                }
+                let pad = Tensor::zeros(
+                    &[longest - len, window.size()[1]],
+                    window.kind(),
+                    window.device(),
+                );
+                Tensor::cat(&[window.shallow_clone(), pad], 0)
+            })
+            .collect();
+        let mut hidden = Tensor::stack(&padded, 0);
+        let mask = lengths.iter().any(|&len| len < longest).then(|| {
+            Tensor::from_slice_f32(&padding_mask(&lengths, longest))
+                .reshape(&[lengths.len() as i64, 1, 1, longest])
+                .to_dtype(hidden.kind())
+                .to_device(hidden.device())
+        });
 
-        // Extract valid tokens per chunk, concatenate into flat sequence
-        let mut all_valid: Vec<Tensor> = Vec::new();
-        for (i, &valid) in chunk_valid_tokens.iter().enumerate() {
-            let chunk_tokens = conv_out.get(i as i64).narrow(0, 0, valid as i64);
-            all_valid.push(chunk_tokens);
+        for layer in &self.layers {
+            hidden = layer.forward(&hidden, mask.as_ref());
         }
-
-        // The reference block-diagonal mask makes windows independent. Run the
-        // same windows as separate sequences instead, keeping the largest
-        // attention score tensor bounded by one inference window rather than
-        // allocating a total_tokens x total_tokens mask and score tensor.
-        let flattened = Tensor::cat(&all_valid, 0);
-        let chunk_size = self.config.n_window * 2;
-        let chunks_per_window = self.config.n_window_infer / chunk_size;
-        let window_ranges = token_window_ranges(&chunk_valid_tokens, chunks_per_window);
-        let mut encoded_windows = Vec::with_capacity(window_ranges.len());
-
-        for range in window_ranges {
-            let mut window = flattened
-                .narrow(0, range.start as i64, range.len() as i64)
-                .unsqueeze(0);
-
-            for layer in &self.layers {
-                window = layer.forward(&window, None);
-            }
-
-            // MLX is lazy. Materializing at the natural window boundary keeps
-            // graphs and intermediate attention activations window-bounded.
-            window.eval();
-            encoded_windows.push(window.squeeze_dim(0));
-        }
-
-        // Add the batch dimension back for the token-wise output projection.
-        let hidden = Tensor::cat(&encoded_windows, 0).unsqueeze(0);
-
-        // Output projection: LN -> Linear -> GELU -> Linear
         let hidden = self.ln_post.forward(&hidden);
         let hidden = self.proj1.forward(&hidden).gelu();
         let hidden = self.proj2.forward(&hidden);
+        // MLX is lazy. Materializing per batch keeps graphs and attention
+        // activations bounded by one batch of windows.
+        hidden.eval();
 
-        // Remove batch dim: (num_tokens, output_dim)
-        hidden.squeeze_dim(0)
+        lengths
+            .iter()
+            .enumerate()
+            .map(|(i, &len)| hidden.get(i as i64).narrow(0, 0, len))
+            .collect()
     }
 
     /// Compute output token count for a given number of input frames through 3x Conv2d.
@@ -199,6 +244,16 @@ impl AudioEncoder {
         }
         total
     }
+}
+
+/// Additive key mask for right-padded windows, `lengths.len() x longest`.
+fn padding_mask(lengths: &[i64], longest: i64) -> Vec<f32> {
+    lengths
+        .iter()
+        .flat_map(|&len| {
+            (0..longest).map(move |key| if key < len { 0.0 } else { f32::NEG_INFINITY })
+        })
+        .collect()
 }
 
 /// Convert chunk boundaries into contiguous token ranges for independent
@@ -231,7 +286,16 @@ fn token_window_ranges(
 
 #[cfg(test)]
 mod tests {
-    use super::token_window_ranges;
+    use super::{padding_mask, token_window_ranges};
+
+    #[test]
+    fn padding_mask_hides_keys_past_each_window() {
+        let ninf = f32::NEG_INFINITY;
+        assert_eq!(
+            padding_mask(&[3, 1], 3),
+            vec![0.0, 0.0, 0.0, 0.0, ninf, ninf]
+        );
+    }
 
     #[test]
     fn token_windows_follow_chunk_groups_and_keep_tail() {
