@@ -360,7 +360,7 @@ export function TaskManagerPanel({
   transcribedFileCount,
   models,
   taskDraft,
-  draftModel,
+  downloadModelTitles,
   canConfirmTasks,
   isConfirmingTasks,
   isDownloading,
@@ -385,7 +385,7 @@ export function TaskManagerPanel({
   transcribedFileCount: number;
   models: ModelStatus[];
   taskDraft: TaskDraft;
-  draftModel: ModelStatus | undefined;
+  downloadModelTitles: string[];
   canConfirmTasks: boolean;
   isConfirmingTasks: boolean;
   isDownloading: boolean;
@@ -406,8 +406,11 @@ export function TaskManagerPanel({
   onRetryTask: (taskId: string) => void;
   cancellingTaskId: string | null;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { _ } = useLinguiRuntime();
+  const downloadModelNames = new Intl.ListFormat(i18n.locale, {
+    type: "conjunction",
+  }).format(downloadModelTitles);
   const setDraftOption = <K extends keyof OptionsState>(
     key: K,
     value: OptionsState[K],
@@ -871,9 +874,10 @@ export function TaskManagerPanel({
               <Trans>下載模型</Trans>
             </DialogTitle>
             <DialogDescription>
-              {draftModel ? (
+              {downloadModelTitles.length > 0 ? (
                 <Trans>
-                  新增任務需要先下載 {draftModel.title}；完成後會自動加入佇列。
+                  新增任務需要先下載 {downloadModelNames}
+                  ；完成後會自動加入佇列。
                 </Trans>
               ) : (
                 <Trans>新增任務需要先下載模型；完成後會自動加入佇列。</Trans>

@@ -161,7 +161,7 @@ function App() {
               transcribedFileCount={workspace.transcribedFileCount}
               models={workspace.transcriptionModels}
               taskDraft={workspace.taskDraft}
-              draftModel={workspace.draftModel}
+              downloadModelTitles={workspace.taskDownloadModelTitles}
               canConfirmTasks={workspace.canConfirmTasks}
               isConfirmingTasks={workspace.isConfirmingTasks}
               isDownloading={workspace.isDownloading}

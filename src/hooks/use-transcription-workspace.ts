@@ -357,6 +357,9 @@ export function useTranscriptionWorkspace() {
   const [isConfirmingTasks, setIsConfirmingTasks] = useState(false);
   const [isTaskModelDownloadDialogOpen, setTaskModelDownloadDialogOpen] =
     useState(false);
+  const [taskDownloadModelTitles, setTaskDownloadModelTitles] = useState<
+    string[]
+  >([]);
   const [taskModelDownloadError, setTaskModelDownloadError] = useState<
     string | null
   >(null);
@@ -953,6 +956,13 @@ export function useTranscriptionWorkspace() {
     );
     const needsSpeakerDiarizer =
       taskDraft.options.diarizeSpeakers && !speakerDiarizer?.installed;
+    const missingModels = [
+      draftModel.installed ? undefined : draftModel,
+      needsForcedAligner && !forcedAligner?.installed
+        ? forcedAligner
+        : undefined,
+      needsSpeakerDiarizer ? speakerDiarizer : undefined,
+    ].filter((model) => model !== undefined);
     const needsDownload =
       !draftModel.installed ||
       (needsForcedAligner && !forcedAligner?.installed) ||
@@ -960,6 +970,7 @@ export function useTranscriptionWorkspace() {
     setIsConfirmingTasks(true);
     setTaskModelDownloadError(null);
     if (needsDownload) {
+      setTaskDownloadModelTitles(missingModels.map((model) => model.title));
       setTaskModelDownloadDialogOpen(true);
     }
 
@@ -1121,6 +1132,7 @@ export function useTranscriptionWorkspace() {
     isConfirmingTasks,
     isTaskModelDownloadDialogOpen,
     taskModelDownloadError,
+    taskDownloadModelTitles,
     deletingModelId,
     cancellingTaskId,
     isTranscribing,
