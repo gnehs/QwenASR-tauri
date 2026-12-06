@@ -196,7 +196,7 @@ pub fn run() {
             let window_builder = window_builder
                 .title_bar_style(TitleBarStyle::Overlay)
                 .hidden_title(true)
-                .traffic_light_position(LogicalPosition::new(14.0, 25.0));
+                .traffic_light_position(LogicalPosition::new(14.0, 26.0));
 
             let window = window_builder.build()?;
 
