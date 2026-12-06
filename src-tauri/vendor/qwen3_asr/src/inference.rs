@@ -1,5 +1,6 @@
 use crate::tensor::{Device, Tensor};
 use anyhow::{Context, Result};
+use std::cmp::Reverse;
 use std::collections::VecDeque;
 use std::ops::Range;
 use std::path::Path;
@@ -221,6 +222,7 @@ impl AsrInference {
             &sin,
             &mut kv_cache,
             PREFILL_BLOCK_SIZE,
+            &[0],
         );
         // Eval prefill output to materialize computation graph before decode loop
         logits.eval();
@@ -458,21 +460,40 @@ impl AsrInference {
         let mut next_inputs = vec![0i64; slots];
         let mut next_chunk = 0;
         let mut encoded = VecDeque::new();
+        let mut prefilled = VecDeque::new();
 
         loop {
             for slot in 0..slots {
-                while rows[slot].is_none() && (!encoded.is_empty() || next_chunk < chunk_count) {
-                    if encoded.is_empty() {
-                        let indices = next_chunk..chunk_count.min(next_chunk + slots);
-                        next_chunk = indices.end;
-                        encoded =
-                            self.encode_chunks(indices, &mut load_chunk, context, language)?;
+                while rows[slot].is_none()
+                    && (!prefilled.is_empty() || !encoded.is_empty() || next_chunk < chunk_count)
+                {
+                    if prefilled.is_empty() {
+                        if encoded.is_empty() {
+                            let indices = next_chunk..chunk_count.min(next_chunk + slots);
+                            next_chunk = indices.end;
+                            encoded =
+                                self.encode_chunks(indices, &mut load_chunk, context, language)?;
+                            // Longest first: similar lengths prefill together
+                            // with little padding, and short chunks, not long
+                            // ones, are left for the file's last decoder steps.
+                            encoded
+                                .make_contiguous()
+                                .sort_by_key(|chunk| Reverse(chunk.prompt.seq_len));
+                        }
+                        let lens: Vec<usize> =
+                            encoded.iter().map(|chunk| chunk.prompt.seq_len).collect();
+                        let group = encoded.drain(..prefill_group_len(&lens)).collect();
+                        prefilled = self.prefill_rows(group, &mut rope)?;
                     }
-                    let Some(chunk) = encoded.pop_front() else {
+                    let Some(PrefilledRow {
+                        mut row,
+                        cache: row_cache,
+                        first_token,
+                    }) = prefilled.pop_front()
+                    else {
                         break;
                     };
-                    let index = chunk.index;
-                    let (mut row, row_cache, first_token) = self.prefill_row(chunk, &mut rope)?;
+                    let index = row.index;
                     let shift = cache.insert_row(slot, slots, &row_cache);
                     for other in rows.iter_mut().flatten() {
                         other.start += shift;
@@ -609,40 +630,85 @@ impl AsrInference {
             .collect()
     }
 
-    /// Prefills one encoded chunk on its own, returning its decode state, its
-    /// single-row cache and its first generated token.
-    fn prefill_row(
+    /// Prefills `chunks` together, left-padded so every prompt ends on the
+    /// same column, and returns each one's decode state, single-row cache and
+    /// first generated token. Short prompts alone leave the GPU underused.
+    fn prefill_rows(
         &self,
-        chunk: EncodedChunk,
+        chunks: Vec<EncodedChunk>,
         rope: &mut RopeTable,
-    ) -> Result<(DecodeRow, KvCache, i64)> {
-        let EncodedChunk {
-            index,
-            prompt,
-            mut timings,
-        } = chunk;
+    ) -> Result<VecDeque<PrefilledRow>> {
         let prefill_started = Instant::now();
-        rope.ensure(self, prompt.seq_len + MAX_NEW_TOKENS);
-        let mut row_cache =
+        let longest = chunks
+            .iter()
+            .map(|chunk| chunk.prompt.seq_len)
+            .max()
+            .expect("at least one chunk");
+        rope.ensure(self, longest + MAX_NEW_TOKENS);
+        let padding: Vec<i64> = chunks
+            .iter()
+            .map(|chunk| (longest - chunk.prompt.seq_len) as i64)
+            .collect();
+        let hidden: Vec<Tensor> = chunks
+            .iter()
+            .zip(&padding)
+            .map(|(chunk, &pad)| {
+                let states = &chunk.prompt.hidden_states;
+                if pad == 0 {
+                    return states.shallow_clone();
+                }
+                let mut shape = states.size();
+                shape[1] = pad;
+                let zeros = Tensor::zeros(&shape, states.kind(), states.device());
+                Tensor::cat(&[zeros, states.shallow_clone()], 1)
+            })
+            .collect();
+        let positions: Vec<i64> = padding
+            .iter()
+            .flat_map(|&pad| (0..longest as i64).map(move |column| (column - pad).max(0)))
+            .collect();
+        let positions =
+            Tensor::from_slice_i64(&positions).reshape(&[chunks.len() as i64, longest as i64]);
+        let mut batch_cache =
             KvCache::new(self.config.thinker_config.text_config.num_hidden_layers);
         let logits = self.text_decoder.prefill_last_token(
-            &prompt.hidden_states,
-            &rope.cos.narrow(0, 0, prompt.seq_len as i64),
-            &rope.sin.narrow(0, 0, prompt.seq_len as i64),
-            &mut row_cache,
+            &Tensor::cat(&hidden, 0),
+            &Tensor::embedding(&rope.cos, &positions),
+            &Tensor::embedding(&rope.sin, &positions),
+            &mut batch_cache,
             PREFILL_BLOCK_SIZE,
+            &padding,
         );
-        let first_token = logits.argmax(-1, false).to_vec_i64()[0];
-        timings.prefill_ms = prefill_started.elapsed().as_millis();
-        let row = DecodeRow {
-            index,
-            start: 0,
-            prompt_len: prompt.seq_len,
-            ids: Vec::new(),
-            duration_seconds: prompt.duration_seconds,
-            timings,
-        };
-        Ok((row, row_cache, first_token))
+        let first_tokens = logits.squeeze_dim(1).argmax(-1, false).to_vec_i64();
+        let prefill_ms = prefill_started.elapsed().as_millis();
+
+        let total_tokens: usize = chunks.iter().map(|chunk| chunk.prompt.seq_len).sum();
+        Ok(chunks
+            .into_iter()
+            .zip(padding)
+            .zip(first_tokens)
+            .enumerate()
+            .map(|(i, ((chunk, pad), first_token))| {
+                let EncodedChunk {
+                    index,
+                    prompt,
+                    mut timings,
+                } = chunk;
+                timings.prefill_ms = prefill_ms * prompt.seq_len as u128 / total_tokens as u128;
+                PrefilledRow {
+                    row: DecodeRow {
+                        index,
+                        start: 0,
+                        prompt_len: prompt.seq_len,
+                        ids: Vec::new(),
+                        duration_seconds: prompt.duration_seconds,
+                        timings,
+                    },
+                    cache: batch_cache.row(i, pad),
+                    first_token,
+                }
+            })
+            .collect())
     }
 
     fn finish_row(
@@ -739,6 +805,39 @@ struct EncodedPrompt {
     hidden_states: Tensor,
     seq_len: usize,
     duration_seconds: f64,
+}
+
+/// A prefilled chunk waiting for a decode slot.
+struct PrefilledRow {
+    row: DecodeRow,
+    cache: KvCache,
+    first_token: i64,
+}
+
+/// Most prompts prefilled in one batch. Per-row cost stops falling at about
+/// 4 to 8 rows on M5 Pro.
+const PREFILL_BATCH: usize = 8;
+/// Padding may add at most this fraction of the group's real tokens.
+const PREFILL_PADDING_LIMIT: f64 = 0.25;
+
+/// How many prompts from the front of `lens` to prefill together: up to
+/// [`PREFILL_BATCH`], stopping before left-padding to the longest would add
+/// more than [`PREFILL_PADDING_LIMIT`] of the real tokens. At least one when
+/// `lens` is not empty.
+fn prefill_group_len(lens: &[usize]) -> usize {
+    let mut longest = 0;
+    let mut real = 0;
+    for (count, &len) in lens.iter().take(PREFILL_BATCH).enumerate() {
+        let next_longest = longest.max(len);
+        let next_real = real + len;
+        let padding = next_longest * (count + 1) - next_real;
+        if count > 0 && padding as f64 > PREFILL_PADDING_LIMIT * next_real as f64 {
+            return count;
+        }
+        longest = next_longest;
+        real = next_real;
+    }
+    lens.len().min(PREFILL_BATCH)
 }
 
 /// A chunk whose prompt is encoded and waiting for a decode slot.
@@ -1001,6 +1100,16 @@ mod tests {
         assert_eq!(snapshot.language, "forced");
         assert_eq!(snapshot.text, "hello");
         assert_eq!(snapshot.generated_tokens, 1);
+    }
+
+    #[test]
+    fn prefill_groups_stop_before_padding_grows_too_large() {
+        assert_eq!(prefill_group_len(&[]), 0);
+        assert_eq!(prefill_group_len(&[300]), 1);
+        assert_eq!(prefill_group_len(&[100; 12]), PREFILL_BATCH);
+        // 120 + 100 pads 20 of 220 real tokens; then 40 would pad 200 of 260.
+        assert_eq!(prefill_group_len(&[120, 100, 40, 40]), 2);
+        assert_eq!(prefill_group_len(&[400, 40, 400]), 1);
     }
 
     #[test]

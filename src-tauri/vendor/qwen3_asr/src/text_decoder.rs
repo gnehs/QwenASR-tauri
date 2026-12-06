@@ -44,6 +44,17 @@ impl KvCache {
         shift
     }
 
+    /// Batch row `index` from column `start` on, as a single-row cache.
+    pub fn row(&self, index: usize, start: i64) -> KvCache {
+        KvCache {
+            layers: self
+                .layers
+                .iter()
+                .map(|layer| layer.row(index as i64, start))
+                .collect(),
+        }
+    }
+
     /// Discards the first `columns` columns of every row.
     pub fn drop_leading(&mut self, columns: i64) {
         for layer in &mut self.layers {
@@ -151,6 +162,12 @@ impl TextDecoder {
     /// tokens. This is mathematically equivalent to one full causal prefill,
     /// but bounds query activations to `block_size` and avoids a full square
     /// causal mask.
+    ///
+    /// `padding[i]` is how many leading positions of batch row `i` are
+    /// padding: those keys stay hidden from the row's real tokens, so prompts
+    /// of different lengths can prefill together left-padded, all ending on
+    /// the last column. `cos`/`sin` are `[seq_len, head_dim]` shared by every
+    /// row, or `[rows, seq_len, head_dim]`.
     pub fn prefill_last_token(
         &self,
         hidden_states: &Tensor,
@@ -158,23 +175,42 @@ impl TextDecoder {
         sin: &Tensor,
         kv_cache: &mut KvCache,
         block_size: usize,
+        padding: &[i64],
     ) -> Tensor {
         assert!(block_size > 0, "prefill block size must be positive");
+        let rows = hidden_states.size()[0];
         let seq_len = hidden_states.size()[1];
         assert!(seq_len > 0, "prefill requires at least one token");
-        assert_eq!(cos.size()[0], seq_len, "cos positions must match prompt");
-        assert_eq!(sin.size()[0], seq_len, "sin positions must match prompt");
+        assert_eq!(padding.len() as i64, rows, "one padding per row");
+        let position_axis = cos.dim() as i64 - 2;
+        assert_eq!(
+            cos.size()[position_axis as usize],
+            seq_len,
+            "cos positions must match prompt"
+        );
+        assert_eq!(
+            sin.size()[position_axis as usize],
+            seq_len,
+            "sin positions must match prompt"
+        );
+        let padded = padding.iter().any(|&pad| pad > 0);
 
         let mut block_start = 0;
         loop {
             let block_len = std::cmp::min(block_size as i64, seq_len - block_start);
             let block_end = block_start + block_len;
             let block_hidden = hidden_states.narrow(1, block_start, block_len);
-            let block_cos = cos.narrow(0, block_start, block_len);
-            let block_sin = sin.narrow(0, block_start, block_len);
+            let block_cos = cos.narrow(position_axis, block_start, block_len);
+            let block_sin = sin.narrow(position_axis, block_start, block_len);
             let past_len = kv_cache.seq_len();
-            let mask = create_causal_mask(block_len, past_len, hidden_states.device())
-                .to_dtype(hidden_states.kind());
+            let mask = if padded {
+                Tensor::from_slice_f32(&padded_causal_mask(padding, past_len, block_len))
+                    .reshape(&[rows, 1, block_len, past_len + block_len])
+                    .to_device(hidden_states.device())
+            } else {
+                create_causal_mask(block_len, past_len, hidden_states.device())
+            }
+            .to_dtype(hidden_states.kind());
             let hidden =
                 self.forward_layers(&block_hidden, &block_cos, &block_sin, kv_cache, Some(&mask));
 
@@ -224,6 +260,26 @@ impl TextDecoder {
     }
 }
 
+/// Causal mask for left-padded rows, `rows x block_len x (past_len + block_len)`.
+/// A padding query sees only itself, so no softmax row is fully masked.
+fn padded_causal_mask(padding: &[i64], past_len: i64, block_len: i64) -> Vec<f32> {
+    let columns = past_len + block_len;
+    padding
+        .iter()
+        .flat_map(|&pad| {
+            (past_len..columns).flat_map(move |query| {
+                (0..columns).map(move |key| {
+                    if key == query || (key <= query && key >= pad) {
+                        0.0
+                    } else {
+                        f32::NEG_INFINITY
+                    }
+                })
+            })
+        })
+        .collect()
+}
+
 /// Create a causal attention mask.
 pub fn create_causal_mask(seq_len: i64, past_len: i64, device: Device) -> Tensor {
     let total_len = past_len + seq_len;
@@ -240,6 +296,22 @@ pub fn create_causal_mask(seq_len: i64, past_len: i64, device: Device) -> Tensor
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn padded_mask_hides_padding_from_real_tokens() {
+        let ninf = f32::NEG_INFINITY;
+        // One row with two padding positions, three columns in one block.
+        assert_eq!(
+            padded_causal_mask(&[2], 0, 3),
+            vec![
+                0.0, ninf, ninf, // padding sees itself
+                ninf, 0.0, ninf, // padding sees itself
+                ninf, ninf, 0.0, // first real token
+            ]
+        );
+        // Second block of a padded row: cached padding stays hidden.
+        assert_eq!(padded_causal_mask(&[1], 2, 1), vec![ninf, 0.0, 0.0]);
+    }
 
     #[cfg(feature = "tch-backend")]
     #[test]

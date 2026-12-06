@@ -60,8 +60,9 @@ LibriSpeech, fixed batches of 32 ran 442 decoder steps with 41% of rows doing
 useful work; continuous batching needs about 215.
 
 When a slot needs a chunk and none is waiting, the next `slots` chunks are
-encoded together (see "Batched audio encoder"); each then prefills on its own.
-`KvCache::insert_row` writes a prefilled chunk's cache into the
+encoded together (see "Batched audio encoder") and prefilled in small groups
+(see "Batched prefill"). `KvCache::insert_row` writes a prefilled chunk's
+cache into the
 batch so it ends at the current write column. All rows share write columns,
 so each occupies a suffix of the cache and an additive mask hides the columns
 before its start. A prompt longer than the columns written so far moves every
@@ -143,3 +144,30 @@ whole file from 23.4 s to 17.9 s; peak memory rose about 0.2 to 0.6 GB across
 the 0.6B, 1.7B int8 and 1.7B BF16 models. Padded batches round differently,
 and the 1.7B int8 transcript changed in one word and six punctuation marks of
 4,634 words.
+
+## Batched prefill
+
+A chunk's prompt averages about 140 tokens, too few to keep the GPU busy: on
+an M5 Pro, prefilling one 150-token prompt of the 1.7B model took 34 ms with
+8-bit weights and 62 ms in BF16, while 4 to 8 prompts prefilled together cost
+about 22 ms each in both. `TextDecoder::prefill_last_token` takes a batch of
+left-padded prompts, with a per-row `padding` count. A causal mask hides each
+row's padding keys from its real tokens; a padding query sees only itself, so
+no softmax row is fully masked. Each row's RoPE positions start at its first
+real token.
+
+Left padding ends every prompt on the same column, which is how the
+continuous batch lays rows out, so `KvCache::row` hands each row its slice of
+the batched cache for `insert_row`. Each batch of encoded chunks is sorted
+longest first, and up to 8 consecutive prompts prefill together while padding
+adds at most a quarter of their real tokens. Neighbouring chunks differ too
+much in length to group in file order. Longest first also leaves short chunks,
+not long ones, for the file's last decoder steps: in file order, grouping left
+the long outliers for last, raising the decoder steps on 32 minutes of
+LibriSpeech from 210 to 235; sorted, it took 199.
+
+Chunks therefore start decoding out of file order within each batch of
+`slots`. The app already holds finished chunks until every earlier one is in.
+On that file, with the machine otherwise busy, 1.7B BF16 prefill fell from
+13.1 s to 6.7 s, 0.6B int8 from 3.5 s to 2.6 s, and 1.7B int8 by 0.2 to 1.7 s
+across runs.

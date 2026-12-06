@@ -287,6 +287,21 @@ impl LayerKvCache {
         self.offset
     }
 
+    /// Batch row `index` from column `start` on, as a single-row cache.
+    pub(crate) fn row(&self, index: i64, start: i64) -> Self {
+        let len = self.offset - start;
+        let slice = |cached: &Option<Tensor>| {
+            cached
+                .as_ref()
+                .map(|cached| cached.narrow(0, index, 1).narrow(2, start, len))
+        };
+        Self {
+            keys: slice(&self.keys),
+            values: slice(&self.values),
+            offset: len,
+        }
+    }
+
     /// Moves every row `columns` to the right, leaving zeros in front.
     pub(crate) fn shift_right(&mut self, columns: i64) {
         self.relayout(self.offset + columns, 0, columns, self.offset);

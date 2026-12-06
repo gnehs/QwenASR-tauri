@@ -135,7 +135,7 @@ const ASR_LANGUAGES: &[&str] = &[
 
 pub type CancellationToken = Arc<AtomicBool>;
 
-trait ProgressEmitter {
+trait ProgressEmitter: Sync {
     fn send(&self, progress: TranscriptionProgress);
 
     fn streams_partial_transcript(&self) -> bool {
@@ -324,8 +324,6 @@ fn transcribe_file_inner(
 
     let device = default_device();
     let mut memory_guard = MlxTaskMemoryGuard::new();
-    let engine = load_engine_for_task(&model_path, device, request.options.asr_precision)?;
-    check_cancelled(cancel)?;
     let asr_range_end = if use_forced_aligner {
         progress_between(
             TRANSCRIPTION_WORK_START_PERCENT,
@@ -339,7 +337,32 @@ fn transcribe_file_inner(
             TRANSCRIBE_PHASE_END_WITHOUT_ALIGNMENT,
         )
     };
-    let mut pending = transcribe_with_context(
+    // Audio decoding and VAD use only the CPU, so they run while the model
+    // loads instead of after it.
+    let (engine, speech) = thread::scope(|scope| {
+        let speech = scope.spawn(|| {
+            prepare_speech(
+                app,
+                started,
+                &request.audio_path,
+                &request.options,
+                1,
+                1,
+                TRANSCRIPTION_WORK_START_PERCENT,
+                asr_range_end,
+                cancel,
+            )
+        });
+        let engine = load_engine_for_task(&model_path, device, request.options.asr_precision);
+        let speech = speech
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        (engine, speech)
+    });
+    let engine = engine?;
+    let speech = speech?;
+    check_cancelled(cancel)?;
+    let mut pending = transcribe_speech(
         app,
         started,
         &engine,
@@ -350,6 +373,7 @@ fn transcribe_file_inner(
         1,
         TRANSCRIPTION_WORK_START_PERCENT,
         asr_range_end,
+        speech,
         cancel,
     )?;
     pending.range_start = if use_forced_aligner {
@@ -1236,6 +1260,58 @@ fn transcribe_with_context(
     range_end: f64,
     cancel: &CancellationToken,
 ) -> AppResult<PendingTranscription> {
+    let speech = prepare_speech(
+        app,
+        progress_started,
+        audio_path,
+        options,
+        file_index,
+        total_files,
+        range_start,
+        range_end,
+        cancel,
+    )?;
+    transcribe_speech(
+        app,
+        progress_started,
+        engine,
+        model_path,
+        audio_path,
+        options,
+        file_index,
+        total_files,
+        range_start,
+        range_end,
+        speech,
+        cancel,
+    )
+}
+
+/// A file decoded, normalized and split into speech chunks, ready for ASR.
+struct PreparedSpeech {
+    started: Instant,
+    prepared_audio: audio::PreparedAudio,
+    normalized_samples: Vec<i16>,
+    chunks: Vec<vad::AudioRange>,
+    total_chunk_audio_ms: u64,
+    skipped_silence_ms: u64,
+    timings: TranscriptionTimings,
+}
+
+/// Audio decoding and voice activity detection. Uses only the CPU, so it can
+/// run while the ASR model loads.
+#[allow(clippy::too_many_arguments)]
+fn prepare_speech(
+    app: &dyn ProgressEmitter,
+    progress_started: Instant,
+    audio_path: &str,
+    options: &TranscribeOptions,
+    file_index: usize,
+    total_files: usize,
+    range_start: f64,
+    range_end: f64,
+    cancel: &CancellationToken,
+) -> AppResult<PreparedSpeech> {
     check_cancelled(cancel)?;
     let started = Instant::now();
     let mut timings = TranscriptionTimings::default();
@@ -1315,9 +1391,42 @@ fn transcribe_with_context(
     )?;
     check_cancelled(cancel)?;
     timings.vad_ms = vad_started.elapsed().as_millis();
-    let chunks = vad_analysis.chunks;
-    let total_chunk_audio_ms = vad_analysis.chunk_audio_ms.max(1);
-    let skipped_silence_ms = vad_analysis.skipped_silence_ms;
+    Ok(PreparedSpeech {
+        started,
+        prepared_audio,
+        normalized_samples,
+        chunks: vad_analysis.chunks,
+        total_chunk_audio_ms: vad_analysis.chunk_audio_ms.max(1),
+        skipped_silence_ms: vad_analysis.skipped_silence_ms,
+        timings,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn transcribe_speech(
+    app: &dyn ProgressEmitter,
+    progress_started: Instant,
+    engine: &AsrInference,
+    model_path: &Path,
+    audio_path: &str,
+    options: &TranscribeOptions,
+    file_index: usize,
+    total_files: usize,
+    range_start: f64,
+    range_end: f64,
+    speech: PreparedSpeech,
+    cancel: &CancellationToken,
+) -> AppResult<PendingTranscription> {
+    let PreparedSpeech {
+        started,
+        prepared_audio,
+        normalized_samples,
+        chunks,
+        total_chunk_audio_ms,
+        skipped_silence_ms,
+        timings,
+    } = speech;
+    check_cancelled(cancel)?;
     let total_chunks = chunks.len();
     let total_asr_work_ms = total_chunk_work_ms(&chunks);
     let vad_message = if !options.auto_skip_non_speech {
