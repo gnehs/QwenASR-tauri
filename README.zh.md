@@ -21,9 +21,9 @@
 
 ## 為什麼選 QwenASR Studio
 
-- **轉錄速度快。** 在 M5 Pro 上，32 分鐘的錄音最快約 12 秒完成；跑同一個 Qwen3-ASR 1.7B 模型約 18 秒，速度是其他 Mac App 的三倍以上。[看測試數據。](#速度)
+- **轉錄速度快。** 在 M5 Pro 上，32 分鐘的錄音最快約 11 秒完成；跑同一個 Qwen3-ASR 1.7B 模型約 16 秒，速度是其他 Mac App 的三倍以上。[看測試數據。](#速度)
 - **資料不離開電腦。** 音訊、影片與逐字稿都在本機處理，不會上傳到雲端。
-- **支援多國語言與方言。** 涵蓋 30 種語言與 22 種中文方言，在 LibriSpeech test-clean 測試中字詞錯誤率低至 1.34%。
+- **支援多國語言與方言。** 涵蓋 30 種語言與 22 種中文方言，在 LibriSpeech test-clean 測試中字詞錯誤率低至 1.27%。
 - **支援字幕與多種格式。** 可輸出逐字時間軸精準的 `.srt` 字幕，也能匯出 `.txt` 與 `.json`。
 - **批次處理與時間預估。** 一次加入多個檔案後，系統會依據你這台 Mac 的處理速度估算剩餘時間。
 - **依需求調整速度與品質。** 每個任務都能選擇「最快」、「快速」、「均衡」或「最高品質」。
@@ -37,14 +37,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/benchmark-zh-Hant-dark.svg">
-  <img src="docs/charts/benchmark-zh-Hant-light.svg" alt="32 分鐘錄音整段轉錄時間的長條圖。QwenASR Studio 需要 12 到 28 秒；Whisper Transcription 需要 63 與 82 秒；speech-swift 需要 85 與 103 秒。">
+  <img src="docs/charts/benchmark-zh-Hant-light.svg" alt="32 分鐘錄音整段轉錄時間的長條圖。QwenASR Studio 需要 11 到 23 秒；Whisper Transcription 需要 63 與 82 秒；speech-swift 需要 85 與 103 秒。">
 </picture>
 
 | 工具與模型                                                         |      時間 |       速度 | 字詞錯誤率 |
 | ------------------------------------------------------------------ | --------: | ---------: | ---------: |
-| **QwenASR Studio**，0.6B 8-bit（最快）                             | **12 秒** | **155 倍** |      1.66% |
-| **QwenASR Studio**，1.7B 8-bit（均衡）                             | **18 秒** | **105 倍** |      1.34% |
-| **QwenASR Studio**，1.7B 完整精度（最高品質）                      |     28 秒 |      69 倍 |      1.38% |
+| **QwenASR Studio**，0.6B 8-bit（最快）                             | **11 秒** | **173 倍** |      1.68% |
+| **QwenASR Studio**，1.7B 8-bit（均衡）                             | **16 秒** | **121 倍** |      1.27% |
+| **QwenASR Studio**，1.7B 完整精度（最高品質）                      |     23 秒 |      85 倍 |      1.34% |
 | Whisper Transcription，Qwen3-ASR 1.7B ≈6-bit                       |     63 秒 |      30 倍 |      1.29% |
 | Whisper Transcription，Whisper Large v3 Turbo 16-bit               |     82 秒 |      23 倍 |      1.42% |
 | [speech-swift](https://github.com/soniqo/speech-swift)，1.7B 5-bit |     85 秒 |      23 倍 |      1.99% |
