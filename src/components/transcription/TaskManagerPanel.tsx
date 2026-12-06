@@ -580,9 +580,6 @@ export function TaskManagerPanel({
                       ) : null}
                     </div>
                   ) : null}
-                  <p className="m-0 text-center text-sm/relaxed text-muted-foreground">
-                    <Trans>支援 FFmpeg 可處理且包含音訊流的音訊與視訊檔</Trans>
-                  </p>
                 </Empty>
               )}
             </ScrollArea>
