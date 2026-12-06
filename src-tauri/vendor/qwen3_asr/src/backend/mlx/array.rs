@@ -153,6 +153,10 @@ impl MlxArray {
     }
 
     // -- Evaluation and data access --
+    //
+    // MLX's item and data accessors reinterpret the buffer as the requested
+    // type without converting it, so every reader below casts first. Reading
+    // `argmax`'s uint32 result as int64 otherwise picks up the next four bytes.
 
     pub fn eval(&self) {
         let status = unsafe { ffi::mlx_array_eval(self.ptr) };
@@ -160,44 +164,50 @@ impl MlxArray {
     }
 
     pub fn to_vec_f32(&self) -> Vec<f32> {
-        self.eval();
-        let size = self.size() as usize;
-        let ptr = unsafe { ffi::mlx_array_data_float32(self.ptr) };
+        let array = self.astype(ffi::mlx_dtype::MLX_FLOAT32);
+        array.eval();
+        let size = array.size() as usize;
+        let ptr = unsafe { ffi::mlx_array_data_float32(array.ptr) };
         unsafe { std::slice::from_raw_parts(ptr, size).to_vec() }
     }
 
     pub fn to_vec_i64(&self) -> Vec<i64> {
-        self.eval();
-        let size = self.size() as usize;
-        let ptr = unsafe { ffi::mlx_array_data_int64(self.ptr) };
+        let array = self.astype(ffi::mlx_dtype::MLX_INT64);
+        array.eval();
+        let size = array.size() as usize;
+        let ptr = unsafe { ffi::mlx_array_data_int64(array.ptr) };
         unsafe { std::slice::from_raw_parts(ptr, size).to_vec() }
     }
 
     pub fn to_vec_i32(&self) -> Vec<i32> {
-        self.eval();
-        let size = self.size() as usize;
-        let ptr = unsafe { ffi::mlx_array_data_int32(self.ptr) };
+        let array = self.astype(ffi::mlx_dtype::MLX_INT32);
+        array.eval();
+        let size = array.size() as usize;
+        let ptr = unsafe { ffi::mlx_array_data_int32(array.ptr) };
         unsafe { std::slice::from_raw_parts(ptr, size).to_vec() }
     }
 
     pub fn item_f32(&self) -> f32 {
-        self.eval();
+        let array = self.astype(ffi::mlx_dtype::MLX_FLOAT32);
+        array.eval();
         let mut val: f32 = 0.0;
-        unsafe { ffi::mlx_array_item_float32(&mut val, self.ptr) };
+        unsafe { ffi::mlx_array_item_float32(&mut val, array.ptr) };
         val
     }
 
     pub fn item_i64(&self) -> i64 {
-        self.eval();
+        let array = self.astype(ffi::mlx_dtype::MLX_INT64);
+        array.eval();
         let mut val: i64 = 0;
-        unsafe { ffi::mlx_array_item_int64(&mut val, self.ptr) };
+        unsafe { ffi::mlx_array_item_int64(&mut val, array.ptr) };
         val
     }
 
     pub fn item_i32(&self) -> i32 {
-        self.eval();
+        let array = self.astype(ffi::mlx_dtype::MLX_INT32);
+        array.eval();
         let mut val: i32 = 0;
-        unsafe { ffi::mlx_array_item_int32(&mut val, self.ptr) };
+        unsafe { ffi::mlx_array_item_int32(&mut val, array.ptr) };
         val
     }
 

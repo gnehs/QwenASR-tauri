@@ -1111,19 +1111,28 @@ impl Tensor {
     }
 
     pub fn to_vec_f32(&self) -> Vec<f32> {
-        let f32_arr = self.inner.astype(crate::backend::mlx::ffi::mlx_dtype::MLX_FLOAT32);
-        f32_arr.to_vec_f32()
+        self.inner.to_vec_f32()
     }
 
     pub fn to_vec_i64(&self) -> Vec<i64> {
-        let i64_arr = self.inner.astype(crate::backend::mlx::ffi::mlx_dtype::MLX_INT64);
-        i64_arr.to_vec_i64()
+        self.inner.to_vec_i64()
     }
 }
 
 #[cfg(all(test, feature = "mlx"))]
 mod mlx_tests {
     use super::Tensor;
+
+    #[test]
+    fn int64_value_reads_argmax_without_the_next_element() {
+        crate::backend::mlx::stream::init_mlx(false);
+
+        let logits = Tensor::from_slice_f32(&[0.0, 5.0, 0.0, 5.0]).reshape(&[2, 2]);
+        let tokens = logits.argmax(-1, false);
+
+        assert_eq!(tokens.int64_value(&[0]), 1);
+        assert_eq!(tokens.to_vec_i64(), vec![1, 1]);
+    }
 
     #[test]
     fn slice_scatter_updates_a_strided_negative_dimension() {
