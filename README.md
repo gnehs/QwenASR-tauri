@@ -15,8 +15,8 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-en-dark.png">
-  <img src="docs/screenshots/tasks-en-light.png" alt="QwenASR Studio task list with completed, running, and queued transcriptions">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-en-dark.webp">
+  <img src="docs/screenshots/tasks-en-light.webp" alt="QwenASR Studio task list with completed, running, and queued transcriptions">
 </picture>
 
 ## Why QwenASR Studio
@@ -120,14 +120,14 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 <tr>
 <td>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-en-dark.png">
-<img src="docs/screenshots/new-task-en-light.png" alt="Add transcription task dialog with model, language, and output format options">
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-en-dark.webp">
+<img src="docs/screenshots/new-task-en-light.webp" alt="Add transcription task dialog with model, language, and output format options">
 </picture>
 </td>
 <td>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/details-en-dark.png">
-<img src="docs/screenshots/details-en-light.png" alt="Task details showing the transcript and output file paths">
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/details-en-dark.webp">
+<img src="docs/screenshots/details-en-light.webp" alt="Task details showing the transcript and output file paths">
 </picture>
 </td>
 </tr>

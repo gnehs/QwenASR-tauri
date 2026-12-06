@@ -1,6 +1,6 @@
 // Places the raw README captures on a desktop wallpaper so they read as a
 // window on a Mac. Raw captures live in scripts/readme-screenshots/raw/; the
-// framed results go to docs/screenshots/ under the same names.
+// framed results go to docs/screenshots/ as lossless WebP under the same names.
 import { createElement as h } from "react";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -126,10 +126,12 @@ for (const name of names) {
   const theme = name.endsWith("-dark.png") ? "dark" : "light";
   const bytes = await readFile(resolve(rawDir, name));
   const src = `data:image/png;base64,${bytes.toString("base64")}`;
-  const png = await render(h(Framed, { theme, src }), {
+  const webp = await render(h(Framed, { theme, src }), {
     width: WIDTH,
     height: HEIGHT,
+    format: "webp",
+    lossless: true,
   });
-  await writeFile(resolve(outDir, name), png);
-  console.log(`Framed ${name}`);
+  await writeFile(resolve(outDir, name.replace(/\.png$/, ".webp")), webp);
+  console.log(`Framed ${name.replace(/\.png$/, ".webp")}`);
 }

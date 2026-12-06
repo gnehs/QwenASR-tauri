@@ -15,8 +15,8 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-zh-Hant-dark.png">
-  <img src="docs/screenshots/tasks-zh-Hant-light.png" alt="QwenASR Studio 任務列表，顯示已完成、轉錄中與排隊中的任務">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-zh-Hant-dark.webp">
+  <img src="docs/screenshots/tasks-zh-Hant-light.webp" alt="QwenASR Studio 任務列表，顯示已完成、轉錄中與排隊中的任務">
 </picture>
 
 ## 為什麼選 QwenASR Studio
@@ -120,14 +120,14 @@ xattr -cr "/Applications/QwenASR Studio.app"
 <tr>
 <td>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-zh-Hant-dark.png">
-<img src="docs/screenshots/new-task-zh-Hant-light.png" alt="新增轉錄任務對話框，可選擇模型、語言與輸出格式">
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/new-task-zh-Hant-dark.webp">
+<img src="docs/screenshots/new-task-zh-Hant-light.webp" alt="新增轉錄任務對話框，可選擇模型、語言與輸出格式">
 </picture>
 </td>
 <td>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/details-zh-Hant-dark.png">
-<img src="docs/screenshots/details-zh-Hant-light.png" alt="任務詳情，顯示逐字稿與輸出檔案位置">
+<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/details-zh-Hant-dark.webp">
+<img src="docs/screenshots/details-zh-Hant-light.webp" alt="任務詳情，顯示逐字稿與輸出檔案位置">
 </picture>
 </td>
 </tr>
