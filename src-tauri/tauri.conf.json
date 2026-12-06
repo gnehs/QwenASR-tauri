@@ -18,6 +18,32 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "fileAssociations": [
+      {
+        "ext": [
+          "mp3",
+          "m4a",
+          "wav",
+          "flac",
+          "aac",
+          "ogg",
+          "opus",
+          "aiff",
+          "mp4",
+          "m4v",
+          "mov",
+          "mkv",
+          "webm",
+          "avi"
+        ],
+        "contentTypes": [
+          "public.audiovisual-content"
+        ],
+        "name": "Audio or Video",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ],
     "macOS": {
       "minimumSystemVersion": "26.2",
       "files": {

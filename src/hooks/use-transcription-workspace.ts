@@ -687,6 +687,29 @@ export function useTranscriptionWorkspace() {
     openTaskDialogRef.current = openTaskDialog;
   }, [openTaskDialog]);
 
+  const hasLoadedModels = models.length > 0;
+  useEffect(() => {
+    if (!hasLoadedModels) return;
+    let active = true;
+    const takeOpenedFiles = () =>
+      invoke<string[]>("take_opened_files")
+        .then((paths) => {
+          if (active && paths.length > 0) {
+            void openTaskDialogRef.current(paths);
+          }
+        })
+        .catch(() => {
+          // Ignore failures when running outside the Tauri runtime.
+        });
+
+    const unlisten = listen("files-opened", () => void takeOpenedFiles());
+    void takeOpenedFiles();
+    return () => {
+      active = false;
+      void unlisten.then((stopListening) => stopListening()).catch(() => {});
+    };
+  }, [hasLoadedModels]);
+
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let active = true;

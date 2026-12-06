@@ -24,6 +24,7 @@ use models::{
     FfmpegStatus, ModelStatus, TranscribeBatchRequest, TranscribeFileRequest, TranscriptionResult,
 };
 use std::path::PathBuf;
+use std::sync::Mutex;
 use tauri::{ipc::Channel, AppHandle, State, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg(desktop)]
@@ -47,6 +48,16 @@ fn list_available_models() -> AppResult<Vec<ModelStatus>> {
         .iter()
         .map(|model| paths::model_status(model.id))
         .collect()
+}
+
+/// Files the OS asked the app to open (Finder, the Dock icon, `open -a`),
+/// held until the frontend takes them so a cold launch loses none.
+#[derive(Default)]
+struct OpenedFiles(Mutex<Vec<String>>);
+
+#[tauri::command]
+fn take_opened_files(opened: State<'_, OpenedFiles>) -> Vec<String> {
+    std::mem::take(&mut *opened.0.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
 #[tauri::command]
@@ -183,6 +194,7 @@ fn open_about_window(app: &AppHandle) -> tauri::Result<()> {
 pub fn run() {
     tauri::Builder::default()
         .manage(transcription::TranscriptionControl::default())
+        .manage(OpenedFiles::default())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -377,6 +389,7 @@ pub fn run() {
             list_available_models,
             get_ffmpeg_status,
             filter_existing_files,
+            take_opened_files,
             probe_audio_durations,
             download_model,
             delete_model,
@@ -385,6 +398,29 @@ pub fn run() {
             release_cached_engine,
             transcribe_batch
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let paths: Vec<String> = urls
+                    .iter()
+                    .filter_map(|url| url.to_file_path().ok())
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .collect();
+                if paths.is_empty() {
+                    return;
+                }
+                app.state::<OpenedFiles>()
+                    .0
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .extend(paths);
+                if let Err(error) = app.emit_to("main", "files-opened", ()) {
+                    eprintln!("failed to emit opened files: {error}");
+                }
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+            let _ = (app, event);
+        });
 }
