@@ -60,6 +60,7 @@ export type TranscriptionTimings = {
   asrPostprocessMs: number;
   alignmentMs: number;
   diarizationMs?: number;
+  diarizationWaitMs?: number;
   finalizeMs: number;
   asrChunkCount: number;
   asrBatchSize?: number;

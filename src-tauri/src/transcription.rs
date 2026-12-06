@@ -1536,6 +1536,7 @@ fn transcribe_speech(
             }
             Ok(())
         })();
+        let wait_started = Instant::now();
         let diarization = diarization.map(|handle| {
             handle.join().unwrap_or_else(|_| {
                 Err(AppError::Transcription(
@@ -1543,6 +1544,7 @@ fn transcribe_speech(
                 ))
             })
         });
+        stage.timings.diarization_wait_ms = wait_started.elapsed().as_millis();
         (asr_result, diarization)
     });
     asr_result?;

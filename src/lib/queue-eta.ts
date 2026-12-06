@@ -6,6 +6,10 @@ import type { TranscriptionTask } from "@/types/transcription";
 // the aligner about 0.5 s.
 const ALIGNER_LOAD_MS = 500;
 const ALIGNMENT_MS_PER_AUDIO_MS = 0.0115;
+// Diarization runs on the CPU alongside ASR, so a task only waits for it when
+// it outlasts ASR. pipeline_bench on 15.5 min of speech finished about 0.5 s
+// later with diarization on.
+const DIARIZATION_WAIT_MS_PER_AUDIO_MS = 0.0005;
 // Overall percent where the backend starts loading the aligner.
 const ALIGN_PHASE_START_PERCENT = 8 + (99 - 8) * 0.96;
 const SPEED_HISTORY_STORAGE_KEY = "qwenasr:processing-speed";
@@ -15,11 +19,13 @@ const SPEED_HISTORY_WEIGHT = 0.3;
 /**
  * Processing speed on this machine as ms of work per ms of audio. `base` is
  * everything except forced alignment, keyed by model and precision since they
- * dominate ASR speed; `align` uses one model, so it has a single rate.
+ * dominate ASR speed; `align` uses one model, so it has a single rate, as
+ * does `diarize`, the wait for speaker diarization after ASR.
  */
 export type SpeedHistory = {
   base: Record<string, number>;
   align: number | null;
+  diarize: number | null;
 };
 
 type TaskWork = {
@@ -27,6 +33,7 @@ type TaskWork = {
   audioMs: number;
   baseMs: number;
   alignMs: number | null;
+  diarizeMs: number | null;
 };
 
 function speedKey(task: TranscriptionTask) {
@@ -37,16 +44,22 @@ function finishedTaskWork(task: TranscriptionTask): TaskWork | null {
   if (task.status !== "completed" || !task.result || !task.audioDurationMs) {
     return null;
   }
-  const { totalMs, alignmentMs } = task.result.timings;
+  const { totalMs, alignmentMs, diarizationWaitMs } = task.result.timings;
   const aligned = shouldUseForcedAligner(task.options);
+  const diarizeMs = task.options.diarizeSpeakers
+    ? (diarizationWaitMs ?? null)
+    : null;
   return {
     key: speedKey(task),
     audioMs: task.audioDurationMs,
     baseMs: Math.max(
       0,
-      totalMs - (aligned ? alignmentMs + ALIGNER_LOAD_MS : 0),
+      totalMs -
+        (aligned ? alignmentMs + ALIGNER_LOAD_MS : 0) -
+        (diarizeMs ?? 0),
     ),
     alignMs: aligned ? alignmentMs : null,
+    diarizeMs,
   };
 }
 
@@ -55,7 +68,7 @@ function isFiniteRate(value: unknown): value is number {
 }
 
 export function readSpeedHistory(): SpeedHistory {
-  const empty: SpeedHistory = { base: {}, align: null };
+  const empty: SpeedHistory = { base: {}, align: null, diarize: null };
   try {
     const raw = window.localStorage.getItem(SPEED_HISTORY_STORAGE_KEY);
     if (!raw) return empty;
@@ -65,7 +78,11 @@ export function readSpeedHistory(): SpeedHistory {
         isFiniteRate(rate),
       ),
     );
-    return { base, align: isFiniteRate(parsed.align) ? parsed.align : null };
+    return {
+      base,
+      align: isFiniteRate(parsed.align) ? parsed.align : null,
+      diarize: isFiniteRate(parsed.diarize) ? parsed.diarize : null,
+    };
   } catch {
     return empty;
   }
@@ -89,6 +106,9 @@ export function recordTaskSpeed(task: TranscriptionTask) {
   );
   if (work.alignMs != null) {
     history.align = blend(history.align, work.alignMs / work.audioMs);
+  }
+  if (work.diarizeMs != null) {
+    history.diarize = blend(history.diarize, work.diarizeMs / work.audioMs);
   }
   try {
     window.localStorage.setItem(
@@ -137,12 +157,16 @@ function buildRates(
 ) {
   const base = new Map<string, Totals>();
   const align = new Map<string, Totals>();
+  const diarize = new Map<string, Totals>();
   for (const task of tasks) {
     const work = finishedTaskWork(task);
     if (work) {
       addTo(base, work.key, work.baseMs, work.audioMs);
       addTo(base, "*", work.baseMs, work.audioMs);
       if (work.alignMs != null) addTo(align, "*", work.alignMs, work.audioMs);
+      if (work.diarizeMs != null) {
+        addTo(diarize, "*", work.diarizeMs, work.audioMs);
+      }
     } else if (
       task.status === "running" &&
       task.audioDurationMs &&
@@ -159,12 +183,17 @@ function buildRates(
 
   const alignRate =
     rateOf(align.get("*")) ?? history.align ?? ALIGNMENT_MS_PER_AUDIO_MS;
+  const diarizeRate =
+    rateOf(diarize.get("*")) ??
+    history.diarize ??
+    DIARIZATION_WAIT_MS_PER_AUDIO_MS;
   return {
     base: (task: TranscriptionTask) =>
       rateOf(base.get(speedKey(task))) ??
       history.base[speedKey(task)] ??
       rateOf(base.get("*")),
     alignmentMs: (audioMs: number) => ALIGNER_LOAD_MS + audioMs * alignRate,
+    diarizationWaitMs: (audioMs: number) => audioMs * diarizeRate,
   };
 }
 
@@ -182,6 +211,10 @@ function runningRemainingMs(
     shouldUseForcedAligner(task.options) && audioMs
       ? rates.alignmentMs(audioMs)
       : 0;
+  const pendingDiarizationMs =
+    task.options.diarizeSpeakers && audioMs
+      ? rates.diarizationWaitMs(audioMs)
+      : 0;
 
   if (phase === "aligningTimestamps" && stageMs != null) return stageMs;
   if (
@@ -191,20 +224,24 @@ function runningRemainingMs(
     return pendingAlignmentMs;
   }
   if (phase === "transcribingSegments" && stageMs != null) {
-    return stageMs + pendingAlignmentMs;
+    return stageMs + pendingDiarizationMs + pendingAlignmentMs;
   }
   const baseRate = rates.base(task);
   if (baseRate == null || !audioMs || task.startedAt == null) return null;
   return Math.max(
     0,
-    audioMs * baseRate + pendingAlignmentMs - (now - task.startedAt),
+    audioMs * baseRate +
+      pendingDiarizationMs +
+      pendingAlignmentMs -
+      (now - task.startedAt),
   );
 }
 
 /**
  * Wall-clock time when every queued and running task should finish. Tasks run
  * one at a time, so each one's audio length is priced at the processing speed
- * for its model, plus forced alignment for tasks that write SRT or JSON.
+ * for its model, plus forced alignment for tasks that write SRT or JSON and
+ * the diarization wait for tasks that label speakers.
  */
 export function estimateQueueFinishAt(
   tasks: TranscriptionTask[],
@@ -227,6 +264,9 @@ export function estimateQueueFinishAt(
       totalRemainingMs += task.audioDurationMs * baseRate;
       if (shouldUseForcedAligner(task.options)) {
         totalRemainingMs += rates.alignmentMs(task.audioDurationMs);
+      }
+      if (task.options.diarizeSpeakers) {
+        totalRemainingMs += rates.diarizationWaitMs(task.audioDurationMs);
       }
     }
   }

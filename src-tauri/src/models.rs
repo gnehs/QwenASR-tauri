@@ -284,6 +284,9 @@ pub struct TranscriptionTimings {
     pub asr_postprocess_ms: u128,
     pub alignment_ms: u128,
     pub diarization_ms: u128,
+    /// Time spent waiting for diarization after ASR finished; it runs
+    /// alongside ASR, so this is all it adds to the total.
+    pub diarization_wait_ms: u128,
     pub finalize_ms: u128,
     pub asr_chunk_count: usize,
     pub asr_batch_size: usize,
@@ -305,6 +308,7 @@ impl Default for TranscriptionTimings {
             asr_postprocess_ms: 0,
             alignment_ms: 0,
             diarization_ms: 0,
+            diarization_wait_ms: 0,
             finalize_ms: 0,
             asr_chunk_count: 0,
             asr_batch_size: 0,
