@@ -3,7 +3,13 @@ import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTheme } from "next-themes";
 
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -15,6 +21,7 @@ import {
 import { ModelPanel } from "@/components/transcription/ModelPanel";
 import { RuntimePanel } from "@/components/transcription/RuntimePanel";
 import { SettingsSection } from "@/components/transcription/SettingsSection";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { activateLocale, locales, type Locale } from "@/i18n";
 import type {
@@ -49,6 +56,8 @@ export function SettingsPanel({
   onOpenModelFolder,
   onRedownload,
   onRefresh,
+  updateCheckEnabled,
+  onUpdateCheckEnabledChange,
 }: {
   models: ModelStatus[];
   downloadProgress: DownloadProgress | null;
@@ -62,6 +71,8 @@ export function SettingsPanel({
   onOpenModelFolder: (modelId: string) => Promise<void>;
   onRedownload: (modelId: string) => Promise<void>;
   onRefresh: () => void;
+  updateCheckEnabled: boolean;
+  onUpdateCheckEnabledChange: (enabled: boolean) => void;
 }) {
   const { t } = useLingui();
   const [isChangingLocale, setIsChangingLocale] = useState(false);
@@ -173,6 +184,28 @@ export function SettingsPanel({
                 </Select>
               </Field>
             </FieldGroup>
+          </SettingsSection>
+          <SettingsSection
+            id="updates-panel-title"
+            title={<Trans>更新</Trans>}
+            description={<Trans>有新版本時通知你。</Trans>}
+          >
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="update-check">
+                  <Trans>自動檢查更新</Trans>
+                </FieldLabel>
+                <FieldDescription id="update-check-description">
+                  <Trans>每天最多向 GitHub 查詢一次最新版本。</Trans>
+                </FieldDescription>
+              </FieldContent>
+              <Switch
+                id="update-check"
+                aria-describedby="update-check-description"
+                checked={updateCheckEnabled}
+                onCheckedChange={onUpdateCheckEnabledChange}
+              />
+            </Field>
           </SettingsSection>
           <RuntimePanel ffmpeg={ffmpeg} />
         </div>

@@ -21,6 +21,7 @@
     "licenses:generate": "node scripts/generate-third-party-licenses.mjs",
     "licenses:check": "node scripts/generate-third-party-licenses.mjs --check",
     "test:prepare-mlx": "node --test scripts/prepare-mlx-metallib.test.mjs",
+    "test:update-check": "node --test scripts/update-check.test.mjs",
     "tauri:prepare-mlx": "node scripts/prepare-mlx-metallib.mjs",
     "tauri": "PATH=$HOME/.cargo/bin:$PATH tauri",
     "tauri:dev": "PATH=$HOME/.cargo/bin:$PATH tauri dev"

@@ -71,6 +71,9 @@ jobs:
       - name: Build frontend
         run: pnpm build
 
+      - name: Test update check
+        run: pnpm test:update-check
+
       # Match `tauri build`'s profile and features so the DMG step reuses
       # these artifacts instead of compiling MLX and every crate again.
       - name: Test Rust

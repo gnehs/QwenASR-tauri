@@ -24,11 +24,13 @@ import { SettingsPanel } from "@/components/transcription/SettingsPanel";
 import { QueueFinishEstimate } from "@/components/transcription/QueueFinishEstimate";
 import { TaskManagerPanel } from "@/components/transcription/TaskManagerPanel";
 import { useTranscriptionWorkspace } from "@/hooks/use-transcription-workspace";
+import { useUpdateCheck } from "@/hooks/use-update-check";
 
 type NativeMenuAction = "settings" | "new-task";
 
 function App() {
   const workspace = useTranscriptionWorkspace();
+  const updateCheck = useUpdateCheck();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const pickFilesForTasksRef = useRef(workspace.pickFilesForTasks);
   pickFilesForTasksRef.current = workspace.pickFilesForTasks;
@@ -150,6 +152,8 @@ function App() {
                     onOpenModelFolder={workspace.openModelFolder}
                     onRedownload={workspace.redownloadModel}
                     onRefresh={workspace.refreshRuntime}
+                    updateCheckEnabled={updateCheck.enabled}
+                    onUpdateCheckEnabledChange={updateCheck.setEnabled}
                   />
                 </SheetContent>
               </Sheet>

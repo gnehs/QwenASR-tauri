@@ -123,6 +123,10 @@ msgstr "JSON データ"
 msgid "Mel 特徵"
 msgstr "Mel 特徴"
 
+#: src/hooks/use-update-check.ts:57
+msgid "QwenASR Studio {version} 已推出"
+msgstr "QwenASR Studio {version} が公開されました"
+
 #: src/components/transcription/OptionsPanel.tsx:167
 msgid "SRT 字幕"
 msgstr "SRT 字幕"
@@ -140,7 +144,7 @@ msgstr "TXT テキスト"
 msgid "VAD"
 msgstr "VAD"
 
-#: src/components/transcription/SettingsPanel.tsx:100
+#: src/components/transcription/SettingsPanel.tsx:111
 msgid "一般"
 msgstr "一般"
 
@@ -175,12 +179,12 @@ msgstr "デンマーク語"
 msgid "主要語言"
 msgstr "主要言語"
 
-#: src/components/transcription/SettingsPanel.tsx:144
-#: src/components/transcription/SettingsPanel.tsx:158
+#: src/components/transcription/SettingsPanel.tsx:155
+#: src/components/transcription/SettingsPanel.tsx:169
 msgid "主題配色"
 msgstr "テーマ"
 
-#: src/components/transcription/SettingsPanel.tsx:76
+#: src/components/transcription/SettingsPanel.tsx:87
 msgid "亮色"
 msgstr "ライト"
 
@@ -188,11 +192,11 @@ msgstr "ライト"
 msgid "人名或專有名詞，例如：AI、LLM、台灣"
 msgstr "人名や専門用語（例：AI、LLM、台湾）"
 
-#: src/components/transcription/SettingsPanel.tsx:111
+#: src/components/transcription/SettingsPanel.tsx:122
 msgid "介面"
 msgstr "インターフェース"
 
-#: src/components/transcription/SettingsPanel.tsx:127
+#: src/components/transcription/SettingsPanel.tsx:138
 msgid "介面語言"
 msgstr "インターフェース言語"
 
@@ -473,7 +477,7 @@ msgstr "Qwen3 ForcedAligner モデルの設定が見つかりません"
 msgid "找不到說話者辨識模型設定"
 msgstr "話者識別モデルの設定が見つかりません"
 
-#: src/App.tsx:88
+#: src/App.tsx:90
 msgid "把檔案拖到這裡"
 msgstr "ファイルをここにドロップ"
 
@@ -510,7 +514,7 @@ msgstr "仕上げ"
 msgid "放開以加入任務"
 msgstr "離してタスクに追加"
 
-#: src/App.tsx:91
+#: src/App.tsx:93
 msgid "放開即可建立轉錄任務"
 msgstr "離すと文字起こしタスクを作成"
 
@@ -533,7 +537,7 @@ msgstr "テキスト"
 msgid "新增中"
 msgstr "追加中"
 
-#: src/App.tsx:115
+#: src/App.tsx:117
 #: src/components/transcription/TaskManagerPanel.tsx:863
 #: src/i18n.ts:19
 msgid "新增任務"
@@ -573,9 +577,17 @@ msgstr "時間アラインメント"
 msgid "時間戳記"
 msgstr "タイムスタンプ"
 
-#: src/components/transcription/SettingsPanel.tsx:77
+#: src/components/transcription/SettingsPanel.tsx:88
 msgid "暗色"
 msgstr "ダーク"
+
+#: src/components/transcription/SettingsPanel.tsx:190
+msgid "更新"
+msgstr "アップデート"
+
+#: src/components/transcription/SettingsPanel.tsx:191
+msgid "有新版本時通知你。"
+msgstr "新しいバージョンが出たときに通知します。"
 
 #: src/components/transcription/RuntimePanel.tsx:26
 msgid "未偵測到 ffmpeg"
@@ -616,12 +628,16 @@ msgstr "東北方言"
 msgid "查看專案連結與建置資訊。"
 msgstr "プロジェクトのリンクとビルド情報を確認します。"
 
+#: src/hooks/use-update-check.ts:61
+msgid "查看更新"
+msgstr "アップデートを見る"
+
 #: src/components/transcription/TaskManagerPanel.tsx:745
 msgid "標示誰在說話，最多 8 人"
 msgstr "誰が話しているかを表示（最大 8 人）"
 
 #: src/components/transcription/ModelPanel.tsx:317
-#: src/components/transcription/SettingsPanel.tsx:103
+#: src/components/transcription/SettingsPanel.tsx:114
 msgid "模型"
 msgstr "モデル"
 
@@ -677,6 +693,10 @@ msgstr "音声量を推定中"
 msgid "此任務已停止，未產生新的轉錄結果。"
 msgstr "このタスクは停止され、新しい文字起こし結果は生成されませんでした。"
 
+#: src/components/transcription/SettingsPanel.tsx:199
+msgid "每天最多向 GitHub 查詢一次最新版本。"
+msgstr "最新バージョンを GitHub に問い合わせるのは 1 日 1 回までです。"
+
 #: src/lib/app-constants.ts:111
 msgid "江西方言 / Jiangxi"
 msgstr "江西方言"
@@ -713,7 +733,7 @@ msgstr "タイ語"
 msgid "浙江方言 / Zhejiang"
 msgstr "浙江方言"
 
-#: src/App.tsx:110
+#: src/App.tsx:112
 msgid "清除已完成"
 msgstr "完了した項目をクリア"
 
@@ -761,6 +781,10 @@ msgstr "正確な字幕タイムスタンプと話者識別に使います。必
 msgid "略過靜音與音樂，偶爾會漏掉語句"
 msgstr "無音や音楽を飛ばします。まれに発話を逃します"
 
+#: src/hooks/use-update-check.ts:58
+msgid "目前版本是 {currentVersion}。"
+msgstr "現在のバージョンは {currentVersion} です。"
+
 #: src/components/transcription/TranscriptionProgressPanel.tsx:96
 msgid "目前進度"
 msgstr "現在の進捗"
@@ -798,7 +822,7 @@ msgstr "待機中"
 msgid "等待處理"
 msgstr "処理待ち"
 
-#: src/App.tsx:135
+#: src/App.tsx:137
 msgid "管理介面、模型與相關工具。"
 msgstr "インターフェース、モデル、関連ツールを管理します。"
 
@@ -877,6 +901,10 @@ msgstr "イタリア語"
 msgid "自動偵測"
 msgstr "自動検出"
 
+#: src/components/transcription/SettingsPanel.tsx:196
+msgid "自動檢查更新"
+msgstr "アップデートを自動的に確認"
+
 #: src/components/transcription/TaskManagerPanel.tsx:733
 msgid "自動跳過非說話片段"
 msgstr "非音声区間を自動的にスキップ"
@@ -913,14 +941,14 @@ msgstr "スペイン語"
 msgid "解碼"
 msgstr "デコード"
 
-#: src/App.tsx:124
-#: src/App.tsx:132
+#: src/App.tsx:126
+#: src/App.tsx:134
 #: src/components/transcription/TaskManagerPanel.tsx:508
 #: src/i18n.ts:17
 msgid "設定"
 msgstr "設定"
 
-#: src/components/transcription/SettingsPanel.tsx:117
+#: src/components/transcription/SettingsPanel.tsx:128
 msgid "語言"
 msgstr "言語"
 
@@ -971,7 +999,7 @@ msgstr "貴州方言"
 msgid "越南文 / Vietnamese"
 msgstr "ベトナム語"
 
-#: src/components/transcription/SettingsPanel.tsx:75
+#: src/components/transcription/SettingsPanel.tsx:86
 msgid "跟隨系統"
 msgstr "システム設定に従う"
 
@@ -979,7 +1007,7 @@ msgstr "システム設定に従う"
 msgid "較高準確度，適合重要錄音或較複雜的聲學環境。"
 msgstr "重要な録音や複雑な音響環境に適した高精度モデルです。"
 
-#: src/components/transcription/SettingsPanel.tsx:160
+#: src/components/transcription/SettingsPanel.tsx:171
 msgid "載入中…"
 msgstr "読み込み中…"
 
@@ -1124,7 +1152,7 @@ msgstr "進捗"
 msgid "選取"
 msgstr "選択"
 
-#: src/components/transcription/SettingsPanel.tsx:112
+#: src/components/transcription/SettingsPanel.tsx:123
 msgid "選擇介面語言與主題配色。"
 msgstr "インターフェースの言語とテーマを選択します。"
 
