@@ -77,6 +77,9 @@ jobs:
         working-directory: src-tauri
         run: cargo test --release --features tauri/custom-protocol --locked
 
+      - name: Check third-party licenses
+        run: pnpm licenses:check
+
       - name: Build Tauri DMG
         run: pnpm tauri build --bundles dmg --ci --verbose
 

@@ -60,6 +60,21 @@ fn take_opened_files(opened: State<'_, OpenedFiles>) -> Vec<String> {
     std::mem::take(&mut *opened.0.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
+#[cfg(desktop)]
+#[tauri::command]
+fn open_third_party_licenses(app: AppHandle) -> AppResult<()> {
+    let path = app
+        .path()
+        .resolve(
+            "THIRD_PARTY_LICENSES.txt",
+            tauri::path::BaseDirectory::Resource,
+        )
+        .map_err(|error| error::AppError::Message(error.to_string()))?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|error| error::AppError::Message(error.to_string()))
+}
+
 #[tauri::command]
 fn get_ffmpeg_status() -> FfmpegStatus {
     audio::ffmpeg_status()
@@ -390,6 +405,7 @@ pub fn run() {
             get_ffmpeg_status,
             filter_existing_files,
             take_opened_files,
+            open_third_party_licenses,
             probe_audio_durations,
             download_model,
             delete_model,

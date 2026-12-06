@@ -1,0 +1,72 @@
+[
+  {
+    "name": "MLX",
+    "version": "0.30.6",
+    "license": "MIT",
+    "url": "https://github.com/ml-explore/mlx",
+    "files": ["scripts/third-party-licenses/texts/mlx.txt"]
+  },
+  {
+    "name": "mlx-c",
+    "version": "76d5df7",
+    "license": "MIT",
+    "url": "https://github.com/ml-explore/mlx-c",
+    "files": ["scripts/third-party-licenses/texts/mlx-c.txt"]
+  },
+  {
+    "name": "metal-cpp",
+    "version": "26",
+    "license": "Apache-2.0",
+    "url": "https://developer.apple.com/metal/cpp/",
+    "files": ["scripts/third-party-licenses/texts/metal-cpp.txt"]
+  },
+  {
+    "name": "fmt",
+    "version": "12.1.0",
+    "license": "MIT",
+    "url": "https://github.com/fmtlib/fmt",
+    "files": ["scripts/third-party-licenses/texts/fmt.txt"]
+  },
+  {
+    "name": "nlohmann/json",
+    "version": "3.11.3",
+    "license": "MIT",
+    "url": "https://github.com/nlohmann/json",
+    "files": ["scripts/third-party-licenses/texts/nlohmann-json.txt"]
+  },
+  {
+    "name": "gguf-tools",
+    "version": "8fa6eb6",
+    "license": "MIT",
+    "url": "https://github.com/antirez/gguf-tools",
+    "files": ["scripts/third-party-licenses/texts/gguf-tools.txt"]
+  },
+  {
+    "name": "speech-swift (Nemotron 3 diarization host logic, ported to Rust)",
+    "version": "main",
+    "license": "Apache-2.0",
+    "url": "https://github.com/soniqo/speech-swift",
+    "files": ["scripts/third-party-licenses/texts/speech-swift.txt"]
+  },
+  {
+    "name": "NVIDIA NeMo (Sortformer speaker cache update, ported to Rust)",
+    "version": "main",
+    "license": "Apache-2.0",
+    "url": "https://github.com/NVIDIA-NeMo/NeMo",
+    "files": ["scripts/third-party-licenses/texts/nemo.txt"]
+  },
+  {
+    "name": "FireRedVAD model weights",
+    "version": "1.0",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/FireRedTeam/FireRedVAD",
+    "files": ["scripts/third-party-licenses/texts/firered-vad.txt"]
+  },
+  {
+    "name": "FireRedVAD ONNX export by tardigrade-doc",
+    "version": "main",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/tardigrade-doc/FireRedVAD_onnx",
+    "files": ["scripts/third-party-licenses/spdx/Apache-2.0.txt"]
+  }
+]
