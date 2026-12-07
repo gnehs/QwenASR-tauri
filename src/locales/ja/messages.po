@@ -110,7 +110,7 @@ msgstr "Commit SHA"
 msgid "English"
 msgstr "英語"
 
-#: src/components/transcription/AboutPanel.tsx:88
+#: src/components/transcription/AboutPanel.tsx:71
 #: src/i18n.ts:23
 msgid "GitHub"
 msgstr "GitHub"
@@ -806,7 +806,7 @@ msgstr "{0} を削除"
 msgid "移除模型"
 msgstr "モデルを削除"
 
-#: src/components/transcription/AboutPanel.tsx:97
+#: src/components/transcription/AboutPanel.tsx:80
 msgid "第三方授權"
 msgstr "サードパーティライセンス"
 
@@ -982,7 +982,6 @@ msgstr "調整"
 msgid "請在終端機安裝："
 msgstr "ターミナルでインストール："
 
-#: src/components/transcription/AboutPanel.tsx:77
 #: src/components/transcription/SupportBanner.tsx:14
 msgid "請我喝杯咖啡"
 msgstr "コーヒーをおごる"
@@ -1134,10 +1133,6 @@ msgstr "文字起こし"
 msgid "這個 APP 有幫到你嗎？"
 msgstr "このアプリは役に立ちましたか？"
 
-#: src/components/transcription/AboutPanel.tsx:69
-msgid "這個 APP 有幫到你嗎？考慮請我喝杯咖啡吧！"
-msgstr "このアプリは役に立ちましたか？よければコーヒーをおごってください！"
-
 #: src/components/transcription/ModelPanel.tsx:220
 msgid "這會移除已下載的模型檔案；之後需重新下載才能使用此模型。"
 msgstr "ダウンロード済みのモデルファイルを削除します。このモデルを使うには再ダウンロードが必要です。"
@@ -1208,7 +1203,7 @@ msgstr "概要"
 msgid "關於 QwenASR Studio"
 msgstr "QwenASR Studioについて"
 
-#: src/components/transcription/NoticeCard.tsx:65
+#: src/components/transcription/NoticeCard.tsx:66
 msgid "關閉"
 msgstr "閉じる"
 

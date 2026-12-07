@@ -110,7 +110,7 @@ msgstr "Commit SHA"
 msgid "English"
 msgstr "英语"
 
-#: src/components/transcription/AboutPanel.tsx:88
+#: src/components/transcription/AboutPanel.tsx:71
 #: src/i18n.ts:23
 msgid "GitHub"
 msgstr "GitHub"
@@ -806,7 +806,7 @@ msgstr "移除 {0}"
 msgid "移除模型"
 msgstr "移除模型"
 
-#: src/components/transcription/AboutPanel.tsx:97
+#: src/components/transcription/AboutPanel.tsx:80
 msgid "第三方授權"
 msgstr "第三方许可"
 
@@ -982,7 +982,6 @@ msgstr "调整"
 msgid "請在終端機安裝："
 msgstr "请在终端机安装："
 
-#: src/components/transcription/AboutPanel.tsx:77
 #: src/components/transcription/SupportBanner.tsx:14
 msgid "請我喝杯咖啡"
 msgstr "请我喝杯咖啡"
@@ -1134,10 +1133,6 @@ msgstr "逐字稿"
 msgid "這個 APP 有幫到你嗎？"
 msgstr "这个 App 帮到你了吗？"
 
-#: src/components/transcription/AboutPanel.tsx:69
-msgid "這個 APP 有幫到你嗎？考慮請我喝杯咖啡吧！"
-msgstr "这个 APP 对你有帮助吗？考虑请我喝杯咖啡吧！"
-
 #: src/components/transcription/ModelPanel.tsx:220
 msgid "這會移除已下載的模型檔案；之後需重新下載才能使用此模型。"
 msgstr "这会移除已下载的模型文件；之后需要重新下载才能使用此模型。"
@@ -1208,7 +1203,7 @@ msgstr "关于"
 msgid "關於 QwenASR Studio"
 msgstr "关于 QwenASR Studio"
 
-#: src/components/transcription/NoticeCard.tsx:65
+#: src/components/transcription/NoticeCard.tsx:66
 msgid "關閉"
 msgstr "关闭"
 

@@ -1,14 +1,14 @@
 import type { ComponentProps } from "react";
-import { CoffeeIcon, ExternalLinkIcon, ScrollTextIcon } from "lucide-react";
+import { ExternalLinkIcon, ScrollTextIcon } from "lucide-react";
 import { Trans } from "@lingui/react/macro";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
+import { SupportBanner } from "@/components/transcription/SupportBanner";
 import { SettingsSection } from "@/components/transcription/SettingsSection";
 import { Button } from "@/components/ui/button";
 
 const GITHUB_URL = "https://github.com/gnehs/QwenASR-tauri";
-const BUY_ME_A_COFFEE_URL = "https://www.buymeacoffee.com/gnehs";
 
 async function openExternalUrl(url: string): Promise<void> {
   try {
@@ -60,24 +60,7 @@ export function AboutPanel() {
         </div>
       </dl>
       <div className="flex flex-col gap-3">
-        <aside className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex shrink-0 items-center justify-center text-primary">
-              <CoffeeIcon aria-hidden="true" />
-            </div>
-            <p className="min-w-0 text-sm font-medium text-foreground">
-              <Trans>這個 APP 有幫到你嗎？考慮請我喝杯咖啡吧！</Trans>
-            </p>
-          </div>
-          <Button
-            size="sm"
-            className="shrink-0"
-            onClick={() => void openExternalUrl(BUY_ME_A_COFFEE_URL)}
-          >
-            <Trans>請我喝杯咖啡</Trans>
-            <ExternalLinkIcon data-icon="inline-end" />
-          </Button>
-        </aside>
+        <SupportBanner />
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"

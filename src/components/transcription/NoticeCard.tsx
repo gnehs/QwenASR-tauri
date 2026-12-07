@@ -21,7 +21,7 @@ export function NoticeCard({
   description: ReactNode;
   actionLabel: ReactNode;
   actionUrl: string;
-  onDismiss: () => void;
+  onDismiss?: () => void;
 }) {
   const { t } = useLingui();
   return (
@@ -58,15 +58,17 @@ export function NoticeCard({
         {actionLabel}
         <ExternalLinkIcon data-icon="inline-end" />
       </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="shrink-0 text-muted-foreground"
-        aria-label={t`關閉`}
-        onClick={onDismiss}
-      >
-        <XIcon />
-      </Button>
+      {onDismiss && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0 text-muted-foreground"
+          aria-label={t`關閉`}
+          onClick={onDismiss}
+        >
+          <XIcon />
+        </Button>
+      )}
     </div>
   );
 }

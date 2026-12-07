@@ -5,7 +5,7 @@ import { NoticeCard } from "@/components/transcription/NoticeCard";
 
 const BUY_ME_A_COFFEE_URL = "https://www.buymeacoffee.com/gnehs";
 
-export function SupportBanner({ onDismiss }: { onDismiss: () => void }) {
+export function SupportBanner({ onDismiss }: { onDismiss?: () => void }) {
   return (
     <NoticeCard
       icon={CoffeeIcon}
