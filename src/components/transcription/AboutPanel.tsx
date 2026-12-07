@@ -41,7 +41,7 @@ export function AboutPanel() {
       title={<Trans>關於</Trans>}
       description={<Trans>查看專案連結與建置資訊。</Trans>}
     >
-      <dl className="divide-y rounded-lg border">
+      <dl className="divide-y rounded-xl border">
         <div className="flex items-center justify-between gap-4 p-3">
           <dt className="text-sm font-medium">
             <Trans>版本</Trans>
