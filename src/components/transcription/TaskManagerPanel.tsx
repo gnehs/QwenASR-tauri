@@ -1247,7 +1247,7 @@ function TaskDetail({
           audioDurationMs={task.audioDurationMs}
           segmentCount={partialSegments.length}
         />
-        <Tabs value="live" className="flex min-h-0 flex-1 flex-col">
+        <Tabs key="live" value="live" className="flex min-h-0 flex-1 flex-col">
           <TabsList className={detailTabsListClass} variant="line">
             <TabsTrigger className={detailTabClass} value="live">
               <Trans>即時逐字稿</Trans>
@@ -1346,7 +1346,11 @@ function TaskDetail({
         <OutputFiles paths={outputPaths} />
       </section>
 
-      <Tabs defaultValue="transcript" className="flex min-h-0 flex-1 flex-col">
+      <Tabs
+        key="result"
+        defaultValue="transcript"
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <TabsList className={detailTabsListClass} variant="line">
           <TabsTrigger className={detailTabClass} value="transcript">
             <Trans>逐字稿</Trans>
