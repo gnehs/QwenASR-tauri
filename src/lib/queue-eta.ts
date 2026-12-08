@@ -1,15 +1,20 @@
 import { shouldUseForcedAligner } from "@/lib/forced-aligner";
 import type { TranscriptionTask } from "@/types/transcription";
 
-// Priors until this machine has its own history, from pipeline_bench on
-// 16m55s of speech (1.7B int8, M-series Mac): aligning took 11.6 s and loading
-// the aligner about 0.5 s.
+// Priors until this machine has its own history, fitted on a queue of 55
+// podcast episodes (2 to 68 min, 1.7B, forced alignment and diarization on,
+// M-series Mac). Each task costs a fixed part plus a part that scales with
+// audio length: the ASR side spent about 2 s per task before scaling, and
+// alignment about 1 s plus 6.9 ms per second of audio, after the aligner had
+// loaded. Pricing a task by audio length alone undercharges short files.
+const TASK_OVERHEAD_MS = 2000;
 const ALIGNER_LOAD_MS = 500;
-const ALIGNMENT_MS_PER_AUDIO_MS = 0.0115;
-// Diarization runs on the CPU alongside ASR, so a task only waits for it when
-// it outlasts ASR. pipeline_bench on 15.5 min of speech finished about 0.5 s
-// later with diarization on.
-const DIARIZATION_WAIT_MS_PER_AUDIO_MS = 0.0005;
+const ALIGNMENT_OVERHEAD_MS = 1000;
+const ALIGNMENT_MS_PER_AUDIO_MS = 0.0069;
+// Diarization runs alongside ASR, and a task waits only for the part that
+// outlasts ASR. In the same queue it outlasted ASR on a quarter of the tasks,
+// for an average wait of 1.1 ms per second of audio.
+const DIARIZATION_WAIT_MS_PER_AUDIO_MS = 0.0011;
 // Overall percent where the backend starts loading the aligner.
 const ALIGN_PHASE_START_PERCENT = 8 + (99 - 8) * 0.96;
 const SPEED_HISTORY_STORAGE_KEY = "qwenasr:processing-speed";
@@ -17,10 +22,11 @@ const SPEED_HISTORY_STORAGE_KEY = "qwenasr:processing-speed";
 const SPEED_HISTORY_WEIGHT = 0.3;
 
 /**
- * Processing speed on this machine as ms of work per ms of audio. `base` is
- * everything except forced alignment, keyed by model and precision since they
- * dominate ASR speed; `align` uses one model, so it has a single rate, as
- * does `diarize`, the wait for speaker diarization after ASR.
+ * Processing speed on this machine as ms of work per ms of audio, after the
+ * fixed per-task costs above are taken off. `base` is everything except
+ * forced alignment, keyed by model and precision since they dominate ASR
+ * speed; `align` uses one model, so it has a single rate, as does `diarize`,
+ * the wait for speaker diarization after ASR.
  */
 export type SpeedHistory = {
   base: Record<string, number>;
@@ -55,10 +61,11 @@ export function finishedTaskWork(task: TranscriptionTask): TaskWork | null {
     baseMs: Math.max(
       0,
       totalMs -
+        TASK_OVERHEAD_MS -
         (aligned ? alignmentMs + ALIGNER_LOAD_MS : 0) -
         (diarizeMs ?? 0),
     ),
-    alignMs: aligned ? alignmentMs : null,
+    alignMs: aligned ? Math.max(0, alignmentMs - ALIGNMENT_OVERHEAD_MS) : null,
     diarizeMs,
   };
 }
@@ -175,7 +182,10 @@ function buildRates(
     ) {
       const remainingMs = stageRemainingMs(task, now);
       if (remainingMs == null) continue;
-      const workMs = now - task.startedAt + remainingMs;
+      const workMs = Math.max(
+        0,
+        now - task.startedAt + remainingMs - TASK_OVERHEAD_MS,
+      );
       addTo(base, speedKey(task), workMs, task.audioDurationMs);
       addTo(base, "*", workMs, task.audioDurationMs);
     }
@@ -187,12 +197,17 @@ function buildRates(
     rateOf(diarize.get("*")) ??
     history.diarize ??
     DIARIZATION_WAIT_MS_PER_AUDIO_MS;
+  const baseRate = (task: TranscriptionTask) =>
+    rateOf(base.get(speedKey(task))) ??
+    history.base[speedKey(task)] ??
+    rateOf(base.get("*"));
   return {
-    base: (task: TranscriptionTask) =>
-      rateOf(base.get(speedKey(task))) ??
-      history.base[speedKey(task)] ??
-      rateOf(base.get("*")),
-    alignmentMs: (audioMs: number) => ALIGNER_LOAD_MS + audioMs * alignRate,
+    baseMs: (task: TranscriptionTask, audioMs: number) => {
+      const rate = baseRate(task);
+      return rate == null ? null : TASK_OVERHEAD_MS + audioMs * rate;
+    },
+    alignmentMs: (audioMs: number) =>
+      ALIGNER_LOAD_MS + ALIGNMENT_OVERHEAD_MS + audioMs * alignRate,
     diarizationWaitMs: (audioMs: number) => audioMs * diarizeRate,
   };
 }
@@ -226,22 +241,21 @@ function runningRemainingMs(
   if (phase === "transcribingSegments" && stageMs != null) {
     return stageMs + pendingDiarizationMs + pendingAlignmentMs;
   }
-  const baseRate = rates.base(task);
-  if (baseRate == null || !audioMs || task.startedAt == null) return null;
+  if (!audioMs || task.startedAt == null) return null;
+  const baseMs = rates.baseMs(task, audioMs);
+  if (baseMs == null) return null;
   return Math.max(
     0,
-    audioMs * baseRate +
-      pendingDiarizationMs +
-      pendingAlignmentMs -
-      (now - task.startedAt),
+    baseMs + pendingDiarizationMs + pendingAlignmentMs - (now - task.startedAt),
   );
 }
 
 /**
  * Wall-clock time when every queued and running task should finish. Tasks run
- * one at a time, so each one's audio length is priced at the processing speed
- * for its model, plus forced alignment for tasks that write SRT or JSON and
- * the diarization wait for tasks that label speakers.
+ * one at a time, so each one costs a fixed overhead plus its audio length
+ * priced at the processing speed for its model, plus forced alignment for
+ * tasks that write SRT or JSON and the diarization wait for tasks that label
+ * speakers.
  */
 export function estimateQueueFinishAt(
   tasks: TranscriptionTask[],
@@ -259,10 +273,11 @@ export function estimateQueueFinishAt(
       pendingCount += 1;
       totalRemainingMs += remainingMs;
     } else if (task.status === "queued") {
-      const baseRate = rates.base(task);
-      if (baseRate == null || task.audioDurationMs == null) return null;
+      if (task.audioDurationMs == null) return null;
+      const baseMs = rates.baseMs(task, task.audioDurationMs);
+      if (baseMs == null) return null;
       pendingCount += 1;
-      totalRemainingMs += task.audioDurationMs * baseRate;
+      totalRemainingMs += baseMs;
       if (shouldUseForcedAligner(task.options)) {
         totalRemainingMs += rates.alignmentMs(task.audioDurationMs);
       }
