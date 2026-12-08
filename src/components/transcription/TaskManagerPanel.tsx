@@ -12,6 +12,8 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui as useLinguiRuntime } from "@lingui/react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { toast } from "sonner";
 import {
   ArchiveIcon,
   AudioWaveformIcon,
@@ -96,6 +98,10 @@ import {
 } from "@/components/ui/table";
 import { TranscriptionProgressPanel } from "@/components/transcription/TranscriptionProgressPanel";
 import { QualityField } from "@/components/transcription/QualityField";
+import {
+  MetricGrid,
+  SummaryHeader,
+} from "@/components/transcription/TaskSummary";
 import { SupportBanner } from "@/components/transcription/SupportBanner";
 import { UpdateBanner } from "@/components/transcription/UpdateBanner";
 import type { Release } from "@/lib/update-check";
@@ -104,6 +110,7 @@ import {
   basename,
   formatBytes,
   formatDuration,
+  formatInvokeError,
   formatTimestamp,
   formatTiming,
 } from "@/lib/format";
@@ -114,6 +121,7 @@ import type {
   SelectOption,
   TaskDraft,
   TaskStatus,
+  TranscriptSegment,
   TranscriptionTask,
   TranscriptionTimings,
 } from "@/types/transcription";
@@ -179,24 +187,80 @@ function taskLanguageLabel(
 
 function formatSpeedFactor(
   audioDurationMs: number | null | undefined,
-  totalMs: number,
+  processingMs: number,
 ) {
-  if (!audioDurationMs || !(totalMs > 0)) return "";
-  const factor = audioDurationMs / totalMs;
-  const digits = factor < 10 ? 1 : 0;
-  return ` (${factor.toFixed(digits)}x)`;
+  if (!audioDurationMs || !(processingMs > 0)) return null;
+  const factor = audioDurationMs / processingMs;
+  return `${factor.toFixed(factor < 10 ? 1 : 0)}x`;
+}
+
+const detailTabsListClass = "w-full justify-start border-b";
+const detailTabClass = "flex-none px-2.5";
+
+function SegmentTable({ segments }: { segments: TranscriptSegment[] }) {
+  const hasSpeakers = segments.some((segment) => segment.speaker);
+
+  return (
+    <Table>
+      <TableBody>
+        {segments.map((segment, index) => (
+          <TableRow key={`${segment.startMs}-${index}`}>
+            <TableCell className="w-0 align-top whitespace-nowrap text-muted-foreground tabular-nums">
+              {formatTimestamp(segment.startMs)}
+            </TableCell>
+            {hasSpeakers ? (
+              <TableCell className="w-0 align-top whitespace-nowrap text-muted-foreground">
+                {segment.speaker ? (
+                  <Trans>說話者 {segment.speaker}</Trans>
+                ) : null}
+              </TableCell>
+            ) : null}
+            <TableCell className="align-top leading-relaxed break-words whitespace-pre-wrap">
+              {segment.text}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function OutputFiles({ paths }: { paths: [string, string][] }) {
+  if (paths.length === 0) return null;
+
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className="mr-1 text-xs text-muted-foreground">
+        <Trans>輸出檔案</Trans>
+      </span>
+      {paths.map(([format, path]) => (
+        <Button
+          key={format}
+          size="xs"
+          variant="outline"
+          title={path}
+          onClick={() => {
+            revealItemInDir(path).catch((error: unknown) =>
+              toast.error(formatInvokeError(error)),
+            );
+          }}
+        >
+          <FolderOpenIcon data-icon="inline-start" />
+          {format}
+        </Button>
+      ))}
+    </div>
+  );
 }
 
 function timingRows(
   timings: TranscriptionTimings,
-  audioDurationMs: number | null | undefined,
   translate: RuntimeTranslate,
 ) {
   return [
     [
       translate(msg`總時間`),
-      formatTiming(timings.totalMs) +
-        formatSpeedFactor(audioDurationMs, timings.totalMs),
+      formatTiming(timings.totalMs),
       translate(msg`ASR`),
       formatTiming(timings.asrMs),
     ],
@@ -1180,61 +1244,42 @@ function TaskDetail({
           now={now}
           progress={progress}
           progressUpdatedAt={task.progressUpdatedAt}
+          audioDurationMs={task.audioDurationMs}
+          segmentCount={partialSegments.length}
         />
-        <Separator />
-        <section
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
-          aria-labelledby="live-transcript-title"
-        >
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div id="live-transcript-title" className="text-sm font-medium">
-                <Trans>即時逐字稿</Trans>
+        <Tabs value="live" className="flex min-h-0 flex-1 flex-col">
+          <TabsList className={detailTabsListClass} variant="line">
+            <TabsTrigger className={detailTabClass} value="live">
+              <Trans>即時逐字稿</Trans>
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="live" className="flex min-h-0 flex-1 flex-col">
+            {partialSegments.length > 0 ? (
+              <ScrollArea
+                className="min-h-0 flex-1 overflow-auto scroll-auto"
+                viewportClassName="overflow-x-hidden"
+                viewportRef={liveTranscriptViewportRef}
+              >
+                <SegmentTable segments={partialSegments} />
+              </ScrollArea>
+            ) : (
+              <div className="grid min-h-36 place-items-center text-sm text-muted-foreground">
+                <Trans>辨識到語音後，逐字稿會顯示在這裡。</Trans>
               </div>
-            </div>
-            <Badge variant="outline">
-              <Trans>{partialSegments.length} 段</Trans>
-            </Badge>
-          </div>
-          {partialSegments.length > 0 ? (
-            <ScrollArea
-              className="min-h-0 flex-1 overflow-auto scroll-auto"
-              viewportClassName="overflow-x-hidden"
-              viewportRef={liveTranscriptViewportRef}
-            >
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <Trans>文字</Trans>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {partialSegments.map((segment, index) => (
-                    <TableRow key={`${segment.startMs}-${index}`}>
-                      <TableCell className="align-top leading-relaxed break-words whitespace-pre-wrap">
-                        {segment.text}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
-          ) : (
-            <div className="grid min-h-36 place-items-center text-sm text-muted-foreground">
-              <Trans>辨識到語音後，逐字稿會顯示在這裡。</Trans>
-            </div>
-          )}
-        </section>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     );
   }
 
   if (!result) return null;
 
-  const resultTimingRows = timingRows(result.timings, task.audioDurationMs, _);
-  const hasSpeakers = result.segments.some((segment) => segment.speaker);
+  const resultTimingRows = timingRows(result.timings, _);
+  const speedFactor = formatSpeedFactor(
+    task.audioDurationMs,
+    result.durationMs,
+  );
   const detectedLanguage = result.detectedLanguage
     ? (localizedLanguageItems.find(
         (item) => item.value === result.detectedLanguage,
@@ -1246,8 +1291,6 @@ function TaskDetail({
       : result.languageSource === "detected"
         ? t`模型偵測`
         : t`未知來源`;
-  const languageLabel =
-    result.languageSource === "specified" ? t`轉錄語言` : t`偵測語言`;
   const alignmentStatus =
     result.alignmentStatus === "forced"
       ? t`精準對齊`
@@ -1265,151 +1308,100 @@ function TaskDetail({
   ].filter(([, path]) => path) as [string, string][];
 
   return (
-    <Tabs defaultValue="transcript" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-w-0 items-center justify-between gap-3 text-sm max-[720px]:flex-col max-[720px]:items-start">
-        <span className="text-muted-foreground">{languageLabel}</span>
-        <span className="truncate" title={detectedLanguage}>
-          {detectedLanguage} · {languageSource}
-        </span>
-      </div>
-      <div className="flex min-w-0 items-center justify-between gap-3 text-sm max-[720px]:flex-col max-[720px]:items-start">
-        <span className="text-muted-foreground">
-          <Trans>時間對齊</Trans>
-        </span>
-        <span>
-          {alignmentStatus} · {(alignmentCoverage * 100).toFixed(0)}%
-        </span>
-      </div>
-      {outputPaths.length > 0 ? (
-        <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          <span>
-            <Trans>輸出檔案</Trans>
-          </span>
-          {outputPaths.map(([format, path]) => (
-            <div key={format} className="truncate" title={path}>
-              {format}: {path}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <TabsList className="w-full" variant="line">
-        <TabsTrigger value="transcript">
-          <Trans>逐字稿</Trans>
-        </TabsTrigger>
-        <TabsTrigger value="subtitles">
-          <Trans>字幕</Trans>
-        </TabsTrigger>
-        <TabsTrigger value="stats">
-          <Trans>統計</Trans>
-        </TabsTrigger>
-      </TabsList>
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3">
+      <section
+        className="flex w-full min-w-0 flex-col gap-3"
+        aria-label={t`轉錄結果摘要`}
+      >
+        <SummaryHeader
+          eyebrow={<Trans>轉錄完成</Trans>}
+          title={`${detectedLanguage} · ${languageSource}`}
+          value={speedFactor ?? formatDuration(result.durationMs)}
+          caption={
+            speedFactor ? <Trans>實時速度</Trans> : <Trans>處理時間</Trans>
+          }
+        />
+        <MetricGrid
+          metrics={[
+            {
+              label: <Trans>處理時間</Trans>,
+              value: formatDuration(result.durationMs),
+            },
+            {
+              label: <Trans>音訊長度</Trans>,
+              value: task.audioDurationMs
+                ? formatTimestamp(task.audioDurationMs)
+                : "--",
+            },
+            {
+              label: <Trans>時間對齊</Trans>,
+              value: `${alignmentStatus} · ${(alignmentCoverage * 100).toFixed(0)}%`,
+            },
+            {
+              label: <Trans>段落</Trans>,
+              value: String(result.segments.length),
+            },
+          ]}
+        />
+        <OutputFiles paths={outputPaths} />
+      </section>
 
-      <TabsContent value="transcript" className="min-h-0 flex-1">
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="flex min-w-0 flex-col gap-3 p-0.5 pr-2">
-            <div className="text-sm leading-7 break-words whitespace-pre-wrap">
+      <Tabs defaultValue="transcript" className="flex min-h-0 flex-1 flex-col">
+        <TabsList className={detailTabsListClass} variant="line">
+          <TabsTrigger className={detailTabClass} value="transcript">
+            <Trans>逐字稿</Trans>
+          </TabsTrigger>
+          <TabsTrigger className={detailTabClass} value="subtitles">
+            <Trans>字幕</Trans>
+          </TabsTrigger>
+          <TabsTrigger className={detailTabClass} value="stats">
+            <Trans>統計</Trans>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent
+          value="transcript"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="p-0.5 pr-2 text-sm leading-7 break-words whitespace-pre-wrap">
               {result.text}
             </div>
-          </div>
-        </ScrollArea>
-      </TabsContent>
+          </ScrollArea>
+        </TabsContent>
 
-      <TabsContent value="subtitles" className="min-h-0 flex-1">
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="flex min-w-0 flex-col gap-3 p-0.5 pr-2">
-            <div className="truncate text-sm text-muted-foreground">
-              {result.srtPath ? (
-                <Trans>SRT: {result.srtPath}</Trans>
-              ) : (
-                <Trans>未輸出 SRT</Trans>
-              )}
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>
-                    <Trans>時間</Trans>
-                  </TableHead>
-                  {hasSpeakers ? (
-                    <TableHead>
-                      <Trans>說話者</Trans>
-                    </TableHead>
-                  ) : null}
-                  <TableHead>
-                    <Trans>文字</Trans>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {result.segments.map((segment, index) => (
-                  <TableRow key={`${segment.startMs}-${index}`}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatTimestamp(segment.startMs)} -{" "}
-                      {formatTimestamp(segment.endMs)}
-                    </TableCell>
-                    {hasSpeakers ? (
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {segment.speaker ? (
-                          <Trans>說話者 {segment.speaker}</Trans>
-                        ) : null}
-                      </TableCell>
-                    ) : null}
-                    <TableCell className="leading-relaxed break-words whitespace-pre-wrap">
-                      {segment.text}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </ScrollArea>
-      </TabsContent>
+        <TabsContent value="subtitles" className="flex min-h-0 flex-1 flex-col">
+          <ScrollArea
+            className="min-h-0 flex-1"
+            viewportClassName="overflow-x-hidden"
+          >
+            <SegmentTable segments={result.segments} />
+          </ScrollArea>
+        </TabsContent>
 
-      <TabsContent value="stats" className="min-h-0 flex-1">
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="flex min-w-0 flex-col gap-3 p-0.5 pr-2">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium">
-                <Trans>總處理時間</Trans>
-              </span>
-              <Badge variant="outline">
-                {formatDuration(result.durationMs)}
-              </Badge>
-            </div>
+        <TabsContent value="stats" className="flex min-h-0 flex-1 flex-col">
+          <ScrollArea className="min-h-0 flex-1">
             <Table className="table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-1/4">
-                    <Trans>項目</Trans>
-                  </TableHead>
-                  <TableHead className="w-1/4 text-right">
-                    <Trans>數值</Trans>
-                  </TableHead>
-                  <TableHead className="w-1/4">
-                    <Trans>項目</Trans>
-                  </TableHead>
-                  <TableHead className="w-1/4 text-right">
-                    <Trans>數值</Trans>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
               <TableBody>
                 {resultTimingRows.map(
                   ([leftLabel, leftValue, rightLabel, rightValue]) => (
                     <TableRow key={leftLabel}>
-                      <TableCell className="max-w-0 truncate" title={leftLabel}>
+                      <TableCell
+                        className="max-w-0 truncate text-muted-foreground"
+                        title={leftLabel}
+                      >
                         {leftLabel}
                       </TableCell>
-                      <TableCell className="max-w-0 truncate text-right font-mono text-muted-foreground tabular-nums">
+                      <TableCell className="max-w-0 truncate text-right tabular-nums">
                         {leftValue}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate"
+                        className="max-w-0 truncate text-muted-foreground"
                         title={rightLabel}
                       >
                         {rightLabel}
                       </TableCell>
-                      <TableCell className="max-w-0 truncate text-right font-mono text-muted-foreground tabular-nums">
+                      <TableCell className="max-w-0 truncate text-right tabular-nums">
                         {rightValue}
                       </TableCell>
                     </TableRow>
@@ -1417,9 +1409,9 @@ function TaskDetail({
                 )}
               </TableBody>
             </Table>
-          </div>
-        </ScrollArea>
-      </TabsContent>
-    </Tabs>
+          </ScrollArea>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

@@ -1,7 +1,11 @@
 import { Progress } from "@/components/ui/progress";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import {
+  MetricGrid,
+  SummaryHeader,
+} from "@/components/transcription/TaskSummary";
 import type { TranscriptionProgress } from "@/types/transcription";
 
 function phaseLabel(phase: string, t: ReturnType<typeof useLingui>["t"]) {
@@ -56,10 +60,14 @@ export function TranscriptionProgressPanel({
   now,
   progress,
   progressUpdatedAt,
+  audioDurationMs,
+  segmentCount,
 }: {
   now?: number;
   progress: TranscriptionProgress | null;
   progressUpdatedAt?: number | null;
+  audioDurationMs?: number | null;
+  segmentCount?: number;
 }) {
   const { t } = useLingui();
   if (!progress) return null;
@@ -81,33 +89,22 @@ export function TranscriptionProgressPanel({
     progress.message?.trim() || phaseLabel(progress.phase, t) || t`轉錄中`;
   const processedSpeech =
     progress.processedAudioMs != null && progress.totalSpeechMs != null
-      ? `${formatDuration(progress.processedAudioMs)} / ${formatDuration(
+      ? `${formatTimestamp(progress.processedAudioMs)} / ${formatTimestamp(
           progress.totalSpeechMs,
         )}`
-      : null;
+      : t`估算中`;
+
   return (
     <section
       className="flex w-full min-w-0 flex-col gap-3 text-left"
       aria-label={t`轉錄進度摘要`}
     >
-      <div className="flex min-w-0 items-center justify-between gap-3 max-[720px]:flex-col max-[720px]:items-start">
-        <div className="min-w-0">
-          <div className="text-xs text-muted-foreground">
-            <Trans>目前進度</Trans>
-          </div>
-          <div className="truncate text-sm font-medium" title={currentMessage}>
-            {currentMessage}
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-0 max-[720px]:items-start">
-          <strong className="text-2xl font-medium tabular-nums">
-            {percent.toFixed(0)}%
-          </strong>
-          <span className="text-xs text-muted-foreground">
-            <Trans>剩餘 {etaLabel}</Trans>
-          </span>
-        </div>
-      </div>
+      <SummaryHeader
+        eyebrow={<Trans>目前進度</Trans>}
+        title={currentMessage}
+        value={`${percent.toFixed(0)}%`}
+        caption={<Trans>剩餘 {etaLabel}</Trans>}
+      />
 
       <Progress
         aria-label={t`轉錄進度 ${percent.toFixed(0)}%`}
@@ -116,7 +113,7 @@ export function TranscriptionProgressPanel({
       />
 
       <div
-        className="grid grid-cols-4 gap-2 py-2.5"
+        className="grid grid-cols-4 gap-2"
         aria-label={t`處理階段`}
         role="list"
       >
@@ -145,18 +142,20 @@ export function TranscriptionProgressPanel({
         ))}
       </div>
 
-      <div className="flex min-w-0 items-center justify-between gap-3 text-xs text-muted-foreground tabular-nums">
-        <span>
-          <Trans>已用 {formatDuration(elapsedMs)}</Trans>
-        </span>
-        <span className="truncate" title={processedSpeech ?? undefined}>
-          {processedSpeech ? (
-            <Trans>已處理 {processedSpeech}</Trans>
-          ) : (
-            <Trans>正在估算語音量</Trans>
-          )}
-        </span>
-      </div>
+      <MetricGrid
+        metrics={[
+          { label: <Trans>已用時間</Trans>, value: formatDuration(elapsedMs) },
+          {
+            label: <Trans>音訊長度</Trans>,
+            value: audioDurationMs ? formatTimestamp(audioDurationMs) : "--",
+          },
+          { label: <Trans>已處理語音</Trans>, value: processedSpeech },
+          {
+            label: <Trans>段落</Trans>,
+            value: segmentCount == null ? "--" : String(segmentCount),
+          },
+        ]}
+      />
     </section>
   );
 }

@@ -226,6 +226,8 @@ mockIPC(
         return { available: true, version: "8.0" };
       case "filter_existing_files":
         return args.paths;
+      case "probe_audio_durations":
+        return (args.paths as string[]).map(() => 3_108_000);
       case "plugin:dialog|open":
         return sampleFiles;
       case "plugin:notification|is_permission_granted":
