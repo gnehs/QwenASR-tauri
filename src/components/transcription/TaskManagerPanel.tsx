@@ -177,14 +177,26 @@ function taskLanguageLabel(
   );
 }
 
+function formatSpeedFactor(
+  audioDurationMs: number | null | undefined,
+  totalMs: number,
+) {
+  if (!audioDurationMs || !(totalMs > 0)) return "";
+  const factor = audioDurationMs / totalMs;
+  const digits = factor < 10 ? 1 : 0;
+  return ` (${factor.toFixed(digits)}x)`;
+}
+
 function timingRows(
   timings: TranscriptionTimings,
+  audioDurationMs: number | null | undefined,
   translate: RuntimeTranslate,
 ) {
   return [
     [
       translate(msg`總時間`),
-      formatTiming(timings.totalMs),
+      formatTiming(timings.totalMs) +
+        formatSpeedFactor(audioDurationMs, timings.totalMs),
       translate(msg`ASR`),
       formatTiming(timings.asrMs),
     ],
@@ -1221,7 +1233,7 @@ function TaskDetail({
 
   if (!result) return null;
 
-  const resultTimingRows = timingRows(result.timings, _);
+  const resultTimingRows = timingRows(result.timings, task.audioDurationMs, _);
   const hasSpeakers = result.segments.some((segment) => segment.speaker);
   const detectedLanguage = result.detectedLanguage
     ? (localizedLanguageItems.find(
