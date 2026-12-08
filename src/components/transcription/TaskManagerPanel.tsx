@@ -197,8 +197,19 @@ function formatSpeedFactor(
 const detailTabsListClass = "w-full justify-start border-b";
 const detailTabClass = "flex-none px-2.5";
 
-function SegmentTable({ segments }: { segments: TranscriptSegment[] }) {
+function SegmentTable({
+  segments,
+  durationMs,
+}: {
+  segments: TranscriptSegment[];
+  durationMs?: number | null;
+}) {
   const hasSpeakers = segments.some((segment) => segment.speaker);
+  const longestMs = Math.max(
+    durationMs ?? 0,
+    segments[segments.length - 1]?.startMs ?? 0,
+  );
+  const timestampPlaceholder = formatTimestamp(longestMs).replace(/\d/g, "0");
 
   return (
     <Table>
@@ -206,7 +217,14 @@ function SegmentTable({ segments }: { segments: TranscriptSegment[] }) {
         {segments.map((segment, index) => (
           <TableRow key={`${segment.startMs}-${index}`}>
             <TableCell className="w-0 align-top whitespace-nowrap text-muted-foreground tabular-nums">
-              {formatTimestamp(segment.startMs)}
+              <span className="grid">
+                <span className="invisible col-start-1 row-start-1" aria-hidden>
+                  {timestampPlaceholder}
+                </span>
+                <span className="col-start-1 row-start-1">
+                  {formatTimestamp(segment.startMs)}
+                </span>
+              </span>
             </TableCell>
             {hasSpeakers ? (
               <TableCell className="w-0 align-top whitespace-nowrap text-muted-foreground">
@@ -1260,7 +1278,10 @@ function TaskDetail({
                 viewportClassName="overflow-x-hidden"
                 viewportRef={liveTranscriptViewportRef}
               >
-                <SegmentTable segments={partialSegments} />
+                <SegmentTable
+                  segments={partialSegments}
+                  durationMs={task.audioDurationMs}
+                />
               </ScrollArea>
             ) : (
               <div className="grid min-h-36 place-items-center text-sm text-muted-foreground">
@@ -1379,7 +1400,10 @@ function TaskDetail({
             className="min-h-0 flex-1"
             viewportClassName="overflow-x-hidden"
           >
-            <SegmentTable segments={result.segments} />
+            <SegmentTable
+              segments={result.segments}
+              durationMs={task.audioDurationMs}
+            />
           </ScrollArea>
         </TabsContent>
 
