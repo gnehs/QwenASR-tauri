@@ -101,7 +101,10 @@ function App() {
             actions={
               workspace.tasks.length > 0 ? (
                 <>
-                  <QueueFinishEstimate tasks={workspace.tasks} />
+                  <QueueFinishEstimate
+                    tasks={workspace.tasks}
+                    finishedWork={workspace.finishedWork}
+                  />
                   {hasFinishedTasks ? (
                     <Button
                       variant="outline"

@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-import { estimateQueueFinishAt, readSpeedHistory } from "@/lib/queue-eta";
+import {
+  estimateQueueFinishAt,
+  readSpeedHistory,
+  type TaskWork,
+} from "@/lib/queue-eta";
 import type { TranscriptionTask } from "@/types/transcription";
 
-export function QueueFinishEstimate({ tasks }: { tasks: TranscriptionTask[] }) {
+export function QueueFinishEstimate({
+  tasks,
+  finishedWork,
+}: {
+  tasks: TranscriptionTask[];
+  finishedWork: TaskWork[];
+}) {
   const { i18n } = useLingui();
   const [now, setNow] = useState(() => Date.now());
   const hasPendingTasks = tasks.some(
@@ -21,7 +31,12 @@ export function QueueFinishEstimate({ tasks }: { tasks: TranscriptionTask[] }) {
 
   if (!hasPendingTasks) return null;
 
-  const finishAt = estimateQueueFinishAt(tasks, now, readSpeedHistory());
+  const finishAt = estimateQueueFinishAt(
+    tasks,
+    finishedWork,
+    now,
+    readSpeedHistory(),
+  );
   if (finishAt == null) {
     return (
       <span className="text-sm text-muted-foreground tabular-nums">
@@ -36,6 +51,7 @@ export function QueueFinishEstimate({ tasks }: { tasks: TranscriptionTask[] }) {
     ...(isSameDay ? {} : { month: "numeric", day: "numeric" }),
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(finishDate);
 
   return (

@@ -28,7 +28,7 @@ export type SpeedHistory = {
   diarize: number | null;
 };
 
-type TaskWork = {
+export type TaskWork = {
   key: string;
   audioMs: number;
   baseMs: number;
@@ -40,7 +40,7 @@ function speedKey(task: TranscriptionTask) {
   return `${task.modelId}:${task.options.asrPrecision}`;
 }
 
-function finishedTaskWork(task: TranscriptionTask): TaskWork | null {
+export function finishedTaskWork(task: TranscriptionTask): TaskWork | null {
   if (task.status !== "completed" || !task.result || !task.audioDurationMs) {
     return null;
   }
@@ -95,10 +95,7 @@ function blend(previous: number | null | undefined, next: number) {
 }
 
 /** Folds a finished task's measured speed into this machine's history. */
-export function recordTaskSpeed(task: TranscriptionTask) {
-  const work = finishedTaskWork(task);
-  if (!work) return;
-
+export function recordTaskSpeed(work: TaskWork) {
   const history = readSpeedHistory();
   history.base[work.key] = blend(
     history.base[work.key],
@@ -148,26 +145,29 @@ function rateOf(totals: Totals | undefined) {
 
 /**
  * Rates for this queue: speed measured on this session's tasks first, then
- * this machine's stored history, then the benchmark priors.
+ * this machine's stored history, then the benchmark priors. `finishedWork`
+ * holds every task finished this session, including ones since cleared from
+ * the list, so clearing finished tasks keeps their weight in the estimate.
  */
 function buildRates(
   tasks: TranscriptionTask[],
+  finishedWork: TaskWork[],
   now: number,
   history: SpeedHistory,
 ) {
   const base = new Map<string, Totals>();
   const align = new Map<string, Totals>();
   const diarize = new Map<string, Totals>();
+  for (const work of finishedWork) {
+    addTo(base, work.key, work.baseMs, work.audioMs);
+    addTo(base, "*", work.baseMs, work.audioMs);
+    if (work.alignMs != null) addTo(align, "*", work.alignMs, work.audioMs);
+    if (work.diarizeMs != null) {
+      addTo(diarize, "*", work.diarizeMs, work.audioMs);
+    }
+  }
   for (const task of tasks) {
-    const work = finishedTaskWork(task);
-    if (work) {
-      addTo(base, work.key, work.baseMs, work.audioMs);
-      addTo(base, "*", work.baseMs, work.audioMs);
-      if (work.alignMs != null) addTo(align, "*", work.alignMs, work.audioMs);
-      if (work.diarizeMs != null) {
-        addTo(diarize, "*", work.diarizeMs, work.audioMs);
-      }
-    } else if (
+    if (
       task.status === "running" &&
       task.audioDurationMs &&
       task.startedAt != null &&
@@ -245,10 +245,11 @@ function runningRemainingMs(
  */
 export function estimateQueueFinishAt(
   tasks: TranscriptionTask[],
+  finishedWork: TaskWork[],
   now: number,
   history: SpeedHistory,
 ): number | null {
-  const rates = buildRates(tasks, now, history);
+  const rates = buildRates(tasks, finishedWork, now, history);
   let pendingCount = 0;
   let totalRemainingMs = 0;
   for (const task of tasks) {

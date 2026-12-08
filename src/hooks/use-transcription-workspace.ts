@@ -15,7 +15,11 @@ import { toast } from "sonner";
 import { defaultOptions, languageItems } from "@/lib/app-constants";
 import { basename, formatInvokeError, uniquePaths } from "@/lib/format";
 import { shouldUseForcedAligner } from "@/lib/forced-aligner";
-import { recordTaskSpeed } from "@/lib/queue-eta";
+import {
+  finishedTaskWork,
+  recordTaskSpeed,
+  type TaskWork,
+} from "@/lib/queue-eta";
 import type {
   DownloadProgress,
   FfmpegStatus,
@@ -332,16 +336,33 @@ export function useTranscriptionWorkspace() {
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
   const speedRecordedTaskIdsRef = useRef(new Set<string>());
+  // Measured speed of every task finished this session, kept after the task
+  // leaves the list so the queue estimate does not lose its weight.
+  const [finishedWorkById, setFinishedWorkById] = useState<
+    Record<string, TaskWork>
+  >({});
+  const finishedWork = useMemo(
+    () => Object.values(finishedWorkById),
+    [finishedWorkById],
+  );
 
   useEffect(() => {
     const recorded = speedRecordedTaskIdsRef.current;
+    const newWork: Record<string, TaskWork> = {};
     for (const task of tasks) {
       if (task.status !== "completed") {
         recorded.delete(task.id);
-      } else if (!recorded.has(task.id) && task.audioDurationMs) {
+      } else if (!recorded.has(task.id)) {
         recorded.add(task.id);
-        recordTaskSpeed(task);
+        const work = finishedTaskWork(task);
+        if (work) {
+          recordTaskSpeed(work);
+          newWork[task.id] = work;
+        }
       }
+    }
+    if (Object.keys(newWork).length > 0) {
+      setFinishedWorkById((current) => ({ ...current, ...newWork }));
     }
   }, [tasks]);
   const [transcribedFileCount, setTranscribedFileCount] = useState(
@@ -1123,6 +1144,7 @@ export function useTranscriptionWorkspace() {
     taskDraft,
     draftModel,
     tasks,
+    finishedWork,
     transcribedFileCount,
     outputDir,
     options,
