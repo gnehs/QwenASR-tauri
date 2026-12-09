@@ -47,17 +47,17 @@ export function formatDuration(ms: number | null | undefined) {
   if (!Number.isFinite(ms) || ms == null || ms < 0) return "--";
 
   const totalSeconds = Math.max(0, Math.round(ms / 1000));
-  if (totalSeconds < 60) return i18n._(msg`${totalSeconds} 秒`);
+  if (totalSeconds < 60) return i18n._(msg`${totalSeconds} sec`);
 
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
 
   if (hours > 0) {
-    return i18n._(msg`${hours} 小時 ${minutes} 分`);
+    return i18n._(msg`${hours}h ${minutes}m`);
   }
 
-  return i18n._(msg`${minutes} 分 ${seconds.toString().padStart(2, "0")} 秒`);
+  return i18n._(msg`${minutes}m ${seconds.toString().padStart(2, "0")}s`);
 }
 
 export function formatTiming(ms: number | null | undefined) {
@@ -67,7 +67,7 @@ export function formatTiming(ms: number | null | undefined) {
   const seconds = ms / 1000;
   const formattedSeconds =
     seconds < 10 ? seconds.toFixed(2) : seconds.toFixed(1);
-  return i18n._(msg`${formattedSeconds} 秒`);
+  return i18n._(msg`${formattedSeconds} sec`);
 }
 
 export function formatInvokeError(error: unknown) {
@@ -78,5 +78,5 @@ export function formatInvokeError(error: unknown) {
     return value.message ?? JSON.stringify(error);
   }
 
-  return i18n._(msg`未知錯誤`);
+  return i18n._(msg`Unknown error`);
 }

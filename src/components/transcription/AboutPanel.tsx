@@ -38,13 +38,13 @@ export function AboutPanel() {
   return (
     <SettingsSection
       id="about-panel-title"
-      title={<Trans>關於</Trans>}
-      description={<Trans>查看專案連結與建置資訊。</Trans>}
+      title={<Trans>About</Trans>}
+      description={<Trans>View project links and build information.</Trans>}
     >
       <dl className="divide-y rounded-xl border">
         <div className="flex items-center justify-between gap-4 p-3">
           <dt className="text-sm font-medium">
-            <Trans>版本</Trans>
+            <Trans>Version</Trans>
           </dt>
           <dd className="font-mono text-sm text-muted-foreground">
             {__APP_VERSION__}
@@ -77,7 +77,7 @@ export function AboutPanel() {
             onClick={() => void openThirdPartyLicenses()}
           >
             <ScrollTextIcon data-icon="inline-start" />
-            <Trans>第三方授權</Trans>
+            <Trans>Third-party licenses</Trans>
           </Button>
         </div>
       </div>

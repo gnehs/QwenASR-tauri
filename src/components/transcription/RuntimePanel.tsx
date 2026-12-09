@@ -16,18 +16,22 @@ export function RuntimePanel({ ffmpeg }: { ffmpeg: FfmpegStatus }) {
   return (
     <SettingsSection
       id="runtime-panel-title"
-      title={<Trans>工具狀態</Trans>}
-      description={<Trans>將音訊轉換為支援的格式。</Trans>}
+      title={<Trans>Tool status</Trans>}
+      description={<Trans>Convert audio to supported formats.</Trans>}
     >
       <Card size="sm">
         <CardHeader>
           <CardTitle>FFmpeg</CardTitle>
           <CardDescription className="truncate">
-            {ffmpeg.version ?? <Trans>未偵測到 ffmpeg</Trans>}
+            {ffmpeg.version ?? <Trans>FFmpeg not detected</Trans>}
           </CardDescription>
           <CardAction>
             <Badge variant={ffmpeg.available ? "secondary" : "destructive"}>
-              {ffmpeg.available ? <Trans>可用</Trans> : <Trans>缺少</Trans>}
+              {ffmpeg.available ? (
+                <Trans>Available</Trans>
+              ) : (
+                <Trans>Missing</Trans>
+              )}
             </Badge>
           </CardAction>
         </CardHeader>
@@ -35,14 +39,14 @@ export function RuntimePanel({ ffmpeg }: { ffmpeg: FfmpegStatus }) {
           <Separator />
           <p className="text-sm text-muted-foreground">
             <Trans>
-              非 WAV 音訊、影片檔或不符合 16 kHz mono 的 WAV 會透過 FFmpeg
-              正規化後再送入 QwenASR。
+              Non-WAV audio, video files, or WAV files that are not 16 kHz mono
+              are normalized with FFmpeg before being sent to QwenASR.
             </Trans>
           </p>
           {!ffmpeg.available ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-md bg-muted p-2 text-sm text-muted-foreground">
               <span>
-                <Trans>請在終端機安裝：</Trans>
+                <Trans>Install in terminal:</Trans>
               </span>
               <code className="rounded-sm bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">
                 brew install ffmpeg

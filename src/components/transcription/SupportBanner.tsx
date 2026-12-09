@@ -9,9 +9,9 @@ export function SupportBanner({ onDismiss }: { onDismiss?: () => void }) {
   return (
     <NoticeCard
       icon={CoffeeIcon}
-      title={<Trans>這個 APP 有幫到你嗎？</Trans>}
-      description={<Trans>考慮請我喝杯咖啡吧！</Trans>}
-      actionLabel={<Trans>請我喝杯咖啡</Trans>}
+      title={<Trans>Has this app helped you?</Trans>}
+      description={<Trans>Consider buying me a coffee!</Trans>}
+      actionLabel={<Trans>Buy me a coffee</Trans>}
       actionUrl={BUY_ME_A_COFFEE_URL}
       onDismiss={onDismiss}
     />

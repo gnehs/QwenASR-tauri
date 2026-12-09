@@ -63,7 +63,7 @@ export function NoticeCard({
           variant="ghost"
           size="icon-sm"
           className="shrink-0 text-muted-foreground"
-          aria-label={t`關閉`}
+          aria-label={t`Close`}
           onClick={onDismiss}
         >
           <XIcon />

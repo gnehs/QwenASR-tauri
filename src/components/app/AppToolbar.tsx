@@ -49,7 +49,7 @@ export function AppToolbar({
           </div>
           {!ffmpeg.available ? (
             <Badge variant="destructive">
-              <Trans>缺少 FFmpeg</Trans>
+              <Trans>FFmpeg missing</Trans>
             </Badge>
           ) : null}
         </div>

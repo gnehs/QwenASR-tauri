@@ -87,10 +87,10 @@ function App() {
                   <FileUpIcon className="size-8" />
                 </div>
                 <strong className="font-sans text-2xl leading-tight font-semibold">
-                  <Trans>把檔案或資料夾拖到這裡</Trans>
+                  <Trans>Drop files or folders here</Trans>
                 </strong>
                 <span className="text-sm text-muted-foreground">
-                  <Trans>放開即可建立轉錄任務</Trans>
+                  <Trans>Release to create a transcription task</Trans>
                 </span>
               </div>
             </div>
@@ -112,12 +112,12 @@ function App() {
                       onClick={workspace.clearFinishedTasks}
                     >
                       <Trash2Icon data-icon="inline-start" />
-                      <Trans>清除已完成</Trans>
+                      <Trans>Clear completed</Trans>
                     </Button>
                   ) : null}
                   <Button size="sm" onClick={workspace.pickFilesForTasks}>
                     <ListPlusIcon data-icon="inline-start" />
-                    <Trans>新增任務</Trans>
+                    <Trans>Add task</Trans>
                   </Button>
                 </>
               ) : undefined
@@ -126,7 +126,7 @@ function App() {
               <Sheet open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
                 <SheetTrigger render={<Button variant="outline" size="sm" />}>
                   <Settings2Icon data-icon="inline-start" />
-                  <Trans>設定</Trans>
+                  <Trans>Settings</Trans>
                 </SheetTrigger>
                 <SheetContent
                   side="right"
@@ -134,10 +134,12 @@ function App() {
                 >
                   <SheetHeader>
                     <SheetTitle className="text-lg">
-                      <Trans>設定</Trans>
+                      <Trans>Settings</Trans>
                     </SheetTitle>
                     <SheetDescription>
-                      <Trans>管理介面、模型與相關工具。</Trans>
+                      <Trans>
+                        Manage the interface, models, and related tools.
+                      </Trans>
                     </SheetDescription>
                   </SheetHeader>
                   <SettingsPanel

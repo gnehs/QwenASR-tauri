@@ -51,10 +51,13 @@ export function ResultsPanel({
     <Card className="h-full">
       <CardHeader>
         <CardTitle>
-          <Trans>輸出結果</Trans>
+          <Trans>Output results</Trans>
         </CardTitle>
         <CardDescription>
-          <Trans>完成後可檢查全文、偵測語言、輸出路徑與時間分段。</Trans>
+          <Trans>
+            Review the transcript, detected language, output paths, and timed
+            segments when complete.
+          </Trans>
         </CardDescription>
         {latest ? (
           <CardAction>
@@ -100,30 +103,30 @@ export function ResultsPanel({
                   <div className="truncate text-sm text-muted-foreground">
                     <div className="truncate">
                       {latest.languageSource === "specified" ? (
-                        <Trans>轉錄語言</Trans>
+                        <Trans>Transcription language</Trans>
                       ) : (
-                        <Trans>偵測語言</Trans>
+                        <Trans>Detected language</Trans>
                       )}
-                      ：{latest.detectedLanguage ?? <Trans>未提供</Trans>}
+                      ：{latest.detectedLanguage ?? <Trans>Unavailable</Trans>}
                     </div>
                     <div className="truncate text-xs">
-                      <Trans>語言來源</Trans>：
+                      <Trans>Language source</Trans>：
                       {latest.languageSource === "specified" ? (
-                        <Trans>指定語言</Trans>
+                        <Trans>Specified language</Trans>
                       ) : latest.languageSource === "detected" ? (
-                        <Trans>模型偵測</Trans>
+                        <Trans>Model detected</Trans>
                       ) : (
-                        <Trans>未知來源</Trans>
+                        <Trans>Unknown source</Trans>
                       )}
                     </div>
                     <div className="truncate text-xs">
-                      <Trans>時間對齊</Trans>：
+                      <Trans>Timing alignment</Trans>：
                       {latest.alignmentStatus === "forced" ? (
-                        <Trans>精準對齊</Trans>
+                        <Trans>Forced alignment</Trans>
                       ) : latest.alignmentStatus === "partial" ? (
-                        <Trans>部分對齊</Trans>
+                        <Trans>Partial alignment</Trans>
                       ) : (
-                        <Trans>估算時間</Trans>
+                        <Trans>Estimated timing</Trans>
                       )}
                       {typeof latest.alignmentCoverage === "number"
                         ? ` · ${(Math.max(0, Math.min(1, latest.alignmentCoverage)) * 100).toFixed(0)}%`
@@ -142,7 +145,7 @@ export function ResultsPanel({
                       {!latest.txtPath &&
                       !latest.srtPath &&
                       !latest.jsonPath ? (
-                        <Trans>未輸出檔案</Trans>
+                        <Trans>No files exported</Trans>
                       ) : null}
                     </div>
                   </div>
@@ -158,10 +161,10 @@ export function ResultsPanel({
                 <TableHeader>
                   <TableRow>
                     <TableHead>
-                      <Trans>時間</Trans>
+                      <Trans>Time</Trans>
                     </TableHead>
                     <TableHead>
-                      <Trans>文字</Trans>
+                      <Trans>Text</Trans>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -182,7 +185,7 @@ export function ResultsPanel({
                 <>
                   <Separator />
                   <div className="text-sm font-medium">
-                    <Trans>批次結果</Trans>
+                    <Trans>Batch results</Trans>
                   </div>
                   {results.map((result) => (
                     <div
@@ -200,9 +203,9 @@ export function ResultsPanel({
                         }
                       >
                         {result.srtPath || result.txtPath || result.jsonPath ? (
-                          <Trans>已輸出</Trans>
+                          <Trans>Exported</Trans>
                         ) : (
-                          <Trans>未輸出</Trans>
+                          <Trans>Not exported</Trans>
                         )}
                       </Badge>
                     </div>

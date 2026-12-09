@@ -56,15 +56,15 @@ import { SettingsSection } from "@/components/transcription/SettingsSection";
 import type { DownloadProgress, ModelStatus } from "@/types/transcription";
 
 const modelDescriptionMessages = {
-  "qwen3-asr-0.6b": msg`快速、適合大多數單次與批次轉錄工作。`,
-  "qwen3-asr-0.6b-ja-anime-galgame": msg`針對日本動畫、Galgame 與視覺小說語音微調，適合日語角色對白轉錄。`,
-  "qwen3-asr-1.7b": msg`較高準確度，適合重要錄音或較複雜的聲學環境。`,
-  "qwen3-asr-1.7b-ja-anime-galgame": msg`針對日本動畫、Galgame 與視覺小說語音微調，適合需要較高準確度的日語角色對白。`,
-  "qwen3-forced-aligner-0.6b": msg`對齊音訊與逐字稿，產生精準的字詞級字幕時間戳。`,
-  "nemotron-3-diarization": msg`辨識最多 8 位說話者，在逐字稿與字幕標示誰在說話。`,
+  "qwen3-asr-0.6b": msg`Fast and suitable for most single-file and batch transcription tasks.`,
+  "qwen3-asr-0.6b-ja-anime-galgame": msg`Fine-tuned for Japanese anime, galgame, and visual novel speech; suited for transcribing Japanese character dialogue.`,
+  "qwen3-asr-1.7b": msg`Higher accuracy for important recordings or more complex acoustic environments.`,
+  "qwen3-asr-1.7b-ja-anime-galgame": msg`Fine-tuned for Japanese anime, galgame, and visual novel speech; suited for Japanese character dialogue that needs higher accuracy.`,
+  "qwen3-forced-aligner-0.6b": msg`Align audio and transcript to generate precise word-level subtitle timestamps.`,
+  "nemotron-3-diarization": msg`Recognizes up to 8 speakers and labels who is speaking in transcripts and subtitles.`,
 };
 
-const approximateLabel = msg`約`;
+const approximateLabel = msg`Approx.`;
 
 export function ModelPanel({
   models,
@@ -120,7 +120,7 @@ export function ModelPanel({
             <span>{model.title}</span>
             {model.recommended ? (
               <Badge variant="secondary">
-                <Trans>建議</Trans>
+                <Trans>Recommended</Trans>
               </Badge>
             ) : null}
           </CardTitle>
@@ -132,7 +132,7 @@ export function ModelPanel({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={t`${model.title} 更多操作`}
+                      aria-label={t`${model.title} More actions`}
                     />
                   }
                 >
@@ -143,14 +143,14 @@ export function ModelPanel({
                     onClick={() => void onOpenModelFolder(model.id)}
                   >
                     <FolderOpenIcon />
-                    <Trans>在 Finder 顯示</Trans>
+                    <Trans>Show in Finder</Trans>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!canDeleteModel}
                     onClick={() => void onRedownload(model.id)}
                   >
                     <RefreshCwIcon />
-                    <Trans>重新下載</Trans>
+                    <Trans>Redownload</Trans>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -167,14 +167,14 @@ export function ModelPanel({
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <HardDriveIcon className="size-4" />
                 <Trans>
-                  下載大小
+                  Download size{" "}
                   {model.sizeHint.replace(/^~\s*/, `${_(approximateLabel)} `)}
                 </Trans>
               </span>
               {isActiveDownload ? (
                 <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-foreground">
                   <Spinner />
-                  <Trans>下載中</Trans>
+                  <Trans>Downloading</Trans>
                 </span>
               ) : null}
             </div>
@@ -186,7 +186,7 @@ export function ModelPanel({
                 onClick={() => onDownload(model.id)}
               >
                 <DownloadIcon data-icon="inline-start" />
-                <Trans>下載模型</Trans>
+                <Trans>Download model</Trans>
               </Button>
             ) : null}
 
@@ -209,16 +209,17 @@ export function ModelPanel({
                   }
                 >
                   <Trash2Icon data-icon="inline-start" />
-                  <Trans>移除</Trans>
+                  <Trans>Remove</Trans>
                 </DialogTrigger>
                 <DialogContent showCloseButton={!isDeletingThisModel}>
                   <DialogHeader>
                     <DialogTitle>
-                      <Trans>移除 {model.title}</Trans>
+                      <Trans>Remove {model.title}</Trans>
                     </DialogTitle>
                     <DialogDescription>
                       <Trans>
-                        這會移除已下載的模型檔案；之後需重新下載才能使用此模型。
+                        This removes the downloaded model files; you will need
+                        to download them again to use this model.
                       </Trans>
                     </DialogDescription>
                   </DialogHeader>
@@ -227,7 +228,7 @@ export function ModelPanel({
                       render={<Button variant="outline" />}
                       disabled={isDeletingThisModel}
                     >
-                      <Trans>取消</Trans>
+                      <Trans>Cancel</Trans>
                     </DialogClose>
                     <Button
                       variant="destructive"
@@ -244,7 +245,7 @@ export function ModelPanel({
                       ) : (
                         <Trash2Icon data-icon="inline-start" />
                       )}
-                      <Trans>移除模型</Trans>
+                      <Trans>Remove model</Trans>
                     </Button>
                   </DialogFooter>
                 </DialogContent>
@@ -255,12 +256,12 @@ export function ModelPanel({
           {isActiveDownload ? (
             <div className="flex min-w-0 flex-col items-stretch gap-2.5">
               <Progress
-                aria-label={t`${model.title} 下載進度`}
+                aria-label={t`${model.title} download progress`}
                 className="gap-2"
                 value={activeDownloadProgress.percent}
               >
                 <ProgressLabel className="min-w-0 flex-1 truncate">
-                  <Trans>正在下載模型檔案</Trans>
+                  <Trans>Downloading model files</Trans>
                 </ProgressLabel>
                 <ProgressValue className="shrink-0 text-foreground">
                   {() => `${activeDownloadProgress.percent.toFixed(0)}%`}
@@ -269,13 +270,13 @@ export function ModelPanel({
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 text-xs/relaxed text-muted-foreground tabular-nums">
                 <span className="truncate">
                   {activeDownloadProgress.currentFile ?? (
-                    <Trans>準備下載</Trans>
+                    <Trans>Preparing download</Trans>
                   )}
                 </span>
                 <span>
                   <Trans>
                     {activeDownloadProgress.fileIndex}/
-                    {activeDownloadProgress.totalFiles} 個檔案
+                    {activeDownloadProgress.totalFiles} files
                   </Trans>
                 </span>
                 <span>
@@ -297,15 +298,18 @@ export function ModelPanel({
   const modelGroups = [
     {
       id: "transcription",
-      title: <Trans context="model group">轉錄模型</Trans>,
+      title: <Trans context="model group">Transcription models</Trans>,
       description: null,
       models: models.filter((model) => model.role === "transcription"),
     },
     {
       id: "helpers",
-      title: <Trans>輔助模型</Trans>,
+      title: <Trans>Helper models</Trans>,
       description: (
-        <Trans>產生精準字幕時間戳與辨識說話者，需要時會提示下載。</Trans>
+        <Trans>
+          Precise subtitle timing and speaker recognition. The app prompts you
+          to download them when needed.
+        </Trans>
       ),
       models: models.filter((model) => model.role !== "transcription"),
     },
@@ -314,8 +318,8 @@ export function ModelPanel({
   return (
     <SettingsSection
       id="model-panel-title"
-      title={<Trans>模型</Trans>}
-      description={<Trans>在這裡管理 QwenASR 模型。</Trans>}
+      title={<Trans>Model</Trans>}
+      description={<Trans>Manage QwenASR models here.</Trans>}
     >
       {models.length === 0 ? (
         <Empty>
@@ -324,18 +328,19 @@ export function ModelPanel({
               <DownloadIcon />
             </EmptyMedia>
             <EmptyTitle>
-              <Trans>尚未取得模型清單</Trans>
+              <Trans>Model list unavailable</Trans>
             </EmptyTitle>
             <EmptyDescription>
               <Trans>
-                請重新整理模型與工具狀態；在 Tauri app 內會從後端讀取支援模型。
+                Refresh the model and tool status; the Tauri app reads supported
+                models from the backend.
               </Trans>
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" onClick={onRefresh}>
               <RefreshCwIcon data-icon="inline-start" />
-              <Trans>重新整理</Trans>
+              <Trans>Refresh</Trans>
             </Button>
           </EmptyContent>
         </Empty>

@@ -140,11 +140,11 @@ const statusMeta: Record<
 };
 
 const statusMessages: Record<TaskStatus, MessageDescriptor> = {
-  queued: msg`排隊中`,
-  running: msg`轉錄中`,
-  completed: msg`完成`,
-  failed: msg`失敗`,
-  cancelled: msg`已終止`,
+  queued: msg`Queued`,
+  running: msg`Transcribing`,
+  completed: msg`Complete`,
+  failed: msg`Failed`,
+  cancelled: msg`Cancelled`,
 };
 
 type Translate = ReturnType<typeof useLingui>["t"];
@@ -177,11 +177,11 @@ function taskLanguageLabel(
   t: Translate,
   localizedLanguageItems: SelectOption[],
 ) {
-  if (task.options.language === "auto") return t`自動偵測`;
+  if (task.options.language === "auto") return t`Auto-detect`;
 
   return (
     localizedLanguageItems.find((item) => item.value === task.options.language)
-      ?.label ?? t`自動偵測`
+      ?.label ?? t`Auto-detect`
   );
 }
 
@@ -229,7 +229,7 @@ function SegmentTable({
             {hasSpeakers ? (
               <TableCell className="w-0 align-top whitespace-nowrap text-muted-foreground">
                 {segment.speaker ? (
-                  <Trans>說話者 {segment.speaker}</Trans>
+                  <Trans>Speaker {segment.speaker}</Trans>
                 ) : null}
               </TableCell>
             ) : null}
@@ -249,7 +249,7 @@ function OutputFiles({ paths }: { paths: [string, string][] }) {
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <span className="mr-1 text-xs text-muted-foreground">
-        <Trans>輸出檔案</Trans>
+        <Trans>Output files</Trans>
       </span>
       {paths.map(([format, path]) => (
         <Button
@@ -277,51 +277,51 @@ function timingRows(
 ) {
   return [
     [
-      translate(msg`總時間`),
+      translate(msg`Total time`),
       formatTiming(timings.totalMs),
       translate(msg`ASR`),
       formatTiming(timings.asrMs),
     ],
     [
-      translate(msg`解碼`),
+      translate(msg`Decode`),
       formatTiming(timings.asrDecodeMs),
-      translate(msg`編碼器`),
+      translate(msg`Encoder`),
       formatTiming(timings.asrEncoderMs),
     ],
     [
       translate(msg`VAD`),
       formatTiming(timings.vadMs),
-      translate(msg`對齊`),
+      translate(msg`Alignment`),
       formatTiming(timings.alignmentMs),
     ],
     [
-      translate(msg`音訊準備`),
+      translate(msg`Audio preparation`),
       formatTiming(timings.audioPrepareMs),
-      translate(msg`收尾`),
+      translate(msg`Finalization`),
       formatTiming(timings.finalizeMs),
     ],
     [
-      translate(msg`Mel 特徵`),
+      translate(msg`Mel features`),
       formatTiming(timings.asrMelMs),
-      translate(msg`提示詞`),
+      translate(msg`Prompt`),
       formatTiming(timings.asrPromptMs),
     ],
     [
-      translate(msg`預填`),
+      translate(msg`Prefill`),
       formatTiming(timings.asrPrefillMs),
-      translate(msg`後處理`),
+      translate(msg`Post-processing`),
       formatTiming(timings.asrPostprocessMs),
     ],
     [
-      translate(msg`ASR 分段`),
+      translate(msg`ASR chunks`),
       String(timings.asrChunkCount),
-      translate(msg`產生 token`),
+      translate(msg`Generated tokens`),
       String(timings.asrGeneratedTokens),
     ],
     ...(timings.diarizationMs
       ? ([
           [
-            translate(msg`說話者辨識`),
+            translate(msg`Speaker recognition`),
             formatTiming(timings.diarizationMs),
             "",
             "",
@@ -369,7 +369,7 @@ const TaskTableRow = memo(function TaskTableRow({
         <div className="min-w-0">
           <div className="truncate font-medium">{basename(task.audioPath)}</div>
           <div className="truncate text-xs text-muted-foreground">
-            {task.outputDir || <Trans>來源資料夾</Trans>}
+            {task.outputDir || <Trans>Source folder</Trans>}
           </div>
         </div>
       </TableCell>
@@ -382,7 +382,7 @@ const TaskTableRow = memo(function TaskTableRow({
         <div className="flex min-w-0 flex-col gap-1.5">
           <Progress
             value={percent}
-            aria-label={t`${basename(task.audioPath)} 進度`}
+            aria-label={t`${basename(task.audioPath)} progress`}
           />
           <div className="flex min-w-0 items-center justify-between gap-2.5 text-xs/none text-muted-foreground tabular-nums">
             <span>{percent.toFixed(0)}%</span>
@@ -408,7 +408,7 @@ const TaskTableRow = memo(function TaskTableRow({
               }}
             >
               <RotateCcwIcon data-icon="inline-start" />
-              <span className="sr-only">{t`重試 ${basename(task.audioPath)}`}</span>
+              <span className="sr-only">{t`Retry ${basename(task.audioPath)}`}</span>
             </Button>
           ) : null}
           {task.status === "running" ? (
@@ -428,8 +428,8 @@ const TaskTableRow = memo(function TaskTableRow({
               )}
               <span className="sr-only">
                 {isCancelling
-                  ? t`終止中 ${basename(task.audioPath)}`
-                  : t`終止 ${basename(task.audioPath)}`}
+                  ? t`Cancelling ${basename(task.audioPath)}`
+                  : t`Cancel ${basename(task.audioPath)}`}
               </span>
             </Button>
           ) : (
@@ -442,7 +442,7 @@ const TaskTableRow = memo(function TaskTableRow({
               }}
             >
               <Trash2Icon data-icon="inline-start" />
-              <span className="sr-only">{t`移除 ${basename(task.audioPath)}`}</span>
+              <span className="sr-only">{t`Remove ${basename(task.audioPath)}`}</span>
             </Button>
           )}
         </div>
@@ -561,7 +561,7 @@ export function TaskManagerPanel({
   );
   const taskModelDownloadSpeed = taskModelDownloadProgress
     ? `${formatBytes(downloadMovingAverageSpeedBytesPerSec)}/s`
-    : t`等待中`;
+    : t`Waiting`;
 
   useEffect(() => {
     if (!hasRunningTasks) return;
@@ -587,7 +587,7 @@ export function TaskManagerPanel({
       <div className="flex h-full min-h-0 flex-col gap-3">
         <section
           className="flex min-h-0 flex-1 flex-col gap-3"
-          aria-label={t`轉錄任務`}
+          aria-label={t`Transcription tasks`}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-3">
             <ScrollArea className="relative min-h-0 flex-1">
@@ -596,19 +596,19 @@ export function TaskManagerPanel({
                   <TableHeader>
                     <TableRow>
                       <TableHead>
-                        <Trans>檔案</Trans>
+                        <Trans>File</Trans>
                       </TableHead>
                       <TableHead>
-                        <Trans>狀態</Trans>
+                        <Trans>Status</Trans>
                       </TableHead>
                       <TableHead>
-                        <Trans>進度</Trans>
+                        <Trans>Progress</Trans>
                       </TableHead>
                       <TableHead>
-                        <Trans>設定</Trans>
+                        <Trans>Settings</Trans>
                       </TableHead>
                       <TableHead className="text-right">
-                        <Trans>動作</Trans>
+                        <Trans>Actions</Trans>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -639,10 +639,12 @@ export function TaskManagerPanel({
                         <ArchiveIcon className="size-8" />
                       </EmptyMedia>
                       <EmptyTitle className="text-2xl leading-tight font-semibold">
-                        <Trans>尚無任務</Trans>
+                        <Trans>No tasks yet</Trans>
                       </EmptyTitle>
                       <EmptyDescription>
-                        <Trans>拖放檔案或資料夾到這裡來建立任務</Trans>
+                        <Trans>
+                          Drop files or folders here to create a task
+                        </Trans>
                       </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
@@ -652,9 +654,9 @@ export function TaskManagerPanel({
                       >
                         <FileAudioIcon data-icon="inline-start" />
                         {isDraggingFiles ? (
-                          <Trans>放開以加入任務</Trans>
+                          <Trans>Release to add tasks</Trans>
                         ) : (
-                          <Trans>選擇檔案</Trans>
+                          <Trans>Choose files</Trans>
                         )}
                       </Button>
                     </EmptyContent>
@@ -694,7 +696,7 @@ export function TaskManagerPanel({
           <SheetHeader className="pr-12">
             <div className="flex items-center gap-2">
               <SheetTitle>
-                <Trans>任務詳情</Trans>
+                <Trans>Task details</Trans>
               </SheetTitle>
               {selectedTask ? (
                 <Badge variant={statusMeta[selectedTask.status].badge}>
@@ -711,7 +713,7 @@ export function TaskManagerPanel({
               {selectedTask ? (
                 basename(selectedTask.audioPath)
               ) : (
-                <Trans>尚未選取任務</Trans>
+                <Trans>No task selected</Trans>
               )}
             </SheetDescription>
           </SheetHeader>
@@ -742,16 +744,16 @@ export function TaskManagerPanel({
         <DialogContent className="w-[min(920px,calc(100vw-2rem))] !max-w-[min(920px,calc(100vw-2rem))]">
           <DialogHeader>
             <DialogTitle>
-              <Trans>新增轉錄任務</Trans>
+              <Trans>Add transcription task</Trans>
             </DialogTitle>
           </DialogHeader>
 
           <div className="flex max-h-[min(640px,calc(100vh-220px))] min-h-0 scroll-fade flex-col gap-6 overflow-x-hidden overflow-y-auto p-1">
             <TaskDraftSection
               id="task-draft-files"
-              title={<Trans>檔案</Trans>}
+              title={<Trans>File</Trans>}
               description={
-                <Trans>已選取 {taskDraft.files.length} 個檔案</Trans>
+                <Trans>{taskDraft.files.length} files selected</Trans>
               }
             >
               <ScrollArea
@@ -777,7 +779,7 @@ export function TaskManagerPanel({
             <div className="grid min-w-0 grid-cols-1 gap-y-6 md:grid-cols-2 md:divide-x md:[&>*]:px-6 md:[&>*:first-child]:pl-0 md:[&>*:last-child]:pr-0">
               <TaskDraftSection
                 id="task-draft-recognition"
-                title={<Trans>辨識</Trans>}
+                title={<Trans>Recognition</Trans>}
               >
                 <FieldGroup className="min-w-0">
                   <QualityField
@@ -789,7 +791,7 @@ export function TaskManagerPanel({
 
                   <Field>
                     <FieldLabel>
-                      <Trans>轉錄語言</Trans>
+                      <Trans>Transcription language</Trans>
                     </FieldLabel>
                     <Select
                       items={localizedLanguageItems}
@@ -800,7 +802,7 @@ export function TaskManagerPanel({
                     >
                       <SelectTrigger
                         className="w-full"
-                        aria-label={t`轉錄語言`}
+                        aria-label={t`Transcription language`}
                       >
                         <SelectValue>{selectedLanguage.label}</SelectValue>
                       </SelectTrigger>
@@ -821,13 +823,13 @@ export function TaskManagerPanel({
 
                   <Field>
                     <FieldLabel htmlFor="task-context">
-                      <Trans>辨識提示詞</Trans>
+                      <Trans>Recognition prompt</Trans>
                     </FieldLabel>
                     <Textarea
                       id="task-context"
                       className="min-h-20 resize-y"
                       value={taskDraft.options.context}
-                      placeholder={t`人名或專有名詞，例如：AI、LLM、台灣`}
+                      placeholder={t`Names or terms, e.g. AI, LLM, Taiwan`}
                       onChange={(event) =>
                         setDraftOption("context", event.target.value)
                       }
@@ -837,9 +839,11 @@ export function TaskManagerPanel({
                   <OptionList>
                     <OptionRow
                       icon={AudioWaveformIcon}
-                      title={<Trans>自動跳過非說話片段</Trans>}
+                      title={
+                        <Trans>Automatically skip non-speech segments</Trans>
+                      }
                       description={
-                        <Trans>略過靜音與音樂，偶爾會漏掉語句</Trans>
+                        <Trans>Skips silence and music; may miss a line</Trans>
                       }
                       checked={taskDraft.options.autoSkipNonSpeech}
                       onCheckedChange={(checked) =>
@@ -848,8 +852,10 @@ export function TaskManagerPanel({
                     />
                     <OptionRow
                       icon={UsersRoundIcon}
-                      title={<Trans>辨識說話者</Trans>}
-                      description={<Trans>標示誰在說話，最多 8 人</Trans>}
+                      title={<Trans>Recognize speakers</Trans>}
+                      description={
+                        <Trans>Labels who is talking, up to 8 people</Trans>
+                      }
                       checked={taskDraft.options.diarizeSpeakers}
                       onCheckedChange={(checked) =>
                         setDraftOption("diarizeSpeakers", checked)
@@ -861,18 +867,18 @@ export function TaskManagerPanel({
 
               <TaskDraftSection
                 id="task-draft-output"
-                title={<Trans>輸出</Trans>}
+                title={<Trans>Output</Trans>}
               >
                 <FieldGroup className="min-w-0">
                   <FieldSet>
                     <FieldLegend variant="label">
-                      <Trans>輸出格式</Trans>
+                      <Trans>Output formats</Trans>
                     </FieldLegend>
                     <div className="grid grid-cols-3 gap-2">
                       <FormatTile
                         icon={FileTextIcon}
                         name="TXT"
-                        caption={<Trans>純文字</Trans>}
+                        caption={<Trans>Plain text</Trans>}
                         checked={taskDraft.options.writeTxt}
                         onCheckedChange={(checked) =>
                           setDraftOption("writeTxt", checked)
@@ -881,7 +887,7 @@ export function TaskManagerPanel({
                       <FormatTile
                         icon={CaptionsIcon}
                         name="SRT"
-                        caption={<Trans>字幕</Trans>}
+                        caption={<Trans>Subtitles</Trans>}
                         checked={taskDraft.options.writeSrt}
                         onCheckedChange={(checked) =>
                           setDraftOption("writeSrt", checked)
@@ -890,7 +896,7 @@ export function TaskManagerPanel({
                       <FormatTile
                         icon={BracesIcon}
                         name="JSON"
-                        caption={<Trans>時間戳記</Trans>}
+                        caption={<Trans>Timestamps</Trans>}
                         checked={taskDraft.options.writeJson}
                         onCheckedChange={(checked) =>
                           setDraftOption("writeJson", checked)
@@ -902,8 +908,10 @@ export function TaskManagerPanel({
                   <OptionList>
                     <OptionRow
                       icon={PilcrowIcon}
-                      title={<Trans>依標點符號斷句</Trans>}
-                      description={<Trans>字幕在句號、逗號處換行</Trans>}
+                      title={<Trans>Segment by punctuation</Trans>}
+                      description={
+                        <Trans>Breaks subtitles at periods and commas</Trans>
+                      }
                       checked={taskDraft.options.segmentByPunctuation}
                       onCheckedChange={(checked) =>
                         setDraftOption("segmentByPunctuation", checked)
@@ -914,7 +922,7 @@ export function TaskManagerPanel({
                   <Field>
                     <div className="flex items-center justify-between gap-3">
                       <FieldLabel htmlFor="task-output-dir">
-                        <Trans>輸出資料夾</Trans>
+                        <Trans>Output folder</Trans>
                       </FieldLabel>
                       {taskDraft.outputDir ? (
                         <Button
@@ -929,7 +937,7 @@ export function TaskManagerPanel({
                           }
                         >
                           <RotateCcwIcon data-icon="inline-start" />
-                          <Trans>重置</Trans>
+                          <Trans>Reset</Trans>
                         </Button>
                       ) : null}
                     </div>
@@ -938,11 +946,11 @@ export function TaskManagerPanel({
                         id="task-output-dir"
                         readOnly
                         value={taskDraft.outputDir}
-                        placeholder={t`預設使用來源檔案所在資料夾`}
+                        placeholder={t`Default to the source file folder`}
                       />
                       <Button variant="outline" onClick={onPickOutputDir}>
                         <FolderOpenIcon data-icon="inline-start" />
-                        <Trans>選取</Trans>
+                        <Trans>Select</Trans>
                       </Button>
                     </div>
                   </Field>
@@ -956,7 +964,7 @@ export function TaskManagerPanel({
               variant="outline"
               onClick={() => onTaskDialogOpenChange(false)}
             >
-              <Trans>取消</Trans>
+              <Trans>Cancel</Trans>
             </Button>
             <Button disabled={!canConfirmTasks} onClick={onConfirmTaskDraft}>
               {isConfirmingTasks ? (
@@ -965,9 +973,9 @@ export function TaskManagerPanel({
                 <PlusIcon data-icon="inline-start" />
               )}
               {isConfirmingTasks ? (
-                <Trans>新增中</Trans>
+                <Trans>Adding</Trans>
               ) : (
-                <Trans>新增任務</Trans>
+                <Trans>Add task</Trans>
               )}
             </Button>
           </DialogFooter>
@@ -988,16 +996,19 @@ export function TaskManagerPanel({
         >
           <DialogHeader>
             <DialogTitle>
-              <Trans>下載模型</Trans>
+              <Trans>Download model</Trans>
             </DialogTitle>
             <DialogDescription>
               {downloadModelTitles.length > 0 ? (
                 <Trans>
-                  新增任務需要先下載 {downloadModelNames}
-                  ；完成後會自動加入佇列。
+                  Adding a task requires downloading {downloadModelNames} first;
+                  it will be queued automatically when finished.
                 </Trans>
               ) : (
-                <Trans>新增任務需要先下載模型；完成後會自動加入佇列。</Trans>
+                <Trans>
+                  Adding a task requires downloading a model first; it will be
+                  queued automatically when finished.
+                </Trans>
               )}
             </DialogDescription>
           </DialogHeader>
@@ -1006,19 +1017,19 @@ export function TaskManagerPanel({
             <Alert variant="destructive">
               <TriangleAlertIcon />
               <AlertTitle>
-                <Trans>模型下載失敗</Trans>
+                <Trans>Model download failed</Trans>
               </AlertTitle>
               <AlertDescription>{modelDownloadError}</AlertDescription>
             </Alert>
           ) : (
             <div className="flex min-w-0 flex-col gap-3.5 py-1">
               <Progress
-                aria-label={t`模型下載整體進度`}
+                aria-label={t`Overall model download progress`}
                 className="gap-3"
                 value={taskModelDownloadPercent}
               >
                 <ProgressLabel className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
-                  <Trans>下載速度 {taskModelDownloadSpeed}</Trans>
+                  <Trans>Download speed {taskModelDownloadSpeed}</Trans>
                 </ProgressLabel>
                 <ProgressValue className="shrink-0 text-base font-medium text-foreground">
                   {() => `${taskModelDownloadPercent.toFixed(0)}%`}
@@ -1033,7 +1044,7 @@ export function TaskManagerPanel({
               disabled={isConfirmingTasks || isDownloading}
               onClick={() => onModelDownloadDialogOpenChange(false)}
             >
-              <Trans>回到任務設定</Trans>
+              <Trans>Back to task settings</Trans>
             </Button>
             <Button
               disabled={
@@ -1050,9 +1061,9 @@ export function TaskManagerPanel({
                 <DownloadIcon data-icon="inline-start" />
               )}
               {modelDownloadError ? (
-                <Trans>重新下載並加入佇列</Trans>
+                <Trans>Download again and add to queue</Trans>
               ) : (
-                <Trans>下載中</Trans>
+                <Trans>Downloading</Trans>
               )}
             </Button>
           </DialogFooter>
@@ -1213,10 +1224,10 @@ function TaskDetail({
       <Alert variant="destructive">
         <TriangleAlertIcon />
         <AlertTitle>
-          <Trans>轉錄失敗</Trans>
+          <Trans>Transcription failed</Trans>
         </AlertTitle>
         <AlertDescription>
-          {task.error ?? <Trans>未知錯誤</Trans>}
+          {task.error ?? <Trans>Unknown error</Trans>}
         </AlertDescription>
       </Alert>
     );
@@ -1227,10 +1238,12 @@ function TaskDetail({
       <Alert>
         <CircleStopIcon />
         <AlertTitle>
-          <Trans>轉錄已終止</Trans>
+          <Trans>Transcription cancelled</Trans>
         </AlertTitle>
         <AlertDescription>
-          <Trans>此任務已停止，未產生新的轉錄結果。</Trans>
+          <Trans>
+            This task was stopped without producing a new transcription result.
+          </Trans>
         </AlertDescription>
       </Alert>
     );
@@ -1244,7 +1257,7 @@ function TaskDetail({
             <ArchiveIcon />
           </EmptyMedia>
           <EmptyTitle>
-            <Trans>等待處理</Trans>
+            <Trans>Waiting to process</Trans>
           </EmptyTitle>
           <EmptyDescription>
             {task.modelTitle} ·{" "}
@@ -1268,7 +1281,7 @@ function TaskDetail({
         <Tabs key="live" value="live" className="flex min-h-0 flex-1 flex-col">
           <TabsList className={detailTabsListClass} variant="line">
             <TabsTrigger className={detailTabClass} value="live">
-              <Trans>即時逐字稿</Trans>
+              <Trans>Live transcript</Trans>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="live" className="flex min-h-0 flex-1 flex-col">
@@ -1285,7 +1298,9 @@ function TaskDetail({
               </ScrollArea>
             ) : (
               <div className="grid min-h-36 place-items-center text-sm text-muted-foreground">
-                <Trans>辨識到語音後，逐字稿會顯示在這裡。</Trans>
+                <Trans>
+                  The transcript appears here after speech is detected.
+                </Trans>
               </div>
             )}
           </TabsContent>
@@ -1305,19 +1320,19 @@ function TaskDetail({
     ? (localizedLanguageItems.find(
         (item) => item.value === result.detectedLanguage,
       )?.label ?? result.detectedLanguage)
-    : t`未提供`;
+    : t`Unavailable`;
   const languageSource =
     result.languageSource === "specified"
-      ? t`指定語言`
+      ? t`Specified language`
       : result.languageSource === "detected"
-        ? t`模型偵測`
-        : t`未知來源`;
+        ? t`Model detected`
+        : t`Unknown source`;
   const alignmentStatus =
     result.alignmentStatus === "forced"
-      ? t`精準對齊`
+      ? t`Forced alignment`
       : result.alignmentStatus === "partial"
-        ? t`部分對齊`
-        : t`估算時間`;
+        ? t`Partial alignment`
+        : t`Estimated timing`;
   const alignmentCoverage =
     typeof result.alignmentCoverage === "number"
       ? Math.max(0, Math.min(1, result.alignmentCoverage))
@@ -1332,34 +1347,38 @@ function TaskDetail({
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3">
       <section
         className="flex w-full min-w-0 flex-col gap-3"
-        aria-label={t`轉錄結果摘要`}
+        aria-label={t`Transcription summary`}
       >
         <SummaryHeader
-          eyebrow={<Trans>轉錄完成</Trans>}
+          eyebrow={<Trans>Transcription complete</Trans>}
           title={`${detectedLanguage} · ${languageSource}`}
           value={speedFactor ?? formatDuration(result.durationMs)}
           caption={
-            speedFactor ? <Trans>實時速度</Trans> : <Trans>處理時間</Trans>
+            speedFactor ? (
+              <Trans>Realtime speed</Trans>
+            ) : (
+              <Trans>Processing time</Trans>
+            )
           }
         />
         <MetricGrid
           metrics={[
             {
-              label: <Trans>處理時間</Trans>,
+              label: <Trans>Processing time</Trans>,
               value: formatDuration(result.durationMs),
             },
             {
-              label: <Trans>音訊長度</Trans>,
+              label: <Trans>Audio length</Trans>,
               value: task.audioDurationMs
                 ? formatTimestamp(task.audioDurationMs)
                 : "--",
             },
             {
-              label: <Trans>時間對齊</Trans>,
+              label: <Trans>Timing alignment</Trans>,
               value: `${alignmentStatus} · ${(alignmentCoverage * 100).toFixed(0)}%`,
             },
             {
-              label: <Trans>段落</Trans>,
+              label: <Trans>Segments</Trans>,
               value: String(result.segments.length),
             },
           ]}
@@ -1374,13 +1393,13 @@ function TaskDetail({
       >
         <TabsList className={detailTabsListClass} variant="line">
           <TabsTrigger className={detailTabClass} value="transcript">
-            <Trans>逐字稿</Trans>
+            <Trans>Transcript</Trans>
           </TabsTrigger>
           <TabsTrigger className={detailTabClass} value="subtitles">
-            <Trans>字幕</Trans>
+            <Trans>Subtitles</Trans>
           </TabsTrigger>
           <TabsTrigger className={detailTabClass} value="stats">
-            <Trans>統計</Trans>
+            <Trans>Statistics</Trans>
           </TabsTrigger>
         </TabsList>
 

@@ -13,13 +13,13 @@ export const locales: Record<Locale, string> = {
 
 export const defaultLocale: Locale = "zh-Hant";
 export const localeStorageKey = "qwenasr.locale";
-const aboutWindowTitleMessage = msg`關於 QwenASR Studio`;
-const settingsMenuMessage = msg`設定`;
-const fileMenuMessage = msg`檔案`;
-const newTaskMenuMessage = msg`新增任務`;
-const editMenuMessage = msg`編輯`;
-const windowMenuMessage = msg`視窗`;
-const helpMenuMessage = msg`說明`;
+const aboutWindowTitleMessage = msg`About QwenASR Studio`;
+const settingsMenuMessage = msg`Settings`;
+const fileMenuMessage = msg`File`;
+const newTaskMenuMessage = msg`Add task`;
+const editMenuMessage = msg`Edit`;
+const windowMenuMessage = msg`Window`;
+const helpMenuMessage = msg`Help`;
 const githubMenuMessage = msg`GitHub`;
 
 export type NativeMenuLabels = {

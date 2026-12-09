@@ -83,9 +83,9 @@ export function SettingsPanel({
   ) as Locale;
   const activeTheme = isThemePreference(theme) ? theme : "system";
   const themeLabels: Record<ThemePreference, string> = {
-    system: t`跟隨系統`,
-    light: t`亮色`,
-    dark: t`暗色`,
+    system: t`Follow system`,
+    light: t`Light`,
+    dark: t`Dark`,
   };
 
   useEffect(() => {
@@ -108,10 +108,10 @@ export function SettingsPanel({
       <div className="px-4 pb-3">
         <TabsList className="w-full">
           <TabsTrigger value="general">
-            <Trans>一般</Trans>
+            <Trans>General</Trans>
           </TabsTrigger>
           <TabsTrigger value="models">
-            <Trans>模型</Trans>
+            <Trans>Model</Trans>
           </TabsTrigger>
         </TabsList>
       </div>
@@ -119,13 +119,15 @@ export function SettingsPanel({
         <div className="flex min-h-0 flex-1 scroll-fade flex-col gap-8 overflow-y-auto p-2 pb-6 sm:px-4">
           <SettingsSection
             id="interface-panel-title"
-            title={<Trans>介面</Trans>}
-            description={<Trans>選擇介面語言與主題配色。</Trans>}
+            title={<Trans>Interface</Trans>}
+            description={
+              <Trans>Choose the interface language and theme.</Trans>
+            }
           >
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="interface-language">
-                  <Trans>語言</Trans>
+                  <Trans>Language</Trans>
                 </FieldLabel>
                 <Select
                   value={activeLocale}
@@ -135,7 +137,7 @@ export function SettingsPanel({
                   <SelectTrigger
                     id="interface-language"
                     className="w-full"
-                    aria-label={t`介面語言`}
+                    aria-label={t`Interface language`}
                   >
                     <SelectValue>{locales[activeLocale]}</SelectValue>
                   </SelectTrigger>
@@ -152,7 +154,7 @@ export function SettingsPanel({
               </Field>
               <Field>
                 <FieldLabel htmlFor="interface-theme">
-                  <Trans>主題配色</Trans>
+                  <Trans>Theme</Trans>
                 </FieldLabel>
                 <Select
                   value={isThemeMounted ? activeTheme : null}
@@ -166,9 +168,9 @@ export function SettingsPanel({
                   <SelectTrigger
                     id="interface-theme"
                     className="w-full"
-                    aria-label={t`主題配色`}
+                    aria-label={t`Theme`}
                   >
-                    <SelectValue placeholder={t`載入中…`}>
+                    <SelectValue placeholder={t`Loading…`}>
                       {isThemeMounted ? themeLabels[activeTheme] : undefined}
                     </SelectValue>
                   </SelectTrigger>
@@ -187,16 +189,18 @@ export function SettingsPanel({
           </SettingsSection>
           <SettingsSection
             id="updates-panel-title"
-            title={<Trans>更新</Trans>}
-            description={<Trans>有新版本時通知你。</Trans>}
+            title={<Trans>Updates</Trans>}
+            description={<Trans>Get notified when a new version is out.</Trans>}
           >
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldLabel htmlFor="update-check">
-                  <Trans>自動檢查更新</Trans>
+                  <Trans>Check for updates automatically</Trans>
                 </FieldLabel>
                 <FieldDescription id="update-check-description">
-                  <Trans>每天最多向 GitHub 查詢一次最新版本。</Trans>
+                  <Trans>
+                    Asks GitHub for the latest version at most once a day.
+                  </Trans>
                 </FieldDescription>
               </FieldContent>
               <Switch

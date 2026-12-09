@@ -40,25 +40,25 @@ const presetCopy: Record<
   { title: MessageDescriptor; description: MessageDescriptor }
 > = {
   fastest: {
-    title: msg`最快`,
-    description: msg`0.6B 模型・8-bit。速度最快、下載最小，但較容易聽錯字。`,
+    title: msg`Fastest`,
+    description: msg`0.6B model, 8-bit. The fastest and smallest download, but more likely to mishear words.`,
   },
   fast: {
-    title: msg`快速`,
-    description: msg`1.7B 模型・4-bit。比「最快」準確，速度也比「均衡」快。`,
+    title: msg`Fast`,
+    description: msg`1.7B model, 4-bit. More accurate than "Fastest" and faster than "Balanced".`,
   },
   balanced: {
-    title: msg`均衡`,
-    description: msg`1.7B 模型・8-bit。準確度幾乎等同最高品質，速度更快。`,
+    title: msg`Balanced`,
+    description: msg`1.7B model, 8-bit. Accuracy nearly matches Best quality, with faster speed.`,
   },
   best: {
-    title: msg`最高品質`,
-    description: msg`1.7B 模型・完整精度。最準確，但速度最慢。`,
+    title: msg`Best quality`,
+    description: msg`1.7B model, full precision. The most accurate, but the slowest.`,
   },
 };
 
 const precisionOptions: { value: AsrPrecision; label: MessageDescriptor }[] = [
-  { value: "full", label: msg`完整精度` },
+  { value: "full", label: msg`Full precision` },
   { value: "int8", label: msg`8-bit` },
   { value: "int4", label: msg`4-bit` },
 ];
@@ -130,7 +130,7 @@ export function QualityField({
     <>
       <Field>
         <FieldLabel>
-          <Trans>速度與品質</Trans>
+          <Trans>Speed and quality</Trans>
         </FieldLabel>
         <div
           className={cn(
@@ -149,7 +149,7 @@ export function QualityField({
               selectStop(Array.isArray(value) ? value[0] : value)
             }
             thumbProps={{
-              "aria-label": t`速度與品質`,
+              "aria-label": t`Speed and quality`,
               getAriaValueText: (_formatted, value) =>
                 _(presetCopy[qualityPresets[value].id].title),
             }}
@@ -188,7 +188,10 @@ export function QualityField({
           <FieldDescription>
             {_(activeCopy.description)}
             {missingModelTitle ? (
-              <> {t`需要下載 ${missingModelTitle}（${missingModelSize}）。`}</>
+              <>
+                {" "}
+                {t`${missingModelTitle} (${missingModelSize}) needs to be downloaded.`}
+              </>
             ) : null}
           </FieldDescription>
         ) : null}
@@ -197,7 +200,7 @@ export function QualityField({
       <Field orientation="horizontal">
         <FieldContent>
           <FieldTitle id={`${customId}-label`}>
-            <Trans>自訂模型與精度</Trans>
+            <Trans>Custom model and precision</Trans>
           </FieldTitle>
         </FieldContent>
         <Switch
@@ -211,7 +214,7 @@ export function QualityField({
         <>
           <Field>
             <FieldLabel>
-              <Trans>轉錄模型</Trans>
+              <Trans>Transcription model</Trans>
             </FieldLabel>
             <Select
               items={modelItems}
@@ -223,9 +226,14 @@ export function QualityField({
                 }))
               }
             >
-              <SelectTrigger className="w-full" aria-label={t`轉錄模型`}>
+              <SelectTrigger
+                className="w-full"
+                aria-label={t`Transcription model`}
+              >
                 <SelectValue>
-                  {draftModel?.title ?? <Trans>選擇轉錄模型</Trans>}
+                  {draftModel?.title ?? (
+                    <Trans>Choose a transcription model</Trans>
+                  )}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
@@ -241,7 +249,7 @@ export function QualityField({
           </Field>
           <Field>
             <FieldLabel>
-              <Trans>模型精度</Trans>
+              <Trans>Model precision</Trans>
             </FieldLabel>
             <Select
               items={precisionItems}
@@ -256,7 +264,7 @@ export function QualityField({
                 }))
               }
             >
-              <SelectTrigger className="w-full" aria-label={t`模型精度`}>
+              <SelectTrigger className="w-full" aria-label={t`Model precision`}>
                 <SelectValue>
                   {
                     precisionItems.find((item) => item.value === precision)

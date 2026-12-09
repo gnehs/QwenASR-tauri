@@ -17,9 +17,9 @@ export function UpdateBanner({
     <NoticeCard
       icon={CircleArrowUpIcon}
       tone="primary"
-      title={<Trans>QwenASR Studio {version} 已推出</Trans>}
-      description={<Trans>目前使用 {currentVersion}</Trans>}
-      actionLabel={<Trans>查看更新</Trans>}
+      title={<Trans>QwenASR Studio {version} is available</Trans>}
+      description={<Trans>You have {currentVersion}</Trans>}
+      actionLabel={<Trans>View update</Trans>}
       actionUrl={release.url}
       onDismiss={onDismiss}
     />

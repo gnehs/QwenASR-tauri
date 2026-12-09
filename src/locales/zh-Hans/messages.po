@@ -14,71 +14,80 @@ msgstr ""
 "Plural-Forms: \n"
 
 #: src/hooks/use-transcription-workspace.ts:628
-msgid "，已輸出"
+msgid ", exported"
 msgstr "，已输出"
-
-#. placeholder {0}: model.title
-#: src/components/transcription/ModelPanel.tsx:258
-msgid "{0} 下載進度"
-msgstr "{0} 下载进度"
 
 #. placeholder {0}: basename(task.audioPath)
 #: src/hooks/use-transcription-workspace.ts:646
-msgid "{0} 已終止"
+msgid "{0} cancelled"
 msgstr "{0} 已终止"
 
 #. placeholder {0}: model.title
+#: src/components/transcription/ModelPanel.tsx:259
+msgid "{0} download progress"
+msgstr "{0} 下载进度"
+
+#. placeholder {0}: taskDraft.files.length
+#: src/components/transcription/TaskManagerPanel.tsx:756
+msgid "{0} files selected"
+msgstr "已选择 {0} 个文件"
+
+#. placeholder {0}: model.title
 #: src/components/transcription/ModelPanel.tsx:135
-msgid "{0} 更多操作"
+msgid "{0} More actions"
 msgstr "{0} 更多操作"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:662
-msgid "{0} 轉錄失敗"
-msgstr "{0} 转录失败"
+#: src/hooks/use-transcription-workspace.ts:622
+msgid "{0} transcription completed"
+msgstr "{0} 转录完成"
 
 #. placeholder {0}: basename(task.audioPath)
-#: src/hooks/use-transcription-workspace.ts:622
-msgid "{0} 轉錄完成"
-msgstr "{0} 转录完成"
+#: src/hooks/use-transcription-workspace.ts:662
+msgid "{0} transcription failed"
+msgstr "{0} 转录失败"
 
 #. placeholder {0}: activeDownloadProgress.fileIndex
 #. placeholder {1}: activeDownloadProgress.totalFiles
-#: src/components/transcription/ModelPanel.tsx:276
-msgid "{0}/{1} 個檔案"
+#: src/components/transcription/ModelPanel.tsx:277
+msgid "{0}/{1} files"
 msgstr "{0}/{1} 个文件"
 
 #: src/lib/format.ts:70
-msgid "{formattedSeconds} 秒"
+msgid "{formattedSeconds} sec"
 msgstr "{formattedSeconds} 秒"
 
 #: src/lib/format.ts:57
-msgid "{hours} 小時 {minutes} 分"
+msgid "{hours}h {minutes}m"
 msgstr "{hours} 小时 {minutes} 分"
 
 #. placeholder {0}: seconds.toString().padStart(2, "0")
 #: src/lib/format.ts:60
-msgid "{minutes} 分 {0} 秒"
+msgid "{minutes}m {0}s"
 msgstr "{minutes} 分 {0} 秒"
 
+#: src/components/transcription/QualityField.tsx:193
+msgid "{missingModelTitle} ({missingModelSize}) needs to be downloaded."
+msgstr "需要下载 {missingModelTitle}（{missingModelSize}）。"
+
 #: src/lib/format.ts:50
-msgid "{totalSeconds} 秒"
+msgid "{totalSeconds} sec"
 msgstr "{totalSeconds} 秒"
 
 #: src/components/transcription/QualityField.tsx:44
-msgid "0.6B 模型・8-bit。速度最快、下載最小，但較容易聽錯字。"
+msgid "0.6B model, 8-bit. The fastest and smallest download, but more likely to mishear words."
 msgstr "0.6B 模型・8-bit。速度最快、下载最小，但较容易听错字。"
 
 #: src/components/transcription/QualityField.tsx:48
-msgid "1.7B 模型・4-bit。比「最快」準確，速度也比「均衡」快。"
+msgid "1.7B model, 4-bit. More accurate than \"Fastest\" and faster than \"Balanced\"."
 msgstr "1.7B 模型・4-bit。比“最快”准确，速度也比“均衡”快。"
 
 #: src/components/transcription/QualityField.tsx:52
-msgid "1.7B 模型・8-bit。準確度幾乎等同最高品質，速度更快。"
+msgid "1.7B model, 8-bit. Accuracy nearly matches Best quality, with faster speed."
 msgstr "1.7B 模型・8-bit。准确度几乎等同最高品质，速度更快。"
 
 #: src/components/transcription/QualityField.tsx:56
-msgid "1.7B 模型・完整精度。最準確，但速度最慢。"
+msgid "1.7B model, full precision. The most accurate, but the slowest."
 msgstr "1.7B 模型・完整精度。最准确，但速度最慢。"
 
 #: src/components/transcription/QualityField.tsx:63
@@ -89,1163 +98,1154 @@ msgstr "4-bit"
 msgid "8-bit"
 msgstr "8-bit"
 
+#: src/components/transcription/AboutPanel.tsx:41
+msgid "About"
+msgstr "关于"
+
+#: src/i18n.ts:16
+msgid "About QwenASR Studio"
+msgstr "关于 QwenASR Studio"
+
+#: src/components/transcription/TaskManagerPanel.tsx:611
+msgid "Actions"
+msgstr "操作"
+
+#: src/App.tsx:120
+#: src/components/transcription/TaskManagerPanel.tsx:978
+#: src/i18n.ts:19
+msgid "Add task"
+msgstr "新增任务"
+
+#: src/components/transcription/TaskManagerPanel.tsx:747
+msgid "Add transcription task"
+msgstr "新增转录任务"
+
+#. placeholder {0}: nextTasks.length
+#: src/hooks/use-transcription-workspace.ts:1053
+msgid "Added {0} transcription tasks"
+msgstr "已加入 {0} 个转录任务"
+
+#: src/components/transcription/TaskManagerPanel.tsx:976
+msgid "Adding"
+msgstr "添加中"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1003
+msgid "Adding a task requires downloading {downloadModelNames} first; it will be queued automatically when finished."
+msgstr "新增任务需要先下载 {downloadModelNames}；完成后会自动加入队列。"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1008
+msgid "Adding a task requires downloading a model first; it will be queued automatically when finished."
+msgstr "新增任务需要先下载模型；完成后会自动加入队列。"
+
+#: src/components/transcription/OptionsPanel.tsx:88
+msgid "Adjust"
+msgstr "调整"
+
+#: src/components/transcription/ModelPanel.tsx:63
+msgid "Align audio and transcript to generate precise word-level subtitle timestamps."
+msgstr "对齐音频与逐字稿，生成精准的字词级字幕时间戳。"
+
+#: src/components/transcription/TaskManagerPanel.tsx:294
+msgid "Alignment"
+msgstr "对齐"
+
+#: src/components/transcription/QueueFinishEstimate.tsx:59
+msgid "All transcriptions expected to finish by {finishLabel}"
+msgstr "预计于 {finishLabel} 全部转录完成"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:76
+msgid "Analyze"
+msgstr "分析"
+
+#: src/lib/app-constants.ts:102
+msgid "Anhui dialect"
+msgstr "安徽方言"
+
+#: src/components/transcription/ModelPanel.tsx:67
+msgid "Approx."
+msgstr "约"
+
+#: src/lib/app-constants.ts:75
+msgid "Arabic"
+msgstr "阿拉伯语"
+
+#: src/components/transcription/SettingsPanel.tsx:201
+msgid "Asks GitHub for the latest version at most once a day."
+msgstr "每天最多向 GitHub 查询一次最新版本。"
+
 #: src/components/transcription/TaskManagerPanel.tsx:282
 msgid "ASR"
 msgstr "ASR"
 
 #: src/components/transcription/TaskManagerPanel.tsx:316
-msgid "ASR 分段"
+msgid "ASR chunks"
 msgstr "ASR 分段"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1371
+#: src/components/transcription/TranscriptionProgressPanel.tsx:151
+msgid "Audio length"
+msgstr "音频长度"
+
+#: src/components/transcription/TaskManagerPanel.tsx:298
+msgid "Audio preparation"
+msgstr "音频准备"
+
+#: src/components/transcription/OptionsPanel.tsx:66
+#: src/components/transcription/OptionsPanel.tsx:121
+#: src/lib/app-constants.ts:70
+msgid "Auto-detect"
+msgstr "自动检测"
+
+#: src/components/transcription/TaskManagerPanel.tsx:843
+msgid "Automatically skip non-speech segments"
+msgstr "自动跳过非语音片段"
+
+#: src/components/transcription/RuntimePanel.tsx:31
+msgid "Available"
+msgstr "可用"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1047
+msgid "Back to task settings"
+msgstr "返回任务设置"
+
+#: src/components/transcription/QualityField.tsx:51
+msgid "Balanced"
+msgstr "均衡"
+
+#: src/components/transcription/ResultsPanel.tsx:188
+msgid "Batch results"
+msgstr "批次结果"
+
+#: src/components/transcription/QualityField.tsx:55
+msgid "Best quality"
+msgstr "最高品质"
+
+#: src/components/transcription/TaskManagerPanel.tsx:913
+msgid "Breaks subtitles at periods and commas"
+msgstr "字幕在句号、逗号处换行"
+
+#: src/components/transcription/SupportBanner.tsx:14
+msgid "Buy me a coffee"
+msgstr "请我喝杯咖啡"
+
+#: src/components/transcription/ModelPanel.tsx:231
+#: src/components/transcription/TaskManagerPanel.tsx:967
+msgid "Cancel"
+msgstr "取消"
+
+#: src/components/transcription/TaskManagerPanel.tsx:147
+msgid "Cancelled"
+msgstr "已终止"
+
+#: src/lib/app-constants.ts:74
+msgid "Cantonese"
+msgstr "粤语"
+
+#: src/lib/app-constants.ts:121
+msgid "Cantonese (Guangdong accent)"
+msgstr "粤语（广东口音）"
+
+#: src/lib/app-constants.ts:120
+msgid "Cantonese (Hong Kong accent)"
+msgstr "粤语（香港口音）"
+
+#: src/components/transcription/SettingsPanel.tsx:198
+msgid "Check for updates automatically"
+msgstr "自动检查更新"
+
+#: src/components/transcription/QualityField.tsx:235
+msgid "Choose a transcription model"
+msgstr "选择转录模型"
+
+#: src/components/transcription/TaskManagerPanel.tsx:659
+msgid "Choose files"
+msgstr "选择文件"
+
+#: src/components/transcription/SettingsPanel.tsx:124
+msgid "Choose the interface language and theme."
+msgstr "选择界面语言和主题配色。"
+
+#: src/App.tsx:115
+msgid "Clear completed"
+msgstr "清除已完成"
+
+#: src/components/transcription/NoticeCard.tsx:66
+msgid "Close"
+msgstr "关闭"
 
 #: src/components/transcription/AboutPanel.tsx:55
 msgid "Commit SHA"
 msgstr "Commit SHA"
 
+#: src/components/transcription/OptionsPanel.tsx:242
+#: src/components/transcription/TaskManagerPanel.tsx:145
+msgid "Complete"
+msgstr "完成"
+
+#: src/hooks/use-transcription-workspace.ts:627
+msgid "completed"
+msgstr "已完成"
+
+#: src/components/transcription/SupportBanner.tsx:13
+msgid "Consider buying me a coffee!"
+msgstr "考虑请我喝杯咖啡吧！"
+
+#: src/components/transcription/RuntimePanel.tsx:20
+msgid "Convert audio to supported formats."
+msgstr "将音频转换为支持的格式。"
+
+#: src/components/transcription/OptionsPanel.tsx:176
+msgid "Create subtitles synchronized with the audio."
+msgstr "创建可与音频同步显示的字幕文件。"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:105
+msgid "Current progress"
+msgstr "当前进度"
+
+#: src/components/transcription/QualityField.tsx:203
+msgid "Custom model and precision"
+msgstr "自定义模型与精度"
+
+#: src/lib/app-constants.ts:95
+msgid "Czech"
+msgstr "捷克语"
+
+#: src/lib/app-constants.ts:92
+msgid "Danish"
+msgstr "丹麦语"
+
+#: src/components/transcription/SettingsPanel.tsx:88
+msgid "Dark"
+msgstr "暗色"
+
+#: src/components/transcription/TaskManagerPanel.tsx:286
+msgid "Decode"
+msgstr "解码"
+
+#: src/components/transcription/TaskManagerPanel.tsx:949
+msgid "Default to the source file folder"
+msgstr "默认使用源文件所在文件夹"
+
+#: src/components/transcription/ResultsPanel.tsx:108
+msgid "Detected language"
+msgstr "检测语言"
+
+#: src/lib/app-constants.ts:153
+msgid "Dialects"
+msgstr "方言"
+
+#: src/lib/app-constants.ts:103
+msgid "Dongbei dialect"
+msgstr "东北方言"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1064
+msgid "Download again and add to queue"
+msgstr "重新下载并加入队列"
+
+#: src/components/transcription/ModelPanel.tsx:189
+#: src/components/transcription/TaskManagerPanel.tsx:999
+msgid "Download model"
+msgstr "下载模型"
+
+#. placeholder {0}: model.sizeHint.replace(/^~\s*/, `${_(approximateLabel)} `)
+#: src/components/transcription/ModelPanel.tsx:169
+msgid "Download size {0}"
+msgstr "下载大小{0}"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1032
+msgid "Download speed {taskModelDownloadSpeed}"
+msgstr "下载速度 {taskModelDownloadSpeed}"
+
+#: src/components/transcription/ModelPanel.tsx:177
+#: src/components/transcription/TaskManagerPanel.tsx:1066
+msgid "Downloading"
+msgstr "下载中"
+
+#: src/components/transcription/ModelPanel.tsx:264
+msgid "Downloading model files"
+msgstr "正在下载模型文件"
+
+#: src/App.tsx:90
+msgid "Drop files or folders here"
+msgstr "将文件或文件夹拖到这里"
+
+#: src/components/transcription/TaskManagerPanel.tsx:645
+msgid "Drop files or folders here to create a task"
+msgstr "拖放文件或文件夹到这里创建任务"
+
+#: src/lib/app-constants.ts:90
+msgid "Dutch"
+msgstr "荷兰语"
+
+#: src/i18n.ts:20
+msgid "Edit"
+msgstr "编辑"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:149
+msgid "Elapsed"
+msgstr "已用时间"
+
+#: src/components/transcription/TaskManagerPanel.tsx:288
+msgid "Encoder"
+msgstr "编码器"
+
 #: src/lib/app-constants.ts:73
 msgid "English"
 msgstr "英语"
+
+#: src/components/transcription/ResultsPanel.tsx:129
+#: src/components/transcription/TaskManagerPanel.tsx:1335
+msgid "Estimated timing"
+msgstr "估算时间"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:86
+#: src/components/transcription/TranscriptionProgressPanel.tsx:97
+msgid "Estimating"
+msgstr "估算中"
+
+#: src/components/transcription/QueueFinishEstimate.tsx:43
+msgid "Estimating finish time"
+msgstr "正在估算完成时间"
+
+#: src/components/transcription/OptionsPanel.tsx:156
+msgid "Export a plain-text transcript."
+msgstr "输出纯文本转录稿。"
+
+#: src/components/transcription/OptionsPanel.tsx:146
+msgid "Export multiple formats to the selected folder."
+msgstr "可同时输出多种格式到指定文件夹。"
+
+#: src/components/transcription/ResultsPanel.tsx:206
+msgid "Exported"
+msgstr "已输出"
+
+#: src/components/transcription/TaskManagerPanel.tsx:146
+msgid "Failed"
+msgstr "失败"
+
+#: src/components/transcription/QualityField.tsx:47
+msgid "Fast"
+msgstr "快速"
+
+#: src/components/transcription/ModelPanel.tsx:59
+msgid "Fast and suitable for most single-file and batch transcription tasks."
+msgstr "快速，适合大多数单文件和批量转录任务。"
+
+#: src/components/transcription/QualityField.tsx:43
+msgid "Fastest"
+msgstr "最快"
+
+#: src/components/app/AppToolbar.tsx:52
+msgid "FFmpeg missing"
+msgstr "缺少 FFmpeg"
+
+#: src/components/transcription/RuntimePanel.tsx:26
+msgid "FFmpeg not detected"
+msgstr "未检测到 ffmpeg"
+
+#: src/components/transcription/TaskManagerPanel.tsx:599
+#: src/components/transcription/TaskManagerPanel.tsx:754
+#: src/i18n.ts:18
+msgid "File"
+msgstr "文件"
+
+#: src/lib/app-constants.ts:96
+msgid "Filipino"
+msgstr "菲律宾语"
+
+#: src/components/transcription/TaskManagerPanel.tsx:300
+msgid "Finalization"
+msgstr "收尾"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:76
+msgid "Finalize"
+msgstr "整理"
+
+#: src/components/transcription/ModelPanel.tsx:62
+msgid "Fine-tuned for Japanese anime, galgame, and visual novel speech; suited for Japanese character dialogue that needs higher accuracy."
+msgstr "针对日本动画、Galgame 与视觉小说语音微调，适合需要较高准确度的日语角色对白。"
+
+#: src/components/transcription/ModelPanel.tsx:60
+msgid "Fine-tuned for Japanese anime, galgame, and visual novel speech; suited for transcribing Japanese character dialogue."
+msgstr "针对日本动画、Galgame 与视觉小说语音微调，适合日语角色对白转录。"
+
+#: src/lib/app-constants.ts:93
+msgid "Finnish"
+msgstr "芬兰语"
+
+#: src/components/transcription/SettingsPanel.tsx:86
+msgid "Follow system"
+msgstr "跟随系统"
+
+#: src/components/transcription/ResultsPanel.tsx:125
+#: src/components/transcription/TaskManagerPanel.tsx:1332
+msgid "Forced alignment"
+msgstr "精确对齐"
+
+#: src/lib/app-constants.ts:77
+msgid "French"
+msgstr "法语"
+
+#: src/lib/app-constants.ts:104
+msgid "Fujian dialect"
+msgstr "福建方言"
+
+#: src/components/transcription/QualityField.tsx:61
+msgid "Full precision"
+msgstr "完整精度"
+
+#: src/lib/app-constants.ts:105
+msgid "Gansu dialect"
+msgstr "甘肃方言"
+
+#: src/components/transcription/SettingsPanel.tsx:111
+msgid "General"
+msgstr "常规"
+
+#: src/components/transcription/TaskManagerPanel.tsx:318
+msgid "Generated tokens"
+msgstr "生成 token"
+
+#: src/lib/app-constants.ts:76
+msgid "German"
+msgstr "德语"
+
+#: src/components/transcription/SettingsPanel.tsx:193
+msgid "Get notified when a new version is out."
+msgstr "有新版本时通知你。"
 
 #: src/components/transcription/AboutPanel.tsx:71
 #: src/i18n.ts:23
 msgid "GitHub"
 msgstr "GitHub"
 
-#: src/components/transcription/OptionsPanel.tsx:187
-msgid "JSON 資料"
-msgstr "JSON 数据"
-
-#: src/components/transcription/TaskManagerPanel.tsx:304
-msgid "Mel 特徵"
-msgstr "Mel 特征"
-
-#: src/components/transcription/UpdateBanner.tsx:20
-msgid "QwenASR Studio {version} 已推出"
-msgstr "QwenASR Studio {version} 已发布"
-
-#: src/components/transcription/OptionsPanel.tsx:167
-msgid "SRT 字幕"
-msgstr "SRT 字幕"
-
-#: src/components/transcription/OptionsPanel.tsx:147
-msgid "TXT 文字"
-msgstr "TXT 文本"
-
-#: src/components/transcription/TaskManagerPanel.tsx:292
-msgid "VAD"
-msgstr "VAD"
-
-#: src/components/transcription/SettingsPanel.tsx:111
-msgid "一般"
-msgstr "常规"
-
-#: src/components/transcription/ModelPanel.tsx:177
-#: src/components/transcription/TaskManagerPanel.tsx:1055
-msgid "下載中"
-msgstr "下载中"
-
-#. placeholder {0}: model.sizeHint.replace(/^~\s*/, `${_(approximateLabel)} `)
-#: src/components/transcription/ModelPanel.tsx:169
-msgid "下載大小{0}"
-msgstr "下载大小{0}"
-
-#: src/components/transcription/ModelPanel.tsx:189
-#: src/components/transcription/TaskManagerPanel.tsx:991
-msgid "下載模型"
-msgstr "下载模型"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1021
-msgid "下載速度 {taskModelDownloadSpeed}"
-msgstr "下载速度 {taskModelDownloadSpeed}"
-
-#: src/components/transcription/OptionsPanel.tsx:69
-msgid "不輸出檔案"
-msgstr "不输出文件"
-
-#: src/lib/app-constants.ts:92
-msgid "丹麥文 / Danish"
-msgstr "丹麦语"
-
-#: src/lib/app-constants.ts:152
-msgid "主要語言"
-msgstr "主要语言"
-
-#: src/components/transcription/SettingsPanel.tsx:155
-#: src/components/transcription/SettingsPanel.tsx:169
-msgid "主題配色"
-msgstr "主题配色"
-
-#: src/components/transcription/SettingsPanel.tsx:87
-msgid "亮色"
-msgstr "亮色"
-
-#: src/components/transcription/TaskManagerPanel.tsx:830
-msgid "人名或專有名詞，例如：AI、LLM、台灣"
-msgstr "人名或专有名词，例如：AI、LLM、台湾"
-
-#: src/components/transcription/SettingsPanel.tsx:122
-msgid "介面"
-msgstr "界面"
-
-#: src/components/transcription/SettingsPanel.tsx:138
-msgid "介面語言"
-msgstr "界面语言"
-
-#: src/hooks/use-transcription-workspace.ts:1094
-msgid "任務已結束，無法終止"
-msgstr "任务已结束，无法终止"
-
-#: src/components/transcription/TaskManagerPanel.tsx:697
-msgid "任務詳情"
-msgstr "任务详情"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:86
-#: src/components/transcription/TranscriptionProgressPanel.tsx:95
-msgid "估算中"
-msgstr "估算中"
-
-#: src/components/transcription/ResultsPanel.tsx:126
-#: src/components/transcription/TaskManagerPanel.tsx:1320
-msgid "估算時間"
-msgstr "估算时间"
-
-#: src/components/transcription/TaskManagerPanel.tsx:372
-msgid "來源資料夾"
-msgstr "源文件夹"
-
-#: src/components/transcription/OptionsPanel.tsx:70
-msgid "依標點斷句"
-msgstr "按标点分句"
-
-#: src/components/transcription/OptionsPanel.tsx:209
-#: src/components/transcription/TaskManagerPanel.tsx:905
-msgid "依標點符號斷句"
-msgstr "按标点符号断句"
-
-#: src/components/transcription/OptionsPanel.tsx:70
-msgid "依音訊片段斷句"
-msgstr "按音频片段分句"
-
-#: src/lib/app-constants.ts:83
-msgid "俄文 / Russian"
-msgstr "俄语"
-
-#: src/components/transcription/ResultsPanel.tsx:105
-msgid "偵測語言"
-msgstr "检测语言"
-
-#: src/components/transcription/QualityField.tsx:43
-msgid "最快"
-msgstr "最快"
-
-#: src/components/transcription/QualityField.tsx:55
-msgid "最高品質"
-msgstr "最高品质"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:76
-msgid "分析"
-msgstr "分析"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:106
-msgid "剩餘 {etaLabel}"
-msgstr "剩余 {etaLabel}"
-
-#: src/components/transcription/TaskManagerPanel.tsx:611
-msgid "動作"
-msgstr "操作"
-
-#: src/lib/app-constants.ts:99
-msgid "匈牙利文 / Hungarian"
-msgstr "匈牙利语"
-
-#: src/lib/app-constants.ts:88
-msgid "印地文 / Hindi"
-msgstr "印地语"
-
-#: src/lib/app-constants.ts:80
-msgid "印尼文 / Indonesian"
-msgstr "印度尼西亚语"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1271
-msgid "即時逐字稿"
-msgstr "实时转录稿"
-
-#: src/components/transcription/ModelPanel.tsx:230
-#: src/components/transcription/TaskManagerPanel.tsx:959
-msgid "取消"
-msgstr "取消"
-
-#: src/components/transcription/OptionsPanel.tsx:140
-msgid "可同時輸出多種格式至指定資料夾。"
-msgstr "可同时输出多种格式到指定文件夹。"
-
-#: src/components/transcription/RuntimePanel.tsx:30
-msgid "可用"
-msgstr "可用"
-
-#: src/lib/app-constants.ts:122
-msgid "吳語 / Wu language"
-msgstr "吴语"
-
-#: src/lib/app-constants.ts:116
-msgid "四川方言 / Sichuan"
-msgstr "四川方言"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1036
-msgid "回到任務設定"
-msgstr "返回任务设置"
-
-#: src/lib/app-constants.ts:87
-msgid "土耳其文 / Turkish"
-msgstr "土耳其语"
-
-#: src/components/transcription/ModelPanel.tsx:146
-msgid "在 Finder 顯示"
-msgstr "在 Finder 中显示"
-
-#: src/components/transcription/ModelPanel.tsx:318
-msgid "在這裡管理 QwenASR 模型。"
-msgstr "在此管理 QwenASR 模型。"
-
-#: src/components/transcription/QualityField.tsx:51
-msgid "均衡"
-msgstr "均衡"
-
-#: src/hooks/use-transcription-workspace.ts:1106
-msgid "執行中的任務無法移除"
-msgstr "无法移除正在执行的任务"
-
-#: src/components/transcription/OptionsPanel.tsx:95
-msgid "多數情況可以維持自動偵測，只在需要指定語言或輸出格式時修改。"
-msgstr "通常可以保持自动检测，仅在需要指定语言或输出格式时修改。"
-
-#: src/lib/app-constants.ts:117
-msgid "天津方言 / Tianjin"
-msgstr "天津方言"
-
-#: src/components/transcription/TaskManagerPanel.tsx:146
-msgid "失敗"
-msgstr "失败"
-
-#: src/components/transcription/TaskManagerPanel.tsx:884
-#: src/components/transcription/TaskManagerPanel.tsx:1380
-msgid "字幕"
-msgstr "字幕"
-
-#: src/components/transcription/TaskManagerPanel.tsx:906
-msgid "字幕在句號、逗號處換行"
-msgstr "字幕在句号、逗号处换行"
-
-#: src/lib/app-constants.ts:102
-msgid "安徽方言 / Anhui"
-msgstr "安徽方言"
-
-#: src/components/transcription/OptionsPanel.tsx:228
-#: src/components/transcription/TaskManagerPanel.tsx:145
-msgid "完成"
-msgstr "完成"
-
-#: src/components/transcription/ResultsPanel.tsx:57
-msgid "完成後可檢查全文、偵測語言、輸出路徑與時間分段。"
-msgstr "完成后可检查全文、检测语言、输出路径和时间分段。"
-
-#: src/components/transcription/QualityField.tsx:61
-msgid "完整精度"
-msgstr "完整精度"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1342
-msgid "實時速度"
-msgstr "实时速度"
-
-#: src/lib/app-constants.ts:112
-msgid "寧夏方言 / Ningxia"
-msgstr "宁夏方言"
-
-#: src/components/transcription/RuntimePanel.tsx:20
-msgid "將音訊轉換為支援的格式。"
-msgstr "将音频转换为支持的格式。"
-
-#: src/components/transcription/TaskManagerPanel.tsx:294
-msgid "對齊"
-msgstr "对齐"
-
-#: src/components/transcription/ModelPanel.tsx:63
-msgid "對齊音訊與逐字稿，產生精準的字詞級字幕時間戳。"
-msgstr "对齐音频与逐字稿，生成精准的字词级字幕时间戳。"
-
-#: src/components/transcription/ModelPanel.tsx:327
-msgid "尚未取得模型清單"
-msgstr "尚未获取模型列表"
-
-#: src/components/transcription/TaskManagerPanel.tsx:714
-msgid "尚未選取任務"
-msgstr "尚未选择任务"
-
-#: src/components/transcription/TaskManagerPanel.tsx:642
-msgid "尚無任務"
-msgstr "暂无任务"
-
-#: src/lib/app-constants.ts:113
-msgid "山東方言 / Shandong"
-msgstr "山东方言"
-
-#: src/lib/app-constants.ts:115
-msgid "山西方言 / Shanxi"
-msgstr "山西方言"
-
-#: src/components/transcription/RuntimePanel.tsx:19
-msgid "工具狀態"
-msgstr "工具状态"
-
-#. placeholder {0}: nextTasks.length
-#: src/hooks/use-transcription-workspace.ts:1051
-msgid "已加入 {0} 個轉錄任務"
-msgstr "已加入 {0} 个转录任务"
-
-#: src/hooks/use-transcription-workspace.ts:627
-msgid "已完成"
-msgstr "已完成"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:147
-msgid "已用時間"
-msgstr "已用时间"
-
-#: src/hooks/use-transcription-workspace.ts:462
-msgid "已略過 {rejectedCount} 個不是檔案的項目"
-msgstr "已略过 {rejectedCount} 个不是文件的项目"
-
-#: src/components/transcription/TaskManagerPanel.tsx:147
-msgid "已終止"
-msgstr "已终止"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:152
-msgid "已處理語音"
-msgstr "已处理语音"
-
-#: src/components/transcription/ResultsPanel.tsx:203
-msgid "已輸出"
-msgstr "已输出"
-
-#. placeholder {0}: taskDraft.files.length
-#: src/components/transcription/TaskManagerPanel.tsx:754
-msgid "已選取 {0} 個檔案"
-msgstr "已选择 {0} 个文件"
-
 #: src/lib/app-constants.ts:98
-msgid "希臘文 / Greek"
+msgid "Greek"
 msgstr "希腊语"
 
-#: src/components/transcription/OptionsPanel.tsx:170
-msgid "建立可隨音訊同步顯示的字幕檔。"
-msgstr "创建可与音频同步显示的字幕文件。"
+#: src/lib/app-constants.ts:106
+msgid "Guizhou dialect"
+msgstr "贵州方言"
 
-#: src/components/transcription/ModelPanel.tsx:123
-msgid "建議"
-msgstr "推荐"
-
-#: src/components/transcription/TaskManagerPanel.tsx:312
-msgid "後處理"
-msgstr "后处理"
-
-#: src/lib/app-constants.ts:76
-msgid "德文 / German"
-msgstr "德语"
-
-#: src/components/transcription/QualityField.tsx:47
-msgid "快速"
-msgstr "快速"
-
-#: src/components/transcription/ModelPanel.tsx:59
-msgid "快速、適合大多數單次與批次轉錄工作。"
-msgstr "快速，适合大多数单文件和批量转录任务。"
-
-#: src/components/transcription/ResultsPanel.tsx:185
-msgid "批次結果"
-msgstr "批次结果"
-
-#: src/hooks/use-transcription-workspace.ts:1009
-msgid "找不到 Qwen3 ForcedAligner 模型設定"
-msgstr "找不到 Qwen3 ForcedAligner 模型配置"
-
-#: src/hooks/use-transcription-workspace.ts:1015
-msgid "找不到說話者辨識模型設定"
-msgstr "找不到说话人识别模型配置"
-
-#: src/App.tsx:90
-msgid "把檔案或資料夾拖到這裡"
-msgstr "将文件或文件夹拖到这里"
-
-#: src/components/transcription/TaskManagerPanel.tsx:645
-msgid "拖放檔案或資料夾到這裡來建立任務"
-msgstr "拖放文件或文件夹到这里创建任务"
-
-#: src/components/transcription/ResultsPanel.tsx:112
-#: src/components/transcription/TaskManagerPanel.tsx:1311
-msgid "指定語言"
-msgstr "指定语言"
-
-#: src/lib/app-constants.ts:95
-msgid "捷克文 / Czech"
-msgstr "捷克语"
-
-#: src/components/transcription/TaskManagerPanel.tsx:143
-msgid "排隊中"
-msgstr "排队中"
-
-#: src/components/transcription/TaskManagerPanel.tsx:306
-msgid "提示詞"
-msgstr "提示词"
-
-#: src/components/transcription/TaskManagerPanel.tsx:300
-msgid "收尾"
-msgstr "收尾"
-
-#: src/components/transcription/TaskManagerPanel.tsx:655
-msgid "放開以加入任務"
-msgstr "松开以加入任务"
-
-#: src/App.tsx:93
-msgid "放開即可建立轉錄任務"
-msgstr "松开即可创建转录任务"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:76
-msgid "整理"
-msgstr "整理"
-
-#: src/components/transcription/ResultsPanel.tsx:164
-msgid "文字"
-msgstr "文字"
-
-#: src/components/transcription/TaskManagerPanel.tsx:968
-msgid "新增中"
-msgstr "添加中"
-
-#: src/App.tsx:120
-#: src/components/transcription/TaskManagerPanel.tsx:970
-#: src/i18n.ts:19
-msgid "新增任務"
-msgstr "新增任务"
-
-#: src/components/transcription/TaskManagerPanel.tsx:995
-msgid "新增任務需要先下載 {downloadModelNames}；完成後會自動加入佇列。"
-msgstr "新增任务需要先下载 {downloadModelNames}；完成后会自动加入队列。"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1000
-msgid "新增任務需要先下載模型；完成後會自動加入佇列。"
-msgstr "新增任务需要先下载模型；完成后会自动加入队列。"
-
-#: src/components/transcription/TaskManagerPanel.tsx:745
-msgid "新增轉錄任務"
-msgstr "新增转录任务"
-
-#: src/lib/app-constants.ts:153
-msgid "方言"
-msgstr "方言"
-
-#: src/lib/app-constants.ts:86
-msgid "日文 / Japanese"
-msgstr "日语"
-
-#: src/components/transcription/ResultsPanel.tsx:161
-msgid "時間"
-msgstr "时间"
-
-#: src/components/transcription/ResultsPanel.tsx:120
-#: src/components/transcription/TaskManagerPanel.tsx:1358
-msgid "時間對齊"
-msgstr "时间对齐"
-
-#: src/components/transcription/TaskManagerPanel.tsx:893
-msgid "時間戳記"
-msgstr "时间戳"
-
-#: src/components/transcription/SettingsPanel.tsx:88
-msgid "暗色"
-msgstr "暗色"
-
-#: src/components/transcription/SettingsPanel.tsx:190
-msgid "更新"
-msgstr "更新"
-
-#: src/components/transcription/SettingsPanel.tsx:191
-msgid "有新版本時通知你。"
-msgstr "有新版本时通知你。"
-
-#: src/components/transcription/RuntimePanel.tsx:26
-msgid "未偵測到 ffmpeg"
-msgstr "未检测到 ffmpeg"
-
-#: src/components/transcription/ResultsPanel.tsx:107
-#: src/components/transcription/TaskManagerPanel.tsx:1308
-msgid "未提供"
-msgstr "未提供"
-
-#: src/components/transcription/ResultsPanel.tsx:116
-#: src/components/transcription/TaskManagerPanel.tsx:1314
-msgid "未知來源"
-msgstr "未知来源"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1219
-#: src/lib/format.ts:81
-msgid "未知錯誤"
-msgstr "未知错误"
-
-#: src/components/transcription/ResultsPanel.tsx:205
-msgid "未輸出"
-msgstr "未输出"
-
-#: src/components/transcription/ResultsPanel.tsx:145
-msgid "未輸出檔案"
-msgstr "未输出文件"
-
-#: src/lib/app-constants.ts:103
-msgid "東北方言 / Dongbei"
-msgstr "东北方言"
-
-#: src/components/transcription/AboutPanel.tsx:42
-msgid "查看專案連結與建置資訊。"
-msgstr "查看项目链接与构建信息。"
-
-#: src/components/transcription/UpdateBanner.tsx:22
-msgid "查看更新"
-msgstr "查看更新"
-
-#: src/components/transcription/TaskManagerPanel.tsx:852
-msgid "標示誰在說話，最多 8 人"
-msgstr "标示谁在说话，最多 8 人"
-
-#: src/components/transcription/ModelPanel.tsx:317
-#: src/components/transcription/SettingsPanel.tsx:114
-msgid "模型"
-msgstr "模型"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1009
-msgid "模型下載失敗"
-msgstr "模型下载失败"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1016
-msgid "模型下載整體進度"
-msgstr "模型下载总体进度"
-
-#: src/components/transcription/ResultsPanel.tsx:114
-#: src/components/transcription/TaskManagerPanel.tsx:1313
-msgid "模型偵測"
-msgstr "模型检测"
-
-#: src/hooks/use-transcription-workspace.ts:942
-msgid "模型已刪除"
-msgstr "模型已删除"
-
-#: src/hooks/use-transcription-workspace.ts:888
-msgid "模型已可使用"
-msgstr "模型已可使用"
-
-#: src/hooks/use-transcription-workspace.ts:920
-msgid "模型正在任務佇列中使用"
-msgstr "模型正在任务队列中使用"
-
-#: src/components/transcription/QualityField.tsx:244
-#: src/components/transcription/QualityField.tsx:259
-msgid "模型精度"
-msgstr "模型精度"
-
-#: src/components/transcription/TaskManagerPanel.tsx:599
-#: src/components/transcription/TaskManagerPanel.tsx:752
-#: src/i18n.ts:18
-msgid "檔案"
-msgstr "文件"
-
-#: src/components/transcription/ModelPanel.tsx:263
-msgid "正在下載模型檔案"
-msgstr "正在下载模型文件"
-
-#: src/components/transcription/QueueFinishEstimate.tsx:43
-msgid "正在估算完成時間"
-msgstr "正在估算完成时间"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1233
-msgid "此任務已停止，未產生新的轉錄結果。"
-msgstr "此任务已停止，未生成新的转录结果。"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1362
-#: src/components/transcription/TranscriptionProgressPanel.tsx:154
-msgid "段落"
-msgstr "段落"
-
-#: src/components/transcription/SettingsPanel.tsx:199
-msgid "每天最多向 GitHub 查詢一次最新版本。"
-msgstr "每天最多向 GitHub 查询一次最新版本。"
-
-#: src/lib/app-constants.ts:111
-msgid "江西方言 / Jiangxi"
-msgstr "江西方言"
-
-#: src/hooks/use-transcription-workspace.ts:457
-msgid "沒有可加入的檔案"
-msgstr "没有可添加的文件"
+#: src/components/transcription/SupportBanner.tsx:12
+msgid "Has this app helped you?"
+msgstr "这个 App 帮到你了吗？"
 
 #: src/lib/app-constants.ts:107
-msgid "河北方言 / Hebei"
+msgid "Hebei dialect"
 msgstr "河北方言"
 
+#: src/i18n.ts:22
+msgid "Help"
+msgstr "帮助"
+
+#: src/components/transcription/ModelPanel.tsx:307
+msgid "Helper models"
+msgstr "辅助模型"
+
 #: src/lib/app-constants.ts:108
-msgid "河南方言 / Henan"
+msgid "Henan dialect"
 msgstr "河南方言"
 
-#: src/lib/app-constants.ts:77
-msgid "法文 / French"
-msgstr "法语"
+#: src/components/transcription/ModelPanel.tsx:61
+msgid "Higher accuracy for important recordings or more complex acoustic environments."
+msgstr "更高准确度，适合重要录音或更复杂的声学环境。"
 
-#: src/lib/app-constants.ts:97
-msgid "波斯文 / Persian"
-msgstr "波斯语"
-
-#: src/lib/app-constants.ts:94
-msgid "波蘭文 / Polish"
-msgstr "波兰语"
-
-#: src/lib/app-constants.ts:84
-msgid "泰文 / Thai"
-msgstr "泰语"
-
-#: src/lib/app-constants.ts:119
-msgid "浙江方言 / Zhejiang"
-msgstr "浙江方言"
-
-#: src/App.tsx:115
-msgid "清除已完成"
-msgstr "清除已完成"
+#: src/lib/app-constants.ts:88
+msgid "Hindi"
+msgstr "印地语"
 
 #: src/lib/app-constants.ts:109
-msgid "湖北方言 / Hubei"
+msgid "Hubei dialect"
 msgstr "湖北方言"
 
 #: src/lib/app-constants.ts:110
-msgid "湖南方言 / Hunan"
+msgid "Hunan dialect"
 msgstr "湖南方言"
 
-#: src/components/transcription/TranscriptionProgressPanel.tsx:76
-msgid "準備"
-msgstr "准备"
+#: src/lib/app-constants.ts:99
+msgid "Hungarian"
+msgstr "匈牙利语"
 
-#: src/components/transcription/ModelPanel.tsx:272
-msgid "準備下載"
-msgstr "准备下载"
+#: src/lib/app-constants.ts:80
+msgid "Indonesian"
+msgstr "印度尼西亚语"
 
-#: src/components/transcription/AboutPanel.tsx:47
-msgid "版本"
-msgstr "版本"
+#: src/components/transcription/RuntimePanel.tsx:49
+msgid "Install in terminal:"
+msgstr "请在终端机安装："
 
-#: src/components/transcription/TaskManagerPanel.tsx:602
-msgid "狀態"
-msgstr "状态"
+#: src/components/transcription/SettingsPanel.tsx:122
+msgid "Interface"
+msgstr "界面"
 
-#: src/lib/app-constants.ts:91
-msgid "瑞典文 / Swedish"
-msgstr "瑞典语"
+#: src/components/transcription/SettingsPanel.tsx:140
+msgid "Interface language"
+msgstr "界面语言"
 
-#: src/lib/app-constants.ts:105
-msgid "甘肅方言 / Gansu"
-msgstr "甘肃方言"
+#: src/lib/app-constants.ts:81
+msgid "Italian"
+msgstr "意大利语"
 
-#: src/components/transcription/TaskManagerPanel.tsx:318
-msgid "產生 token"
-msgstr "生成 token"
+#: src/lib/app-constants.ts:86
+msgid "Japanese"
+msgstr "日语"
 
-#: src/components/transcription/ModelPanel.tsx:308
-msgid "產生精準字幕時間戳與辨識說話者，需要時會提示下載。"
+#: src/lib/app-constants.ts:111
+msgid "Jiangxi dialect"
+msgstr "江西方言"
+
+#: src/components/transcription/OptionsPanel.tsx:195
+msgid "JSON data"
+msgstr "JSON 数据"
+
+#: src/lib/app-constants.ts:82
+msgid "Korean"
+msgstr "韩语"
+
+#: src/components/transcription/TaskManagerPanel.tsx:857
+msgid "Labels who is talking, up to 8 people"
+msgstr "标示谁在说话，最多 8 人"
+
+#: src/components/transcription/SettingsPanel.tsx:130
+msgid "Language"
+msgstr "语言"
+
+#: src/components/transcription/ResultsPanel.tsx:113
+msgid "Language source"
+msgstr "语言来源"
+
+#: src/components/transcription/SettingsPanel.tsx:87
+msgid "Light"
+msgstr "亮色"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1284
+msgid "Live transcript"
+msgstr "实时转录稿"
+
+#: src/components/transcription/SettingsPanel.tsx:173
+msgid "Loading…"
+msgstr "加载中…"
+
+#: src/lib/app-constants.ts:100
+msgid "Macedonian"
+msgstr "马其顿语"
+
+#: src/lib/app-constants.ts:152
+msgid "Main languages"
+msgstr "主要语言"
+
+#: src/lib/app-constants.ts:89
+msgid "Malay"
+msgstr "马来语"
+
+#: src/components/transcription/ModelPanel.tsx:322
+msgid "Manage QwenASR models here."
+msgstr "在此管理 QwenASR 模型。"
+
+#: src/App.tsx:140
+msgid "Manage the interface, models, and related tools."
+msgstr "管理界面、模型和相关工具。"
+
+#: src/components/transcription/TaskManagerPanel.tsx:304
+msgid "Mel features"
+msgstr "Mel 特征"
+
+#: src/lib/app-constants.ts:123
+msgid "Minnan"
+msgstr "闽南语"
+
+#: src/components/transcription/RuntimePanel.tsx:33
+msgid "Missing"
+msgstr "缺少"
+
+#: src/components/transcription/ModelPanel.tsx:321
+#: src/components/transcription/SettingsPanel.tsx:114
+msgid "Model"
+msgstr "模型"
+
+#: src/hooks/use-transcription-workspace.ts:942
+msgid "Model deleted"
+msgstr "模型已删除"
+
+#: src/components/transcription/ResultsPanel.tsx:117
+#: src/components/transcription/TaskManagerPanel.tsx:1328
+msgid "Model detected"
+msgstr "模型检测"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1020
+msgid "Model download failed"
+msgstr "模型下载失败"
+
+#: src/hooks/use-transcription-workspace.ts:888
+msgid "Model is ready"
+msgstr "模型已可使用"
+
+#: src/components/transcription/ModelPanel.tsx:331
+msgid "Model list unavailable"
+msgstr "尚未获取模型列表"
+
+#: src/components/transcription/QualityField.tsx:252
+#: src/components/transcription/QualityField.tsx:267
+msgid "Model precision"
+msgstr "模型精度"
+
+#: src/components/transcription/TaskManagerPanel.tsx:832
+msgid "Names or terms, e.g. AI, LLM, Taiwan"
+msgstr "人名或专有名词，例如：AI、LLM、台湾"
+
+#: src/lib/app-constants.ts:112
+msgid "Ningxia dialect"
+msgstr "宁夏方言"
+
+#: src/components/transcription/OptionsPanel.tsx:69
+msgid "No file output"
+msgstr "不输出文件"
+
+#: src/hooks/use-transcription-workspace.ts:457
+msgid "No files can be added"
+msgstr "没有可添加的文件"
+
+#: src/components/transcription/ResultsPanel.tsx:148
+msgid "No files exported"
+msgstr "未输出文件"
+
+#: src/components/transcription/TaskManagerPanel.tsx:716
+msgid "No task selected"
+msgstr "尚未选择任务"
+
+#: src/components/transcription/TaskManagerPanel.tsx:642
+msgid "No tasks yet"
+msgstr "暂无任务"
+
+#: src/components/transcription/RuntimePanel.tsx:41
+msgid "Non-WAV audio, video files, or WAV files that are not 16 kHz mono are normalized with FFmpeg before being sent to QwenASR."
+msgstr "非 WAV 音频、视频文件或不符合 16 kHz mono 的 WAV 会通过 FFmpeg 规范化后再发送到 QwenASR。"
+
+#: src/components/transcription/ResultsPanel.tsx:208
+msgid "Not exported"
+msgstr "未输出"
+
+#: src/components/transcription/OptionsPanel.tsx:68
+#: src/components/transcription/TaskManagerPanel.tsx:870
+msgid "Output"
+msgstr "输出"
+
+#: src/components/transcription/TaskManagerPanel.tsx:252
+msgid "Output files"
+msgstr "输出文件"
+
+#: src/components/transcription/TaskManagerPanel.tsx:925
+msgid "Output folder"
+msgstr "输出文件夹"
+
+#: src/components/transcription/OptionsPanel.tsx:143
+#: src/components/transcription/TaskManagerPanel.tsx:875
+msgid "Output formats"
+msgstr "输出格式"
+
+#: src/components/transcription/OptionsPanel.tsx:107
+#: src/components/transcription/OptionsPanel.tsx:118
+msgid "Output language"
+msgstr "输出语言"
+
+#: src/components/transcription/ResultsPanel.tsx:54
+msgid "Output results"
+msgstr "输出结果"
+
+#: src/components/transcription/OptionsPanel.tsx:198
+msgid "Output segmented data; supported languages include word-level timestamps."
+msgstr "输出包含分段的数据，支持的语言会附带逐字时间戳。"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1027
+msgid "Overall model download progress"
+msgstr "模型下载总体进度"
+
+#: src/components/transcription/ResultsPanel.tsx:127
+#: src/components/transcription/TaskManagerPanel.tsx:1334
+msgid "Partial alignment"
+msgstr "部分对齐"
+
+#: src/lib/app-constants.ts:97
+msgid "Persian"
+msgstr "波斯语"
+
+#: src/components/transcription/TaskManagerPanel.tsx:881
+msgid "Plain text"
+msgstr "纯文本"
+
+#: src/lib/app-constants.ts:94
+msgid "Polish"
+msgstr "波兰语"
+
+#: src/lib/app-constants.ts:79
+msgid "Portuguese"
+msgstr "葡萄牙语"
+
+#: src/components/transcription/TaskManagerPanel.tsx:312
+msgid "Post-processing"
+msgstr "后处理"
+
+#: src/components/transcription/ModelPanel.tsx:309
+msgid "Precise subtitle timing and speaker recognition. The app prompts you to download them when needed."
 msgstr "生成精准字幕时间戳与识别说话人，需要时会提示下载。"
 
-#: src/components/transcription/TaskManagerPanel.tsx:842
-msgid "略過靜音與音樂，偶爾會漏掉語句"
-msgstr "略过静音与音乐，偶尔会漏掉语句"
+#: src/components/transcription/TaskManagerPanel.tsx:310
+msgid "Prefill"
+msgstr "预填充"
 
-#: src/components/transcription/UpdateBanner.tsx:21
-msgid "目前使用 {currentVersion}"
-msgstr "当前使用 {currentVersion}"
+#: src/components/transcription/TranscriptionProgressPanel.tsx:76
+msgid "Prepare"
+msgstr "准备"
 
-#: src/components/transcription/TranscriptionProgressPanel.tsx:103
-msgid "目前進度"
-msgstr "当前进度"
+#: src/components/transcription/ModelPanel.tsx:273
+msgid "Preparing download"
+msgstr "准备下载"
 
-#: src/i18n.ts:21
-msgid "視窗"
-msgstr "窗口"
+#: src/components/transcription/TranscriptionProgressPanel.tsx:119
+msgid "Processing stages"
+msgstr "处理阶段"
 
-#: src/lib/app-constants.ts:104
-msgid "福建方言 / Fujian"
-msgstr "福建方言"
+#: src/components/transcription/TaskManagerPanel.tsx:1360
+#: src/components/transcription/TaskManagerPanel.tsx:1367
+msgid "Processing time"
+msgstr "处理时间"
+
+#: src/components/transcription/TaskManagerPanel.tsx:605
+msgid "Progress"
+msgstr "进度"
+
+#: src/components/transcription/TaskManagerPanel.tsx:306
+msgid "Prompt"
+msgstr "提示词"
+
+#: src/components/transcription/TaskManagerPanel.tsx:143
+msgid "Queued"
+msgstr "排队中"
+
+#: src/hooks/use-transcription-workspace.ts:1010
+msgid "Qwen3 ForcedAligner model configuration not found"
+msgstr "找不到 Qwen3 ForcedAligner 模型配置"
+
+#: src/components/transcription/UpdateBanner.tsx:20
+msgid "QwenASR Studio {version} is available"
+msgstr "QwenASR Studio {version} 已发布"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1358
+msgid "Realtime speed"
+msgstr "实时速度"
+
+#: src/components/transcription/TaskManagerPanel.tsx:782
+msgid "Recognition"
+msgstr "识别"
+
+#: src/components/transcription/TaskManagerPanel.tsx:826
+msgid "Recognition prompt"
+msgstr "识别提示词"
+
+#: src/components/transcription/TaskManagerPanel.tsx:855
+msgid "Recognize speakers"
+msgstr "识别说话人"
+
+#: src/components/transcription/ModelPanel.tsx:64
+msgid "Recognizes up to 8 speakers and labels who is speaking in transcripts and subtitles."
+msgstr "识别最多 8 位说话人，在逐字稿和字幕中标示谁在说话。"
+
+#: src/components/transcription/ModelPanel.tsx:123
+msgid "Recommended"
+msgstr "推荐"
+
+#: src/components/transcription/ModelPanel.tsx:153
+msgid "Redownload"
+msgstr "重新下载"
+
+#: src/components/transcription/ModelPanel.tsx:343
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/components/transcription/ModelPanel.tsx:334
+msgid "Refresh the model and tool status; the Tauri app reads supported models from the backend."
+msgstr "请刷新模型和工具状态；Tauri 应用会从后端读取支持的模型。"
+
+#: src/components/transcription/TaskManagerPanel.tsx:657
+msgid "Release to add tasks"
+msgstr "松开以加入任务"
+
+#: src/App.tsx:93
+msgid "Release to create a transcription task"
+msgstr "松开即可创建转录任务"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:108
+msgid "Remaining {etaLabel}"
+msgstr "剩余 {etaLabel}"
 
 #: src/components/transcription/ModelPanel.tsx:212
-msgid "移除"
+msgid "Remove"
 msgstr "移除"
 
 #. placeholder {0}: model.title
 #: src/components/transcription/ModelPanel.tsx:217
-msgid "移除 {0}"
+msgid "Remove {0}"
 msgstr "移除 {0}"
 
-#: src/components/transcription/ModelPanel.tsx:247
-msgid "移除模型"
+#: src/components/transcription/ModelPanel.tsx:248
+msgid "Remove model"
 msgstr "移除模型"
 
-#: src/components/transcription/AboutPanel.tsx:80
-msgid "第三方授權"
-msgstr "第三方许可"
+#: src/components/transcription/TaskManagerPanel.tsx:940
+msgid "Reset"
+msgstr "重置"
 
-#: src/components/transcription/TaskManagerPanel.tsx:564
-msgid "等待中"
-msgstr "等待中"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1247
-msgid "等待處理"
-msgstr "等待处理"
-
-#: src/App.tsx:140
-msgid "管理介面、模型與相關工具。"
-msgstr "管理界面、模型和相关工具。"
-
-#: src/lib/app-constants.ts:72
-msgid "簡體中文 / Simplified Chinese"
-msgstr "简体中文"
-
-#: src/lib/app-constants.ts:74
-msgid "粵語 / Cantonese"
-msgstr "粤语"
-
-#: src/lib/app-constants.ts:121
-msgid "粵語（廣東口音） / Cantonese (Guangdong accent)"
-msgstr "粤语（广东口音）"
-
-#: src/lib/app-constants.ts:120
-msgid "粵語（香港口音） / Cantonese (Hong Kong accent)"
-msgstr "粤语（香港口音）"
-
-#: src/components/transcription/ResultsPanel.tsx:122
-#: src/components/transcription/TaskManagerPanel.tsx:1317
-msgid "精準對齊"
-msgstr "精确对齐"
-
-#: src/components/transcription/ModelPanel.tsx:67
-msgid "約"
-msgstr "约"
-
-#: src/components/transcription/TaskManagerPanel.tsx:875
-msgid "純文字"
-msgstr "纯文本"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1383
-msgid "統計"
-msgstr "统计"
-
-#: src/components/transcription/TaskManagerPanel.tsx:288
-msgid "編碼器"
-msgstr "编码器"
-
-#: src/i18n.ts:20
-msgid "編輯"
-msgstr "编辑"
-
-#: src/components/transcription/TaskManagerPanel.tsx:280
-msgid "總時間"
-msgstr "总时间"
-
-#: src/lib/app-constants.ts:71
-msgid "繁體中文 / Chinese"
-msgstr "繁体中文"
-
-#: src/components/transcription/RuntimePanel.tsx:30
-msgid "缺少"
-msgstr "缺少"
-
-#: src/components/app/AppToolbar.tsx:52
-msgid "缺少 FFmpeg"
-msgstr "缺少 FFmpeg"
+#: src/components/transcription/ResultsPanel.tsx:57
+msgid "Review the transcript, detected language, output paths, and timed segments when complete."
+msgstr "完成后可检查全文、检测语言、输出路径和时间分段。"
 
 #: src/lib/app-constants.ts:101
-msgid "羅馬尼亞文 / Romanian"
+msgid "Romanian"
 msgstr "罗马尼亚语"
 
-#: src/lib/app-constants.ts:81
-msgid "義大利文 / Italian"
-msgstr "意大利语"
+#: src/hooks/use-transcription-workspace.ts:1108
+msgid "Running tasks cannot be removed"
+msgstr "无法移除正在执行的任务"
 
-#: src/components/transcription/SupportBanner.tsx:13
-msgid "考慮請我喝杯咖啡吧！"
-msgstr "考虑请我喝杯咖啡吧！"
+#: src/lib/app-constants.ts:83
+msgid "Russian"
+msgstr "俄语"
 
-#: src/components/transcription/OptionsPanel.tsx:66
-#: src/components/transcription/OptionsPanel.tsx:115
-#: src/lib/app-constants.ts:70
-msgid "自動偵測"
-msgstr "自动检测"
+#: src/components/transcription/OptionsPanel.tsx:220
+#: src/components/transcription/TaskManagerPanel.tsx:911
+msgid "Segment by punctuation"
+msgstr "按标点符号断句"
 
-#: src/components/transcription/SettingsPanel.tsx:196
-msgid "自動檢查更新"
-msgstr "自动检查更新"
+#: src/components/transcription/TaskManagerPanel.tsx:1381
+#: src/components/transcription/TranscriptionProgressPanel.tsx:156
+msgid "Segments"
+msgstr "段落"
 
-#: src/components/transcription/TaskManagerPanel.tsx:840
-msgid "自動跳過非說話片段"
-msgstr "自动跳过非语音片段"
-
-#: src/components/transcription/QualityField.tsx:200
-msgid "自訂模型與精度"
-msgstr "自定义模型与精度"
-
-#: src/lib/app-constants.ts:93
-msgid "芬蘭文 / Finnish"
-msgstr "芬兰语"
-
-#: src/lib/app-constants.ts:90
-msgid "荷蘭文 / Dutch"
-msgstr "荷兰语"
-
-#: src/lib/app-constants.ts:96
-msgid "菲律賓文 / Filipino"
-msgstr "菲律宾语"
-
-#: src/lib/app-constants.ts:79
-msgid "葡萄牙文 / Portuguese"
-msgstr "葡萄牙语"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1342
-#: src/components/transcription/TaskManagerPanel.tsx:1348
-msgid "處理時間"
-msgstr "处理时间"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:117
-msgid "處理階段"
-msgstr "处理阶段"
-
-#: src/lib/app-constants.ts:78
-msgid "西班牙文 / Spanish"
-msgstr "西班牙语"
-
-#: src/components/transcription/TaskManagerPanel.tsx:286
-msgid "解碼"
-msgstr "解码"
+#: src/components/transcription/TaskManagerPanel.tsx:953
+msgid "Select"
+msgstr "选择"
 
 #: src/App.tsx:129
 #: src/App.tsx:137
 #: src/components/transcription/TaskManagerPanel.tsx:608
 #: src/i18n.ts:17
-msgid "設定"
+msgid "Settings"
 msgstr "设置"
 
-#: src/components/transcription/SettingsPanel.tsx:128
-msgid "語言"
-msgstr "语言"
+#: src/lib/app-constants.ts:114
+msgid "Shaanxi dialect"
+msgstr "陕西方言"
 
-#: src/components/transcription/ResultsPanel.tsx:110
-msgid "語言來源"
-msgstr "语言来源"
+#: src/lib/app-constants.ts:113
+msgid "Shandong dialect"
+msgstr "山东方言"
 
-#: src/i18n.ts:22
-msgid "說明"
-msgstr "帮助"
+#: src/lib/app-constants.ts:115
+msgid "Shanxi dialect"
+msgstr "山西方言"
+
+#: src/components/transcription/ModelPanel.tsx:146
+msgid "Show in Finder"
+msgstr "在 Finder 中显示"
+
+#: src/lib/app-constants.ts:116
+msgid "Sichuan dialect"
+msgstr "四川方言"
+
+#: src/lib/app-constants.ts:72
+msgid "Simplified Chinese"
+msgstr "简体中文"
+
+#: src/hooks/use-transcription-workspace.ts:462
+msgid "Skipped {rejectedCount} items that are not files"
+msgstr "已略过 {rejectedCount} 个不是文件的项目"
+
+#: src/components/transcription/TaskManagerPanel.tsx:846
+msgid "Skips silence and music; may miss a line"
+msgstr "略过静音与音乐，偶尔会漏掉语句"
+
+#: src/components/transcription/TaskManagerPanel.tsx:372
+msgid "Source folder"
+msgstr "源文件夹"
+
+#: src/lib/app-constants.ts:78
+msgid "Spanish"
+msgstr "西班牙语"
 
 #: src/hooks/use-transcription-workspace.ts:596
-msgid "說話者"
+msgid "Speaker"
 msgstr "说话人"
 
 #. placeholder {0}: segment.speaker
 #: src/components/transcription/TaskManagerPanel.tsx:232
-msgid "說話者 {0}"
+msgid "Speaker {0}"
 msgstr "说话人 {0}"
 
 #: src/components/transcription/TaskManagerPanel.tsx:324
-msgid "說話者辨識"
+msgid "Speaker recognition"
 msgstr "说话人识别"
 
-#: src/components/transcription/OptionsPanel.tsx:86
-msgid "調整"
-msgstr "调整"
+#: src/hooks/use-transcription-workspace.ts:1017
+msgid "Speaker recognition model settings not found"
+msgstr "找不到说话人识别模型配置"
 
-#: src/components/transcription/RuntimePanel.tsx:45
-msgid "請在終端機安裝："
-msgstr "请在终端机安装："
+#: src/components/transcription/ResultsPanel.tsx:115
+#: src/components/transcription/TaskManagerPanel.tsx:1326
+msgid "Specified language"
+msgstr "指定语言"
 
-#: src/components/transcription/SupportBanner.tsx:14
-msgid "請我喝杯咖啡"
-msgstr "请我喝杯咖啡"
-
-#: src/components/transcription/ModelPanel.tsx:330
-msgid "請重新整理模型與工具狀態；在 Tauri app 內會從後端讀取支援模型。"
-msgstr "请刷新模型和工具状态；Tauri 应用会从后端读取支持的模型。"
-
-#: src/lib/app-constants.ts:106
-msgid "貴州方言 / Guizhou"
-msgstr "贵州方言"
-
-#: src/lib/app-constants.ts:85
-msgid "越南文 / Vietnamese"
-msgstr "越南语"
-
-#: src/components/transcription/SettingsPanel.tsx:86
-msgid "跟隨系統"
-msgstr "跟随系统"
-
-#: src/components/transcription/ModelPanel.tsx:61
-msgid "較高準確度，適合重要錄音或較複雜的聲學環境。"
-msgstr "更高准确度，适合重要录音或更复杂的声学环境。"
-
-#: src/components/transcription/SettingsPanel.tsx:171
-msgid "載入中…"
-msgstr "加载中…"
-
-#: src/components/transcription/ModelPanel.tsx:306
-msgid "輔助模型"
-msgstr "辅助模型"
-
-#: src/components/transcription/OptionsPanel.tsx:68
-#: src/components/transcription/TaskManagerPanel.tsx:864
-msgid "輸出"
-msgstr "输出"
-
-#: src/components/transcription/OptionsPanel.tsx:190
-msgid "輸出含分段資料，支援語言會附逐字時間戳。"
-msgstr "输出包含分段的数据，支持的语言会附带逐字时间戳。"
-
-#: src/components/transcription/OptionsPanel.tsx:137
-#: src/components/transcription/TaskManagerPanel.tsx:869
-msgid "輸出格式"
-msgstr "输出格式"
-
-#: src/components/transcription/TaskManagerPanel.tsx:252
-msgid "輸出檔案"
-msgstr "输出文件"
-
-#: src/components/transcription/OptionsPanel.tsx:150
-msgid "輸出純文字逐字稿。"
-msgstr "输出纯文本转录稿。"
-
-#: src/components/transcription/ResultsPanel.tsx:54
-msgid "輸出結果"
-msgstr "输出结果"
-
-#: src/components/transcription/OptionsPanel.tsx:104
-#: src/components/transcription/OptionsPanel.tsx:113
-msgid "輸出語言"
-msgstr "输出语言"
-
-#: src/components/transcription/TaskManagerPanel.tsx:917
-msgid "輸出資料夾"
-msgstr "输出文件夹"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:76
-msgid "轉錄"
-msgstr "转录"
-
-#: src/components/transcription/TaskManagerPanel.tsx:144
-#: src/components/transcription/TranscriptionProgressPanel.tsx:89
-msgid "轉錄中"
-msgstr "转录中"
-
-#: src/components/transcription/TaskManagerPanel.tsx:590
-msgid "轉錄任務"
-msgstr "转录任务"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1216
-msgid "轉錄失敗"
-msgstr "转录失败"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1338
-#: src/hooks/use-transcription-workspace.ts:626
-msgid "轉錄完成"
-msgstr "转录完成"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1230
-msgid "轉錄已終止"
-msgstr "转录已终止"
-
-#: src/components/transcription/QualityField.tsx:214
-#: src/components/transcription/QualityField.tsx:226
-msgid "轉錄模型"
-msgstr "转录模型"
-
-#: src/components/transcription/ModelPanel.tsx:300
-msgctxt "model group"
-msgid "轉錄模型"
-msgstr "转录模型"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1335
-msgid "轉錄結果摘要"
-msgstr "转录结果摘要"
-
-#: src/components/transcription/OptionsPanel.tsx:78
-#: src/components/transcription/OptionsPanel.tsx:92
-msgid "轉錄設定"
-msgstr "转录设置"
-
-#: src/components/transcription/ResultsPanel.tsx:103
-#: src/components/transcription/TaskManagerPanel.tsx:792
-#: src/components/transcription/TaskManagerPanel.tsx:803
-msgid "轉錄語言"
-msgstr "转录语言"
-
-#. placeholder {0}: percent.toFixed(0)
-#: src/components/transcription/TranscriptionProgressPanel.tsx:110
-msgid "轉錄進度 {0}%"
-msgstr "转录进度 {0}%"
-
-#: src/components/transcription/TranscriptionProgressPanel.tsx:100
-msgid "轉錄進度摘要"
-msgstr "转录进度摘要"
-
-#: src/components/transcription/TaskManagerPanel.tsx:780
-msgid "辨識"
-msgstr "识别"
-
-#: src/components/transcription/ModelPanel.tsx:64
-msgid "辨識最多 8 位說話者，在逐字稿與字幕標示誰在說話。"
-msgstr "识别最多 8 位说话人，在逐字稿和字幕中标示谁在说话。"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1288
-msgid "辨識到語音後，逐字稿會顯示在這裡。"
-msgstr "检测到语音后，逐字稿会显示在这里。"
-
-#: src/components/transcription/TaskManagerPanel.tsx:824
-msgid "辨識提示詞"
-msgstr "识别提示词"
-
-#: src/components/transcription/TaskManagerPanel.tsx:851
-msgid "辨識說話者"
-msgstr "识别说话人"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1377
-msgid "逐字稿"
-msgstr "逐字稿"
-
-#: src/components/transcription/SupportBanner.tsx:12
-msgid "這個 APP 有幫到你嗎？"
-msgstr "这个 App 帮到你了吗？"
-
-#: src/components/transcription/ModelPanel.tsx:220
-msgid "這會移除已下載的模型檔案；之後需重新下載才能使用此模型。"
-msgstr "这会移除已下载的模型文件；之后需要重新下载才能使用此模型。"
+#: src/components/transcription/TranscriptionProgressPanel.tsx:154
+msgid "Speech processed"
+msgstr "已处理语音"
 
 #: src/components/transcription/QualityField.tsx:133
 #: src/components/transcription/QualityField.tsx:152
-msgid "速度與品質"
+msgid "Speed and quality"
 msgstr "速度与质量"
 
-#: src/components/transcription/TaskManagerPanel.tsx:605
-msgid "進度"
-msgstr "进度"
+#: src/components/transcription/OptionsPanel.tsx:72
+msgid "Split by audio segments"
+msgstr "按音频片段分句"
 
-#: src/components/transcription/TaskManagerPanel.tsx:945
-msgid "選取"
-msgstr "选择"
+#: src/components/transcription/OptionsPanel.tsx:71
+msgid "Split by punctuation"
+msgstr "按标点分句"
 
-#: src/components/transcription/SettingsPanel.tsx:123
-msgid "選擇介面語言與主題配色。"
-msgstr "选择界面语言和主题配色。"
+#: src/components/transcription/OptionsPanel.tsx:173
+msgid "SRT subtitles"
+msgstr "SRT 字幕"
 
-#: src/components/transcription/TaskManagerPanel.tsx:657
-msgid "選擇檔案"
-msgstr "选择文件"
+#: src/components/transcription/TaskManagerPanel.tsx:1402
+msgid "Statistics"
+msgstr "统计"
 
-#: src/components/transcription/QualityField.tsx:228
-msgid "選擇轉錄模型"
-msgstr "选择转录模型"
+#: src/components/transcription/TaskManagerPanel.tsx:602
+msgid "Status"
+msgstr "状态"
 
-#: src/components/transcription/ResultsPanel.tsx:124
-#: src/components/transcription/TaskManagerPanel.tsx:1319
-msgid "部分對齊"
-msgstr "部分对齐"
+#: src/components/transcription/TaskManagerPanel.tsx:890
+#: src/components/transcription/TaskManagerPanel.tsx:1399
+msgid "Subtitles"
+msgstr "字幕"
 
-#: src/components/transcription/ModelPanel.tsx:153
-msgid "重新下載"
-msgstr "重新下载"
+#: src/lib/app-constants.ts:91
+msgid "Swedish"
+msgstr "瑞典语"
 
-#: src/components/transcription/TaskManagerPanel.tsx:1053
-msgid "重新下載並加入佇列"
-msgstr "重新下载并加入队列"
+#: src/components/transcription/TaskManagerPanel.tsx:699
+msgid "Task details"
+msgstr "任务详情"
 
-#: src/components/transcription/ModelPanel.tsx:338
-msgid "重新整理"
-msgstr "刷新"
+#: src/hooks/use-transcription-workspace.ts:1096
+msgid "Task has already ended and cannot be cancelled"
+msgstr "任务已结束，无法终止"
 
-#: src/components/transcription/TaskManagerPanel.tsx:932
-msgid "重置"
-msgstr "重置"
+#: src/components/transcription/ResultsPanel.tsx:167
+msgid "Text"
+msgstr "文字"
 
-#: src/components/transcription/ModelPanel.tsx:60
-msgid "針對日本動畫、Galgame 與視覺小說語音微調，適合日語角色對白轉錄。"
-msgstr "针对日本动画、Galgame 与视觉小说语音微调，适合日语角色对白转录。"
+#: src/lib/app-constants.ts:84
+msgid "Thai"
+msgstr "泰语"
 
-#: src/components/transcription/ModelPanel.tsx:62
-msgid "針對日本動畫、Galgame 與視覺小說語音微調，適合需要較高準確度的日語角色對白。"
-msgstr "针对日本动画、Galgame 与视觉小说语音微调，适合需要较高准确度的日语角色对白。"
+#: src/hooks/use-transcription-workspace.ts:920
+msgid "The model is being used by a queued task"
+msgstr "模型正在任务队列中使用"
 
-#: src/lib/app-constants.ts:123
-msgid "閩南語 / Minnan language"
-msgstr "闽南语"
+#: src/components/transcription/TaskManagerPanel.tsx:1301
+msgid "The transcript appears here after speech is detected."
+msgstr "检测到语音后，逐字稿会显示在这里。"
 
-#: src/components/transcription/AboutPanel.tsx:41
-msgid "關於"
-msgstr "关于"
+#: src/components/transcription/SettingsPanel.tsx:157
+#: src/components/transcription/SettingsPanel.tsx:171
+msgid "Theme"
+msgstr "主题配色"
 
-#: src/i18n.ts:16
-msgid "關於 QwenASR Studio"
-msgstr "关于 QwenASR Studio"
+#: src/components/transcription/AboutPanel.tsx:80
+msgid "Third-party licenses"
+msgstr "第三方许可"
 
-#: src/components/transcription/NoticeCard.tsx:66
-msgid "關閉"
-msgstr "关闭"
+#: src/components/transcription/ModelPanel.tsx:220
+msgid "This removes the downloaded model files; you will need to download them again to use this model."
+msgstr "这会移除已下载的模型文件；之后需要重新下载才能使用此模型。"
 
-#: src/components/transcription/OptionsPanel.tsx:212
-msgid "關閉後會保留系統偵測出的自然音訊片段。"
+#: src/components/transcription/TaskManagerPanel.tsx:1244
+msgid "This task was stopped without producing a new transcription result."
+msgstr "此任务已停止，未生成新的转录结果。"
+
+#: src/lib/app-constants.ts:117
+msgid "Tianjin dialect"
+msgstr "天津方言"
+
+#: src/components/transcription/ResultsPanel.tsx:164
+msgid "Time"
+msgstr "时间"
+
+#: src/components/transcription/TaskManagerPanel.tsx:899
+msgid "Timestamps"
+msgstr "时间戳"
+
+#: src/components/transcription/ResultsPanel.tsx:123
+#: src/components/transcription/TaskManagerPanel.tsx:1377
+msgid "Timing alignment"
+msgstr "时间对齐"
+
+#: src/components/transcription/RuntimePanel.tsx:19
+msgid "Tool status"
+msgstr "工具状态"
+
+#: src/components/transcription/TaskManagerPanel.tsx:280
+msgid "Total time"
+msgstr "总时间"
+
+#: src/lib/app-constants.ts:71
+msgid "Traditional Chinese"
+msgstr "繁体中文"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:76
+msgid "Transcribe"
+msgstr "转录"
+
+#: src/components/transcription/TaskManagerPanel.tsx:144
+#: src/components/transcription/TranscriptionProgressPanel.tsx:91
+msgid "Transcribing"
+msgstr "转录中"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1396
+msgid "Transcript"
+msgstr "逐字稿"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1241
+msgid "Transcription cancelled"
+msgstr "转录已终止"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1353
+#: src/hooks/use-transcription-workspace.ts:626
+msgid "Transcription complete"
+msgstr "转录完成"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1227
+msgid "Transcription failed"
+msgstr "转录失败"
+
+#: src/components/transcription/ResultsPanel.tsx:106
+#: src/components/transcription/TaskManagerPanel.tsx:794
+#: src/components/transcription/TaskManagerPanel.tsx:805
+msgid "Transcription language"
+msgstr "转录语言"
+
+#: src/components/transcription/QualityField.tsx:217
+#: src/components/transcription/QualityField.tsx:231
+msgid "Transcription model"
+msgstr "转录模型"
+
+#: src/components/transcription/ModelPanel.tsx:301
+msgctxt "model group"
+msgid "Transcription models"
+msgstr "转录模型"
+
+#. placeholder {0}: percent.toFixed(0)
+#: src/components/transcription/TranscriptionProgressPanel.tsx:112
+msgid "Transcription progress {0}%"
+msgstr "转录进度 {0}%"
+
+#: src/components/transcription/TranscriptionProgressPanel.tsx:102
+msgid "Transcription progress summary"
+msgstr "转录进度摘要"
+
+#: src/components/transcription/OptionsPanel.tsx:80
+#: src/components/transcription/OptionsPanel.tsx:94
+msgid "Transcription settings"
+msgstr "转录设置"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1350
+msgid "Transcription summary"
+msgstr "转录结果摘要"
+
+#: src/components/transcription/TaskManagerPanel.tsx:590
+msgid "Transcription tasks"
+msgstr "转录任务"
+
+#: src/lib/app-constants.ts:87
+msgid "Turkish"
+msgstr "土耳其语"
+
+#: src/components/transcription/OptionsPanel.tsx:153
+msgid "TXT text"
+msgstr "TXT 文本"
+
+#: src/components/transcription/ResultsPanel.tsx:110
+#: src/components/transcription/TaskManagerPanel.tsx:1323
+msgid "Unavailable"
+msgstr "未提供"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1230
+#: src/lib/format.ts:81
+msgid "Unknown error"
+msgstr "未知错误"
+
+#: src/components/transcription/ResultsPanel.tsx:119
+#: src/components/transcription/TaskManagerPanel.tsx:1329
+msgid "Unknown source"
+msgstr "未知来源"
+
+#: src/components/transcription/SettingsPanel.tsx:192
+msgid "Updates"
+msgstr "更新"
+
+#: src/components/transcription/OptionsPanel.tsx:97
+msgid "Usually keep automatic detection; change this only when you need a specific language or output format."
+msgstr "通常可以保持自动检测，仅在需要指定语言或输出格式时修改。"
+
+#: src/components/transcription/TaskManagerPanel.tsx:292
+msgid "VAD"
+msgstr "VAD"
+
+#: src/components/transcription/AboutPanel.tsx:47
+msgid "Version"
+msgstr "版本"
+
+#: src/lib/app-constants.ts:85
+msgid "Vietnamese"
+msgstr "越南语"
+
+#: src/components/transcription/AboutPanel.tsx:42
+msgid "View project links and build information."
+msgstr "查看项目链接与构建信息。"
+
+#: src/components/transcription/UpdateBanner.tsx:22
+msgid "View update"
+msgstr "查看更新"
+
+#: src/components/transcription/TaskManagerPanel.tsx:564
+msgid "Waiting"
+msgstr "等待中"
+
+#: src/components/transcription/TaskManagerPanel.tsx:1260
+msgid "Waiting to process"
+msgstr "等待处理"
+
+#: src/components/transcription/OptionsPanel.tsx:223
+msgid "When disabled, the system-detected natural audio segments are preserved."
 msgstr "关闭后会保留系统检测到的自然音频片段。"
 
-#: src/lib/app-constants.ts:75
-msgid "阿拉伯文 / Arabic"
-msgstr "阿拉伯语"
+#: src/i18n.ts:21
+msgid "Window"
+msgstr "窗口"
 
-#: src/lib/app-constants.ts:114
-msgid "陝西方言 / Shaanxi"
-msgstr "陕西方言"
+#: src/lib/app-constants.ts:122
+msgid "Wu Chinese"
+msgstr "吴语"
+
+#: src/components/transcription/UpdateBanner.tsx:21
+msgid "You have {currentVersion}"
+msgstr "当前使用 {currentVersion}"
 
 #: src/lib/app-constants.ts:118
-msgid "雲南方言 / Yunnan"
+msgid "Yunnan dialect"
 msgstr "云南方言"
 
-#: src/components/transcription/QualityField.tsx:191
-msgid "需要下載 {missingModelTitle}（{missingModelSize}）。"
-msgstr "需要下载 {missingModelTitle}（{missingModelSize}）。"
-
-#: src/components/transcription/RuntimePanel.tsx:37
-msgid "非 WAV 音訊、影片檔或不符合 16 kHz mono 的 WAV 會透過 FFmpeg 正規化後再送入 QwenASR。"
-msgstr "非 WAV 音频、视频文件或不符合 16 kHz mono 的 WAV 会通过 FFmpeg 规范化后再发送到 QwenASR。"
-
-#: src/lib/app-constants.ts:82
-msgid "韓文 / Korean"
-msgstr "韩语"
-
-#: src/components/transcription/TaskManagerPanel.tsx:298
-msgid "音訊準備"
-msgstr "音频准备"
-
-#: src/components/transcription/TaskManagerPanel.tsx:1352
-#: src/components/transcription/TranscriptionProgressPanel.tsx:149
-msgid "音訊長度"
-msgstr "音频长度"
-
-#: src/components/transcription/TaskManagerPanel.tsx:310
-msgid "預填"
-msgstr "预填充"
-
-#: src/components/transcription/QueueFinishEstimate.tsx:59
-msgid "預計於 {finishLabel} 全數轉錄完成"
-msgstr "预计于 {finishLabel} 全部转录完成"
-
-#: src/components/transcription/TaskManagerPanel.tsx:941
-msgid "預設使用來源檔案所在資料夾"
-msgstr "默认使用源文件所在文件夹"
-
-#: src/lib/app-constants.ts:89
-msgid "馬來文 / Malay"
-msgstr "马来语"
-
-#: src/lib/app-constants.ts:100
-msgid "馬其頓文 / Macedonian"
-msgstr "马其顿语"
+#: src/lib/app-constants.ts:119
+msgid "Zhejiang dialect"
+msgstr "浙江方言"

@@ -63,11 +63,13 @@ export function OptionsPanel({
     options.writeJson ? "JSON" : null,
   ].filter(Boolean);
   const summaryItems = [
-    language?.label ?? _(msg`自動偵測`),
+    language?.label ?? _(msg`Auto-detect`),
     outputFormats.length > 0
-      ? `${_(msg`輸出`)} ${outputFormats.join("、")}`
-      : _(msg`不輸出檔案`),
-    options.segmentByPunctuation ? _(msg`依標點斷句`) : _(msg`依音訊片段斷句`),
+      ? `${_(msg`Output`)} ${outputFormats.join("、")}`
+      : _(msg`No file output`),
+    options.segmentByPunctuation
+      ? _(msg`Split by punctuation`)
+      : _(msg`Split by audio segments`),
   ].filter(Boolean);
 
   return (
@@ -75,7 +77,7 @@ export function OptionsPanel({
       <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2.5">
         <div className="min-w-0">
           <div className="text-sm font-medium">
-            <Trans>轉錄設定</Trans>
+            <Trans>Transcription settings</Trans>
           </div>
           <div className="truncate text-sm text-muted-foreground">
             {summaryItems.join(" · ")}
@@ -83,17 +85,18 @@ export function OptionsPanel({
         </div>
         <SheetTrigger render={<Button variant="outline" size="sm" />}>
           <SlidersHorizontalIcon data-icon="inline-start" />
-          <Trans>調整</Trans>
+          <Trans>Adjust</Trans>
         </SheetTrigger>
       </div>
       <SheetContent className="w-[min(420px,100vw)]">
         <SheetHeader>
           <SheetTitle>
-            <Trans>轉錄設定</Trans>
+            <Trans>Transcription settings</Trans>
           </SheetTitle>
           <SheetDescription>
             <Trans>
-              多數情況可以維持自動偵測，只在需要指定語言或輸出格式時修改。
+              Usually keep automatic detection; change this only when you need a
+              specific language or output format.
             </Trans>
           </SheetDescription>
         </SheetHeader>
@@ -101,7 +104,7 @@ export function OptionsPanel({
           <FieldGroup>
             <Field>
               <FieldLabel>
-                <Trans>輸出語言</Trans>
+                <Trans>Output language</Trans>
               </FieldLabel>
               <Select
                 items={languageItems}
@@ -110,9 +113,12 @@ export function OptionsPanel({
                   onChange({ ...options, language: String(value) })
                 }
               >
-                <SelectTrigger className="w-full" aria-label={_(msg`輸出語言`)}>
+                <SelectTrigger
+                  className="w-full"
+                  aria-label={_(msg`Output language`)}
+                >
                   <SelectValue>
-                    {language?.label ?? <Trans>自動偵測</Trans>}
+                    {language?.label ?? <Trans>Auto-detect</Trans>}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
@@ -134,20 +140,20 @@ export function OptionsPanel({
 
             <FieldSet>
               <FieldLegend variant="label">
-                <Trans>輸出格式</Trans>
+                <Trans>Output formats</Trans>
               </FieldLegend>
               <FieldDescription>
-                <Trans>可同時輸出多種格式至指定資料夾。</Trans>
+                <Trans>Export multiple formats to the selected folder.</Trans>
               </FieldDescription>
               <FieldGroup className="gap-3">
                 <Field orientation="horizontal">
                   <FieldLabel htmlFor={`${outputId}-txt`}>
                     <FieldContent>
                       <FieldTitle>
-                        <Trans>TXT 文字</Trans>
+                        <Trans>TXT text</Trans>
                       </FieldTitle>
                       <FieldDescription id={`${outputId}-txt-description`}>
-                        <Trans>輸出純文字逐字稿。</Trans>
+                        <Trans>Export a plain-text transcript.</Trans>
                       </FieldDescription>
                     </FieldContent>
                   </FieldLabel>
@@ -164,10 +170,12 @@ export function OptionsPanel({
                   <FieldLabel htmlFor={`${outputId}-srt`}>
                     <FieldContent>
                       <FieldTitle>
-                        <Trans>SRT 字幕</Trans>
+                        <Trans>SRT subtitles</Trans>
                       </FieldTitle>
                       <FieldDescription id={`${outputId}-srt-description`}>
-                        <Trans>建立可隨音訊同步顯示的字幕檔。</Trans>
+                        <Trans>
+                          Create subtitles synchronized with the audio.
+                        </Trans>
                       </FieldDescription>
                     </FieldContent>
                   </FieldLabel>
@@ -184,10 +192,13 @@ export function OptionsPanel({
                   <FieldLabel htmlFor={`${outputId}-json`}>
                     <FieldContent>
                       <FieldTitle>
-                        <Trans>JSON 資料</Trans>
+                        <Trans>JSON data</Trans>
                       </FieldTitle>
                       <FieldDescription id={`${outputId}-json-description`}>
-                        <Trans>輸出含分段資料，支援語言會附逐字時間戳。</Trans>
+                        <Trans>
+                          Output segmented data; supported languages include
+                          word-level timestamps.
+                        </Trans>
                       </FieldDescription>
                     </FieldContent>
                   </FieldLabel>
@@ -206,10 +217,13 @@ export function OptionsPanel({
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldTitle id={`${segmentId}-label`}>
-                  <Trans>依標點符號斷句</Trans>
+                  <Trans>Segment by punctuation</Trans>
                 </FieldTitle>
                 <FieldDescription id={`${segmentId}-description`}>
-                  <Trans>關閉後會保留系統偵測出的自然音訊片段。</Trans>
+                  <Trans>
+                    When disabled, the system-detected natural audio segments
+                    are preserved.
+                  </Trans>
                 </FieldDescription>
               </FieldContent>
               <Switch
@@ -225,7 +239,7 @@ export function OptionsPanel({
         </div>
         <SheetFooter>
           <SheetClose render={<Button />}>
-            <Trans>完成</Trans>
+            <Trans>Complete</Trans>
           </SheetClose>
         </SheetFooter>
       </SheetContent>

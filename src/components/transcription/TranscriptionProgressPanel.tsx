@@ -11,27 +11,27 @@ import type { TranscriptionProgress } from "@/types/transcription";
 function phaseLabel(phase: string, t: ReturnType<typeof useLingui>["t"]) {
   switch (phase) {
     case "preparing":
-      return t`準備處理音訊`;
+      return t`Preparing audio`;
     case "loadingModel":
-      return t`載入模型`;
+      return t`Loading model`;
     case "loadingAudio":
-      return t`讀取音訊`;
+      return t`Reading audio`;
     case "analyzingAudio":
-      return t`分析語音片段`;
+      return t`Analyzing speech segments`;
     case "transcribing":
-      return t`執行語音辨識`;
+      return t`Running speech recognition`;
     case "transcribingSegments":
-      return t`逐段轉錄`;
+      return t`Transcribing segments`;
     case "aligningTimestamps":
-      return t`校準時間軸`;
+      return t`Aligning timestamps`;
     case "writingSrt":
-      return t`寫入字幕檔`;
+      return t`Writing subtitle file`;
     case "finalizing":
-      return t`整理轉錄結果`;
+      return t`Finalizing transcript`;
     case "complete":
-      return t`轉錄完成`;
+      return t`Transcription complete`;
     case "error":
-      return t`轉錄失敗`;
+      return t`Transcription failed`;
     default:
       return null;
   }
@@ -73,7 +73,7 @@ export function TranscriptionProgressPanel({
   if (!progress) return null;
 
   const percent = Math.max(0, Math.min(100, progress.percent));
-  const stages = [t`準備`, t`分析`, t`轉錄`, t`整理`];
+  const stages = [t`Prepare`, t`Analyze`, t`Transcribe`, t`Finalize`];
   const elapsedSinceProgress =
     now != null && progressUpdatedAt != null
       ? Math.max(0, now - progressUpdatedAt)
@@ -83,38 +83,40 @@ export function TranscriptionProgressPanel({
     progress.etaMs == null
       ? null
       : Math.max(0, progress.etaMs - elapsedSinceProgress);
-  const etaLabel = etaMs == null ? t`估算中` : formatDuration(etaMs);
+  const etaLabel = etaMs == null ? t`Estimating` : formatDuration(etaMs);
   const activeStage = activeStageIndex(progress);
   const currentMessage =
-    progress.message?.trim() || phaseLabel(progress.phase, t) || t`轉錄中`;
+    progress.message?.trim() ||
+    phaseLabel(progress.phase, t) ||
+    t`Transcribing`;
   const processedSpeech =
     progress.processedAudioMs != null && progress.totalSpeechMs != null
       ? `${formatTimestamp(progress.processedAudioMs)} / ${formatTimestamp(
           progress.totalSpeechMs,
         )}`
-      : t`估算中`;
+      : t`Estimating`;
 
   return (
     <section
       className="flex w-full min-w-0 flex-col gap-3 text-left"
-      aria-label={t`轉錄進度摘要`}
+      aria-label={t`Transcription progress summary`}
     >
       <SummaryHeader
-        eyebrow={<Trans>目前進度</Trans>}
+        eyebrow={<Trans>Current progress</Trans>}
         title={currentMessage}
         value={`${percent.toFixed(0)}%`}
-        caption={<Trans>剩餘 {etaLabel}</Trans>}
+        caption={<Trans>Remaining {etaLabel}</Trans>}
       />
 
       <Progress
-        aria-label={t`轉錄進度 ${percent.toFixed(0)}%`}
+        aria-label={t`Transcription progress ${percent.toFixed(0)}%`}
         className="gap-3 [&_[data-slot=progress-indicator]]:bg-primary [&_[data-slot=progress-track]]:h-2"
         value={percent}
       />
 
       <div
         className="grid grid-cols-4 gap-2"
-        aria-label={t`處理階段`}
+        aria-label={t`Processing stages`}
         role="list"
       >
         {stages.map((stage, index) => (
@@ -144,14 +146,14 @@ export function TranscriptionProgressPanel({
 
       <MetricGrid
         metrics={[
-          { label: <Trans>已用時間</Trans>, value: formatDuration(elapsedMs) },
+          { label: <Trans>Elapsed</Trans>, value: formatDuration(elapsedMs) },
           {
-            label: <Trans>音訊長度</Trans>,
+            label: <Trans>Audio length</Trans>,
             value: audioDurationMs ? formatTimestamp(audioDurationMs) : "--",
           },
-          { label: <Trans>已處理語音</Trans>, value: processedSpeech },
+          { label: <Trans>Speech processed</Trans>, value: processedSpeech },
           {
-            label: <Trans>段落</Trans>,
+            label: <Trans>Segments</Trans>,
             value: segmentCount == null ? "--" : String(segmentCount),
           },
         ]}

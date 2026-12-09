@@ -40,7 +40,7 @@ export function QueueFinishEstimate({
   if (finishAt == null) {
     return (
       <span className="text-sm text-muted-foreground tabular-nums">
-        <Trans>正在估算完成時間</Trans>
+        <Trans>Estimating finish time</Trans>
       </span>
     );
   }
@@ -56,7 +56,7 @@ export function QueueFinishEstimate({
 
   return (
     <span className="text-sm text-muted-foreground tabular-nums">
-      <Trans>預計於 {finishLabel} 全數轉錄完成</Trans>
+      <Trans>All transcriptions expected to finish by {finishLabel}</Trans>
     </span>
   );
 }

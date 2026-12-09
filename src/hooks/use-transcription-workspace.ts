@@ -454,12 +454,12 @@ export function useTranscriptionWorkspace() {
       }
 
       if (acceptedPaths.length === 0) {
-        toast.error(t`沒有可加入的檔案`);
+        toast.error(t`No files can be added`);
         return;
       }
 
       if (rejectedCount > 0) {
-        toast.warning(t`已略過 ${rejectedCount} 個不是檔案的項目`);
+        toast.warning(t`Skipped ${rejectedCount} items that are not files`);
       }
 
       setTaskDraft({
@@ -593,7 +593,7 @@ export function useTranscriptionWorkspace() {
             request: {
               taskId: task.id,
               audioPath: task.audioPath,
-              options: buildOptionsPayload(task, t`說話者`),
+              options: buildOptionsPayload(task, t`Speaker`),
             },
             onProgress,
           },
@@ -619,13 +619,13 @@ export function useTranscriptionWorkspace() {
           writeStoredTranscribedFileCount(next);
           return next;
         });
-        toast.success(t`${basename(task.audioPath)} 轉錄完成`);
+        toast.success(t`${basename(task.audioPath)} transcription completed`);
         void sendTaskNotification(
           task,
           storedResult,
-          t`轉錄完成`,
-          t`已完成`,
-          t`，已輸出`,
+          t`Transcription complete`,
+          t`completed`,
+          t`, exported`,
         );
       } catch (error) {
         if (isInvokeErrorKind(error, "cancelled")) {
@@ -643,7 +643,7 @@ export function useTranscriptionWorkspace() {
                 : item,
             ),
           );
-          toast.info(t`${basename(task.audioPath)} 已終止`);
+          toast.info(t`${basename(task.audioPath)} cancelled`);
         } else {
           const message = formatInvokeError(error);
           setTasks((current) =>
@@ -659,7 +659,7 @@ export function useTranscriptionWorkspace() {
                 : item,
             ),
           );
-          toast.error(t`${basename(task.audioPath)} 轉錄失敗`, {
+          toast.error(t`${basename(task.audioPath)} transcription failed`, {
             description: message,
           });
         }
@@ -885,7 +885,7 @@ export function useTranscriptionWorkspace() {
       );
       await refreshModels();
       setIsDownloading(false);
-      toast.success(t`模型已可使用`);
+      toast.success(t`Model is ready`);
       return downloadedModel;
     } catch (error) {
       setIsDownloading(false);
@@ -917,7 +917,7 @@ export function useTranscriptionWorkspace() {
     );
 
     if (modelInQueue) {
-      toast.error(t`模型正在任務佇列中使用`);
+      toast.error(t`The model is being used by a queued task`);
       return false;
     }
 
@@ -939,7 +939,7 @@ export function useTranscriptionWorkspace() {
       setDownloadProgress(null);
       setDownloadMovingAverageSpeedBytesPerSec(0);
       downloadSpeedMovingAverageRef.current = null;
-      toast.success(t`模型已刪除`);
+      toast.success(t`Model deleted`);
       return true;
     } catch (error) {
       toast.error(formatInvokeError(error));
@@ -1006,13 +1006,15 @@ export function useTranscriptionWorkspace() {
         }
         if (needsForcedAligner && !forcedAligner?.installed) {
           if (!forcedAligner) {
-            throw new Error(t`找不到 Qwen3 ForcedAligner 模型設定`);
+            throw new Error(
+              t`Qwen3 ForcedAligner model configuration not found`,
+            );
           }
           await downloadModel(forcedAligner.id);
         }
         if (needsSpeakerDiarizer) {
           if (!speakerDiarizer) {
-            throw new Error(t`找不到說話者辨識模型設定`);
+            throw new Error(t`Speaker recognition model settings not found`);
           }
           await downloadModel(speakerDiarizer.id);
         }
@@ -1048,7 +1050,7 @@ export function useTranscriptionWorkspace() {
       setTaskDraft((current) => ({ ...current, files: [] }));
       setTaskDialogOpen(false);
       setTaskModelDownloadDialogOpen(false);
-      toast.success(t`已加入 ${nextTasks.length} 個轉錄任務`);
+      toast.success(t`Added ${nextTasks.length} transcription tasks`);
     } catch (error) {
       setTaskModelDownloadError(
         error instanceof Error ? error.message : formatInvokeError(error),
@@ -1091,7 +1093,7 @@ export function useTranscriptionWorkspace() {
       if (!accepted) {
         cancellingTaskIdRef.current = null;
         setCancellingTaskId(null);
-        toast.error(t`任務已結束，無法終止`);
+        toast.error(t`Task has already ended and cannot be cancelled`);
       }
     } catch (error) {
       cancellingTaskIdRef.current = null;
@@ -1103,7 +1105,7 @@ export function useTranscriptionWorkspace() {
   function removeTask(taskId: string) {
     const task = tasks.find((item) => item.id === taskId);
     if (task?.status === "running") {
-      toast.error(t`執行中的任務無法移除`);
+      toast.error(t`Running tasks cannot be removed`);
       return;
     }
 
