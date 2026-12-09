@@ -440,16 +440,18 @@ export function useTranscriptionWorkspace() {
     async (paths: string[]) => {
       const uniqueSelectedPaths = uniquePaths(paths);
       let acceptedPaths: string[];
+      let rejectedCount: number;
       try {
-        acceptedPaths = await invoke<string[]>("filter_existing_files", {
-          paths: uniqueSelectedPaths,
-        });
+        const collected = await invoke<{ files: string[]; skipped: number }>(
+          "collect_input_files",
+          { paths: uniqueSelectedPaths },
+        );
+        acceptedPaths = uniquePaths(collected.files);
+        rejectedCount = collected.skipped;
       } catch (error) {
         toast.error(formatInvokeError(error));
         return;
       }
-
-      const rejectedCount = uniqueSelectedPaths.length - acceptedPaths.length;
 
       if (acceptedPaths.length === 0) {
         toast.error(t`沒有可加入的檔案`);

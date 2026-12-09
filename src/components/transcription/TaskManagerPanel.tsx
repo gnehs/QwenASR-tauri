@@ -642,7 +642,7 @@ export function TaskManagerPanel({
                         <Trans>尚無任務</Trans>
                       </EmptyTitle>
                       <EmptyDescription>
-                        <Trans>拖放檔案到這裡來建立任務</Trans>
+                        <Trans>拖放檔案或資料夾到這裡來建立任務</Trans>
                       </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>

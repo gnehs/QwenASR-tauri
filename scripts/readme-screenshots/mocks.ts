@@ -224,8 +224,8 @@ mockIPC(
         return models;
       case "get_ffmpeg_status":
         return { available: true, version: "8.0" };
-      case "filter_existing_files":
-        return args.paths;
+      case "collect_input_files":
+        return { files: args.paths, skipped: 0 };
       case "probe_audio_durations":
         return (args.paths as string[]).map(() => 3_108_000);
       case "plugin:dialog|open":

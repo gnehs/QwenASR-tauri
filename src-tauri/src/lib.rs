@@ -4,6 +4,7 @@ mod diarization;
 mod downloader;
 mod error;
 mod forced_alignment;
+mod input_files;
 mod models;
 mod paths;
 mod srt;
@@ -23,7 +24,6 @@ use error::AppResult;
 use models::{
     FfmpegStatus, ModelStatus, TranscribeBatchRequest, TranscribeFileRequest, TranscriptionResult,
 };
-use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{ipc::Channel, AppHandle, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -81,11 +81,10 @@ fn get_ffmpeg_status() -> FfmpegStatus {
 }
 
 #[tauri::command]
-fn filter_existing_files(paths: Vec<String>) -> Vec<String> {
-    paths
-        .into_iter()
-        .filter(|path| PathBuf::from(path).is_file())
-        .collect()
+async fn collect_input_files(paths: Vec<String>) -> input_files::InputFiles {
+    tauri::async_runtime::spawn_blocking(move || input_files::collect(paths))
+        .await
+        .unwrap_or_default()
 }
 
 #[tauri::command]
@@ -403,7 +402,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_available_models,
             get_ffmpeg_status,
-            filter_existing_files,
+            collect_input_files,
             take_opened_files,
             open_third_party_licenses,
             probe_audio_durations,

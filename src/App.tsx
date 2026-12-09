@@ -87,7 +87,7 @@ function App() {
                   <FileUpIcon className="size-8" />
                 </div>
                 <strong className="font-sans text-2xl leading-tight font-semibold">
-                  <Trans>把檔案拖到這裡</Trans>
+                  <Trans>把檔案或資料夾拖到這裡</Trans>
                 </strong>
                 <span className="text-sm text-muted-foreground">
                   <Trans>放開即可建立轉錄任務</Trans>
