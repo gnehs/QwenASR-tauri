@@ -11,8 +11,12 @@ const FIXED_BUFFER_BYTES: u64 = 5 * GIB / 2;
 const PER_SEQUENCE_BYTES: u64 = 160 * MIB;
 // MLX picks its matmul kernel by row count. Quantized decoders are slow from
 // about B=5 to B=12 (qmv region); BF16 regresses at B=2 and peaks at B=16.
-const QUANTIZED_BATCH_SIZES: [usize; 3] = [32, 16, 1];
-const FULL_BATCH_SIZES: [usize; 3] = [16, 8, 1];
+const QUANTIZED_BATCH_SIZES: &[usize] = &[32, 16, 1];
+// On M5 GPUs, 1.7B int8 decodes 51 minutes of Mandarin (22 s chunks) in
+// 10.2 s at B=48 versus 12.6 s at B=32; B=64 was no faster. English with
+// 10 s chunks was unchanged. Not measured on GPUs without neural accelerators.
+const NEURAL_ACCELERATOR_QUANTIZED_BATCH_SIZES: &[usize] = &[48, 32, 16, 1];
+const FULL_BATCH_SIZES: &[usize] = &[16, 8, 1];
 
 /// Chunks to decode together. Half of system memory is the budget because the
 /// machine runs other apps. A file with fewer chunks than the chosen size runs
@@ -21,6 +25,7 @@ pub fn asr_batch_size(
     precision: AsrPrecision,
     weights_bytes: u64,
     total_memory_bytes: u64,
+    neural_accelerators: bool,
     chunk_count: usize,
 ) -> usize {
     let budget = total_memory_bytes / 2;
@@ -30,10 +35,14 @@ pub fn asr_batch_size(
         / PER_SEQUENCE_BYTES;
     let allowed = match precision {
         AsrPrecision::Full => FULL_BATCH_SIZES,
+        AsrPrecision::Int8 | AsrPrecision::Int4 if neural_accelerators => {
+            NEURAL_ACCELERATOR_QUANTIZED_BATCH_SIZES
+        }
         AsrPrecision::Int8 | AsrPrecision::Int4 => QUANTIZED_BATCH_SIZES,
     };
     let batch_size = allowed
-        .into_iter()
+        .iter()
+        .copied()
         .find(|&size| size as u64 <= capacity)
         .unwrap_or(1);
     batch_size.min(chunk_count).max(1)
@@ -54,6 +63,7 @@ pub fn asr_batch_size_for_model(
         precision,
         loaded_weights_bytes(precision, disk_bytes),
         total_memory,
+        qwen3_asr::backend::mlx::stream::gpu_has_neural_accelerators(),
         chunk_count,
     )
 }
@@ -119,10 +129,20 @@ mod tests {
     const MANY_CHUNKS: usize = 1_000;
 
     fn batch(precision: AsrPrecision, disk_bytes: u64, memory_gib: u64) -> usize {
+        batch_on(false, precision, disk_bytes, memory_gib)
+    }
+
+    fn batch_on(
+        neural_accelerators: bool,
+        precision: AsrPrecision,
+        disk_bytes: u64,
+        memory_gib: u64,
+    ) -> usize {
         asr_batch_size(
             precision,
             loaded_weights_bytes(precision, disk_bytes),
             memory_gib * GIB,
+            neural_accelerators,
             MANY_CHUNKS,
         )
     }
@@ -133,6 +153,15 @@ mod tests {
         assert_eq!(batch(AsrPrecision::Int8, DISK_1_7B, 64), 32);
         assert_eq!(batch(AsrPrecision::Int8, DISK_0_6B, 8), 1);
         assert_eq!(batch(AsrPrecision::Full, DISK_1_7B, 64), 16);
+    }
+
+    #[test]
+    fn neural_accelerators_allow_b48_for_quantized_models_with_memory() {
+        assert_eq!(batch_on(true, AsrPrecision::Int8, DISK_1_7B, 64), 48);
+        assert_eq!(batch_on(true, AsrPrecision::Int8, DISK_1_7B, 32), 48);
+        assert_eq!(batch_on(true, AsrPrecision::Int8, DISK_1_7B, 24), 32);
+        assert_eq!(batch_on(true, AsrPrecision::Int8, DISK_1_7B, 16), 16);
+        assert_eq!(batch_on(true, AsrPrecision::Full, DISK_1_7B, 64), 16);
     }
 
     #[test]
@@ -151,10 +180,15 @@ mod tests {
     #[test]
     fn quantized_never_uses_the_qmv_range() {
         for memory_gib in 1..=256 {
-            for precision in [AsrPrecision::Int8, AsrPrecision::Int4] {
-                let size = batch(precision, DISK_1_7B, memory_gib);
+            for (precision, nax) in [
+                (AsrPrecision::Int8, false),
+                (AsrPrecision::Int4, false),
+                (AsrPrecision::Int8, true),
+                (AsrPrecision::Int4, true),
+            ] {
+                let size = batch_on(nax, precision, DISK_1_7B, memory_gib);
                 assert!(
-                    [1, 16, 32].contains(&size),
+                    [1, 16, 32, 48].contains(&size),
                     "{memory_gib} GiB chose B={size}"
                 );
             }
@@ -164,16 +198,25 @@ mod tests {
     #[test]
     fn short_files_run_as_one_batch() {
         let weights = loaded_weights_bytes(AsrPrecision::Int8, DISK_1_7B);
-        assert_eq!(asr_batch_size(AsrPrecision::Int8, weights, 64 * GIB, 5), 5);
         assert_eq!(
-            asr_batch_size(AsrPrecision::Full, DISK_1_7B, 64 * GIB, 3),
+            asr_batch_size(AsrPrecision::Int8, weights, 64 * GIB, true, 5),
+            5
+        );
+        assert_eq!(
+            asr_batch_size(AsrPrecision::Full, DISK_1_7B, 64 * GIB, false, 3),
             3
         );
-        assert_eq!(asr_batch_size(AsrPrecision::Int8, weights, 64 * GIB, 0), 1);
+        assert_eq!(
+            asr_batch_size(AsrPrecision::Int8, weights, 64 * GIB, false, 0),
+            1
+        );
     }
 
     #[test]
     fn falls_back_to_sequential_when_memory_is_too_small() {
-        assert_eq!(asr_batch_size(AsrPrecision::Int8, 40 * GB, 64 * GIB, 52), 1);
+        assert_eq!(
+            asr_batch_size(AsrPrecision::Int8, 40 * GB, 64 * GIB, true, 52),
+            1
+        );
     }
 }
