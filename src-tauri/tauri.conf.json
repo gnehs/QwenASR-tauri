@@ -8,7 +8,8 @@
     "beforeBundleCommand": "pnpm run tauri:prepare-mlx",
     "devUrl": "http://127.0.0.1:1420",
     "beforeBuildCommand": "pnpm build",
-    "frontendDist": "../dist"
+    "frontendDist": "../dist",
+    "removeUnusedCommands": true
   },
   "app": {
     "security": {

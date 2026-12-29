@@ -112,6 +112,9 @@ jobs:
       # Cargo sees them as newer than the crate and would compile it a second time.
       - name: Test Rust
         working-directory: src-tauri
+        env:
+          # `tauri build` sets this for `removeUnusedCommands`.
+          REMOVE_UNUSED_COMMANDS: ${{ github.workspace }}/src-tauri
         run: |
           find target/release/build -type d -name tauri-codegen-assets | while read -r assets; do
             find "$(dirname "$assets")" -type f -exec touch -t 200001010000 {} +
