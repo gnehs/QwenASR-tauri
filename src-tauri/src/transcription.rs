@@ -64,6 +64,7 @@ const ASR_ENGINE_IDLE_TTL: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
 const MLX_CACHE_LIMIT_BYTES: usize = 1024 * 1024 * 1024;
 static S2TW_CONVERTER: OnceLock<OpenCC> = OnceLock::new();
+static T2S_CONVERTER: OnceLock<OpenCC> = OnceLock::new();
 static INFERENCE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static ASR_ENGINE_CACHE: OnceLock<Mutex<Option<CachedAsrEngine>>> = OnceLock::new();
 static ASR_CACHE_REAPER: OnceLock<Option<mpsc::Sender<u64>>> = OnceLock::new();
@@ -1469,6 +1470,7 @@ fn transcribe_speech(
 
     let output_language = normalize_output_language(options.language.as_deref());
     let asr_language = normalize_asr_language(output_language.as_deref());
+    let context = context_for_model(&options.context, asr_language.as_deref())?;
     let mut stage = AsrStage {
         app,
         progress_started,
@@ -1484,6 +1486,7 @@ fn transcribe_speech(
         asr_started: Instant::now(),
         segment_by_punctuation: options.segment_by_punctuation,
         language_forced: asr_language.is_some(),
+        output_converter: OutputConverter::new(output_language.as_deref(), &options.context)?,
         output_language,
         asr_language,
         timings,
@@ -1517,7 +1520,7 @@ fn transcribe_speech(
                         &mut stage,
                         engine,
                         &normalized_samples,
-                        &options.context,
+                        &context,
                         index + 1,
                         *chunk,
                         cancel,
@@ -1528,7 +1531,7 @@ fn transcribe_speech(
                     &mut stage,
                     engine,
                     &normalized_samples,
-                    &options.context,
+                    &context,
                     &chunks,
                     batch_size,
                     cancel,
@@ -1611,6 +1614,7 @@ struct AsrStage<'a> {
     segment_by_punctuation: bool,
     language_forced: bool,
     output_language: Option<String>,
+    output_converter: OutputConverter,
     asr_language: Option<String>,
     timings: TranscriptionTimings,
     processed_audio_ms: u64,
@@ -1696,10 +1700,7 @@ impl AsrStage<'_> {
     ) -> AppResult<()> {
         let confirmed_segment_count = self.vad_estimated_segments.len();
         let raw_chunk_text = normalize_asr_text(raw_result, self.language_forced);
-        let chunk_text = convert_text_for_output_language(
-            raw_chunk_text.clone(),
-            self.output_language.as_deref(),
-        )?;
+        let chunk_text = self.output_converter.convert(&raw_chunk_text)?;
         if !raw_chunk_text.trim().is_empty() {
             let chunk_detected_language = parse_auto_asr_language(&raw_result.raw_output)
                 .map(str::to_string)
@@ -1767,9 +1768,14 @@ fn token_limit_error(chunk_index: usize, total_chunks: usize) -> AppError {
 const MIN_CONTEXT_ECHO_CHARS: usize = 32;
 
 /// How many characters of `text` belong to verbatim runs of `context` at
-/// least `MIN_CONTEXT_ECHO_CHARS` long.
-fn echoed_context_chars(text: &str, context: &str) -> usize {
-    let chars = text.chars().collect::<Vec<_>>();
+/// least `MIN_CONTEXT_ECHO_CHARS` long. The model may recite in the other
+/// Chinese script, so both sides are compared in Simplified.
+fn echoed_context_chars(text: &str, context: &str) -> AppResult<usize> {
+    if context.trim().is_empty() {
+        return Ok(0);
+    }
+    let context = to_simplified_chinese(context)?;
+    let chars = to_simplified_chinese(text)?.chars().collect::<Vec<_>>();
     let mut echoed = 0;
     let mut counted_to = 0;
     for (start, window) in chars.windows(MIN_CONTEXT_ECHO_CHARS).enumerate() {
@@ -1779,7 +1785,7 @@ fn echoed_context_chars(text: &str, context: &str) -> usize {
             counted_to = end;
         }
     }
-    echoed
+    Ok(echoed)
 }
 
 /// Settles a chunk's decode, replacing it with `decode_without_context` when
@@ -1796,7 +1802,7 @@ fn settled_chunk_result_with_context(
     total_chunks: usize,
 ) -> AppResult<QwenTranscribeResult> {
     let raw_output = &result.transcription.raw_output;
-    let echoed = echoed_context_chars(raw_output, context);
+    let echoed = echoed_context_chars(raw_output, context)?;
     let truncated = result.status == StreamingStatus::ReachedTokenLimit
         && strip_repetition_loop(raw_output).is_none();
     let suspect = truncated || (result.status == StreamingStatus::Completed && echoed > 0);
@@ -1989,10 +1995,7 @@ fn transcribe_chunk(
                     }
 
                     let source_text = partial_text.clone();
-                    let partial_text = match convert_text_for_output_language(
-                        partial_text,
-                        stage.output_language.as_deref(),
-                    ) {
+                    let partial_text = match stage.output_converter.convert(&partial_text) {
                         Ok(text) => text,
                         Err(error) => {
                             stream_error = Some(error);
@@ -2235,7 +2238,10 @@ fn finalize_transcription_with_context(
     check_cancelled(cancel)?;
     let alignment_started = Instant::now();
     let vad_estimated_segments = pending.vad_estimated_segments.clone();
-    let output_language = normalize_output_language(pending.options.language.as_deref());
+    let output_converter = OutputConverter::new(
+        normalize_output_language(pending.options.language.as_deref()).as_deref(),
+        &pending.options.context,
+    )?;
     let total_alignment_audio_ms = pending
         .chunks
         .iter()
@@ -2300,7 +2306,7 @@ fn finalize_transcription_with_context(
                         &chunk.raw_text,
                         &aligned_units,
                         language,
-                        output_language.as_deref(),
+                        &output_converter,
                         chunk.range.start_ms(),
                         chunk.range.duration_ms(),
                         pending.options.segment_by_punctuation,
@@ -2308,7 +2314,7 @@ fn finalize_transcription_with_context(
                     if pending.options.write_json && aligned_segments.is_some() {
                         words.extend(aligned_words_with_offset(
                             &aligned_units,
-                            output_language.as_deref(),
+                            &output_converter,
                             chunk.range.start_ms(),
                             chunk.range.duration_ms(),
                         )?);
@@ -2614,11 +2620,90 @@ fn normalize_asr_text(result: &QwenTranscribeResult, language_forced: bool) -> S
     collapse_spaced_acronyms(text)
 }
 
-fn convert_text_for_output_language(text: String, language: Option<&str>) -> AppResult<String> {
-    if should_convert_to_traditional_chinese(language) {
-        convert_simplified_to_traditional_chinese(&text)
+/// The context as the model should read it. The model writes Chinese in
+/// Simplified characters, so Traditional terms are matched less reliably.
+/// Other languages keep theirs: Japanese kanji must not be simplified.
+fn context_for_model(context: &str, asr_language: Option<&str>) -> AppResult<String> {
+    if asr_language.is_some_and(|language| language.eq_ignore_ascii_case(CHINESE_ASR_LANGUAGE)) {
+        to_simplified_chinese(context)
     } else {
-        Ok(text)
+        Ok(context.to_string())
+    }
+}
+
+/// Converts the model's text to the output language's script.
+struct OutputConverter {
+    to_traditional: bool,
+    /// Context terms, longest first, as (Simplified, the user's spelling).
+    /// Simplified to Traditional is ambiguous, so OpenCC alone can misspell
+    /// names; these keep the spelling the user typed.
+    terms: Vec<(Vec<char>, Vec<char>)>,
+}
+
+impl OutputConverter {
+    fn new(output_language: Option<&str>, context: &str) -> AppResult<Self> {
+        let to_traditional = should_convert_to_traditional_chinese(output_language);
+        let mut terms = Vec::new();
+        if to_traditional {
+            for term in context.split(|c: char| !c.is_alphanumeric()) {
+                let original = term.chars().collect::<Vec<_>>();
+                let simplified = to_simplified_chinese(term)?.chars().collect::<Vec<_>>();
+                // One character is too ambiguous to tie to a term.
+                if original.len() >= 2 && !term.is_ascii() && simplified.len() == original.len() {
+                    terms.push((simplified, original));
+                }
+            }
+            terms.sort_by_key(|(simplified, _)| std::cmp::Reverse(simplified.len()));
+        }
+        Ok(Self {
+            to_traditional,
+            terms,
+        })
+    }
+
+    fn convert(&self, text: &str) -> AppResult<String> {
+        if !self.to_traditional || text.is_empty() {
+            return Ok(text.to_string());
+        }
+        let converted = s2tw_converter()?.convert(text);
+        if self.terms.is_empty() {
+            return Ok(converted);
+        }
+        let mut output = converted.chars().collect::<Vec<_>>();
+        let simplified = to_simplified_chinese(text)?.chars().collect::<Vec<_>>();
+        if simplified.len() != output.len() {
+            return Ok(converted);
+        }
+        let mut restored = vec![false; output.len()];
+        for (term, original) in &self.terms {
+            for start in 0..(simplified.len() + 1).saturating_sub(term.len()) {
+                let range = start..start + term.len();
+                if simplified[range.clone()] == term[..] && !restored[range.clone()].contains(&true)
+                {
+                    output[range.clone()].copy_from_slice(original);
+                    restored[range].fill(true);
+                }
+            }
+        }
+        Ok(output.into_iter().collect())
+    }
+
+    /// Converts aligned units as one text, so a term spread over several
+    /// units is still recognized.
+    fn convert_units(&self, units: &[AlignedUnit]) -> AppResult<Vec<String>> {
+        let joined = units
+            .iter()
+            .map(|unit| unit.text.as_str())
+            .collect::<String>();
+        let converted = self.convert(&joined)?;
+        if converted.chars().count() != joined.chars().count() {
+            return units.iter().map(|unit| self.convert(&unit.text)).collect();
+        }
+        let mut chars = converted.chars();
+        Ok(units
+            .iter()
+            .map(|unit| chars.by_ref().take(unit.text.chars().count()).collect())
+            .collect())
     }
 }
 
@@ -2636,23 +2721,26 @@ fn is_simplified_chinese_output_language(language: &str) -> bool {
         .eq_ignore_ascii_case(SIMPLIFIED_CHINESE_LANGUAGE)
 }
 
-fn convert_simplified_to_traditional_chinese(text: &str) -> AppResult<String> {
-    if text.is_empty() {
-        return Ok(String::new());
-    }
-
-    Ok(s2tw_converter()?.convert(text))
+fn to_simplified_chinese(text: &str) -> AppResult<String> {
+    Ok(opencc_converter(&T2S_CONVERTER, BuiltinConfig::T2s)?.convert(text))
 }
 
 fn s2tw_converter() -> AppResult<&'static OpenCC> {
-    if let Some(converter) = S2TW_CONVERTER.get() {
+    opencc_converter(&S2TW_CONVERTER, BuiltinConfig::S2tw)
+}
+
+fn opencc_converter(
+    cell: &'static OnceLock<OpenCC>,
+    config: BuiltinConfig,
+) -> AppResult<&'static OpenCC> {
+    if let Some(converter) = cell.get() {
         return Ok(converter);
     }
 
-    let converter = OpenCC::from_config(BuiltinConfig::S2tw).map_err(|error| {
+    let converter = OpenCC::from_config(config).map_err(|error| {
         AppError::Transcription(format!("OpenCC converter initialization failed: {error}"))
     })?;
-    Ok(S2TW_CONVERTER.get_or_init(|| converter))
+    Ok(cell.get_or_init(|| converter))
 }
 
 fn parse_auto_asr_text(raw: &str) -> Option<&str> {
@@ -2905,7 +2993,7 @@ fn build_aligned_segments_with_offset(
     text: &str,
     aligned_units: &[AlignedUnit],
     language: &str,
-    output_language: Option<&str>,
+    output_converter: &OutputConverter,
     offset_ms: u64,
     audio_ms: u64,
     segment_by_punctuation: bool,
@@ -2943,7 +3031,7 @@ fn build_aligned_segments_with_offset(
             .end_ms
             .max(local_start.saturating_add(1))
             .min(audio_ms.max(1));
-        let phrase = convert_text_for_output_language(phrase, output_language)?;
+        let phrase = output_converter.convert(&phrase)?;
         segments.push(TranscriptSegment {
             start_ms: offset_ms.saturating_add(local_start),
             end_ms: offset_ms.saturating_add(local_end),
@@ -2972,18 +3060,18 @@ fn build_aligned_segments_with_offset(
 
 fn aligned_words_with_offset(
     aligned_units: &[AlignedUnit],
-    output_language: Option<&str>,
+    output_converter: &OutputConverter,
     offset_ms: u64,
     audio_ms: u64,
 ) -> AppResult<Vec<TranscriptWord>> {
     let mut words = Vec::with_capacity(aligned_units.len());
-    for unit in aligned_units {
+    let texts = output_converter.convert_units(aligned_units)?;
+    for (unit, text) in aligned_units.iter().zip(texts) {
         let local_start = unit.start_ms.min(audio_ms.saturating_sub(1));
         let local_end = unit
             .end_ms
             .max(local_start.saturating_add(1))
             .min(audio_ms.max(1));
-        let text = convert_text_for_output_language(unit.text.clone(), output_language)?;
         if text.trim().is_empty() {
             continue;
         }
@@ -3314,6 +3402,14 @@ mod tests {
             Some(decoded(speech, Completed)),
         );
         assert_eq!(retried.unwrap(), speech);
+
+        let simplified_echo = to_simplified_chinese(CONTEXT).unwrap();
+        let retried = settle(
+            decoded(&simplified_echo, Completed),
+            CONTEXT,
+            Some(decoded("嗯。", Completed)),
+        );
+        assert_eq!(retried.unwrap(), "嗯。");
     }
 
     #[test]
@@ -3593,10 +3689,51 @@ mod tests {
         assert_eq!(normalize_asr_language(None), None);
     }
 
+    fn convert_output(text: &str, language: Option<&str>, context: &str) -> AppResult<String> {
+        OutputConverter::new(language, context)?.convert(text)
+    }
+
+    #[test]
+    fn simplifies_the_context_only_for_chinese_speech() {
+        let context = "漢語轉換、東京";
+        let simplified = context_for_model(context, Some("Chinese")).unwrap();
+        assert_eq!(simplified, "汉语转换、东京");
+        for language in [Some("Japanese"), None] {
+            assert_eq!(context_for_model(context, language).unwrap(), context);
+        }
+    }
+
+    #[test]
+    fn output_keeps_the_context_spelling_of_ambiguous_terms() {
+        let text = "请范小云和钟表师傅说明";
+        assert_eq!(
+            convert_output(text, Some("Chinese"), "鍾表師傅、范小雲").unwrap(),
+            "請范小雲和鍾表師傅說明"
+        );
+        assert_eq!(
+            convert_output(text, Some("Chinese (Simplified)"), "鍾表師傅、范小雲").unwrap(),
+            text
+        );
+    }
+
+    #[test]
+    fn aligned_words_keep_the_context_spelling_across_units() {
+        let units = ["请", "钟", "表", "师", "傅", "OK"].map(|text| AlignedUnit {
+            text: text.into(),
+            start_ms: 0,
+            end_ms: 1,
+        });
+        let words = OutputConverter::new(Some("Chinese"), "鍾表師傅")
+            .unwrap()
+            .convert_units(&units)
+            .unwrap();
+        assert_eq!(words, ["請", "鍾", "表", "師", "傅", "OK"]);
+    }
+
     #[test]
     fn converts_simplified_chinese_to_taiwan_traditional() {
         assert_eq!(
-            convert_text_for_output_language("汉语转换".into(), Some("Chinese")).unwrap(),
+            convert_output("汉语转换", Some("Chinese"), "").unwrap(),
             "漢語轉換"
         );
     }
@@ -3604,7 +3741,7 @@ mod tests {
     #[test]
     fn skips_conversion_for_non_chinese_output_language() {
         assert_eq!(
-            convert_text_for_output_language("汉语转换".into(), Some("English")).unwrap(),
+            convert_output("汉语转换", Some("English"), "").unwrap(),
             "汉语转换"
         );
     }
@@ -3612,8 +3749,7 @@ mod tests {
     #[test]
     fn skips_conversion_for_simplified_chinese_output_language() {
         assert_eq!(
-            convert_text_for_output_language("汉语转换".into(), Some("Chinese (Simplified)"))
-                .unwrap(),
+            convert_output("汉语转换", Some("Chinese (Simplified)"), "").unwrap(),
             "汉语转换"
         );
     }
@@ -3872,7 +4008,7 @@ mod tests {
             text,
             &aligned,
             "English",
-            Some("English"),
+            &OutputConverter::new(Some("English"), "").unwrap(),
             0,
             aligned.len() as u64 * 100,
             true,
@@ -3907,7 +4043,7 @@ mod tests {
             text,
             &aligned,
             "Japanese",
-            Some("Japanese"),
+            &OutputConverter::new(Some("Japanese"), "").unwrap(),
             0,
             aligned.len() as u64 * 100,
             true,
@@ -3952,7 +4088,7 @@ mod tests {
             text,
             &aligned,
             "Korean",
-            Some("Korean"),
+            &OutputConverter::new(Some("Korean"), "").unwrap(),
             0,
             aligned.len() as u64 * 500,
             true,
@@ -4123,7 +4259,7 @@ mod tests {
             "第一句，第二句。",
             &aligned,
             "Chinese",
-            Some("Chinese"),
+            &OutputConverter::new(Some("Chinese"), "").unwrap(),
             1_000,
             1_000,
             true,
@@ -4157,7 +4293,7 @@ mod tests {
             text,
             &aligned,
             "Chinese",
-            Some("Chinese"),
+            &OutputConverter::new(Some("Chinese"), "").unwrap(),
             1_000,
             1_000,
             false,
