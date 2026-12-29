@@ -821,7 +821,8 @@ const PREFILL_BATCH: usize = 8;
 /// Padding may add at most this fraction of the group's real tokens.
 const PREFILL_PADDING_LIMIT: f64 = 0.25;
 
-fn prefill_batch() -> usize {
+/// Most prompts to prefill together on this GPU.
+pub fn prefill_batch() -> usize {
     #[cfg(feature = "mlx")]
     if crate::backend::mlx::stream::gpu_has_neural_accelerators() {
         return PREFILL_BATCH;
@@ -830,10 +831,10 @@ fn prefill_batch() -> usize {
 }
 
 /// How many prompts from the front of `lens` to prefill together: up to
-/// `max_rows`, stopping before left-padding to the longest would add more
+/// `max_rows`, stopping before padding to the longest would add more
 /// than [`PREFILL_PADDING_LIMIT`] of the real tokens. At least one when
 /// `lens` is not empty.
-fn prefill_group_len(lens: &[usize], max_rows: usize) -> usize {
+pub fn prefill_group_len(lens: &[usize], max_rows: usize) -> usize {
     let mut longest = 0;
     let mut real = 0;
     for (count, &len) in lens.iter().take(max_rows).enumerate() {

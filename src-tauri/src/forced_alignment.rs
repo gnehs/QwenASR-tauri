@@ -3,6 +3,7 @@ use std::{ops::Range, path::Path};
 use qwen3_asr::audio;
 use qwen3_asr::audio_encoder::AudioEncoder;
 use qwen3_asr::config::ThinkerConfig;
+use qwen3_asr::inference::{prefill_batch, prefill_group_len};
 use qwen3_asr::layers::compute_mrope_cos_sin;
 use qwen3_asr::mel::WhisperFeatureExtractor;
 use qwen3_asr::tensor::{Device, Tensor};
@@ -30,6 +31,21 @@ pub struct AlignedUnit {
     pub text: String,
     pub start_ms: u64,
     pub end_ms: u64,
+}
+
+/// One chunk to align: mono 16 kHz audio and its transcript.
+pub struct AlignmentInput<'a> {
+    pub samples: &'a [f32],
+    pub text: &'a str,
+    pub language: &'a str,
+}
+
+struct AlignmentPrompt {
+    /// Position in the caller's inputs.
+    index: usize,
+    input_ids: Vec<i64>,
+    audio_positions: Range<usize>,
+    audio_embeds: Tensor,
 }
 
 /// Qwen3-ForcedAligner inference implemented on the same qwen3_asr tensor
@@ -121,50 +137,121 @@ impl ForcedAlignerInference {
     }
 
     /// Align text against decoded mono audio samples at 16 kHz.
+    #[allow(dead_code)]
     pub fn align_samples(
         &self,
         samples: &[f32],
         text: &str,
         language: &str,
     ) -> AppResult<Vec<AlignedUnit>> {
-        let units = tokenize_alignment_units(text, language);
-        if units.is_empty() {
-            return Ok(Vec::new());
+        self.align_batch(&[AlignmentInput {
+            samples,
+            text,
+            language,
+        }])?
+        .pop()
+        .expect("one input gives one result")
+    }
+
+    /// Aligns several chunks, encoding their audio as one batch and running
+    /// prompts of similar length through the decoder together. Results are in
+    /// input order; a chunk too long for the model fails alone.
+    pub fn align_batch(
+        &self,
+        inputs: &[AlignmentInput],
+    ) -> AppResult<Vec<AppResult<Vec<AlignedUnit>>>> {
+        let units: Vec<Vec<String>> = inputs
+            .iter()
+            .map(|input| tokenize_alignment_units(input.text, input.language))
+            .collect();
+        let mut results: Vec<AppResult<Vec<AlignedUnit>>> =
+            inputs.iter().map(|_| Ok(Vec::new())).collect();
+        let spoken: Vec<usize> = (0..inputs.len())
+            .filter(|&index| !units[index].is_empty())
+            .collect();
+        if spoken.is_empty() {
+            return Ok(results);
         }
 
-        let mel = self
-            .mel_extractor
-            .extract(samples, self.device)
-            .map_err(|error| {
-                AppError::Transcription(format!(
-                    "Failed to compute forced aligner audio features: {error}"
-                ))
-            })?;
-        let audio_embeds = self.audio_encoder.forward(&mel);
-        audio_embeds.eval();
-        let num_audio_tokens = audio_embeds.size()[0] as usize;
-        let (input_ids, audio_positions) = self.build_prompt(&units, num_audio_tokens)?;
-        let seq_len = input_ids.len();
-        if seq_len > MAX_POSITION_EMBEDDINGS {
-            return Err(AppError::ForcedAlignmentTooLong {
-                tokens: seq_len,
-                max_tokens: MAX_POSITION_EMBEDDINGS,
+        let mels = spoken
+            .iter()
+            .map(|&index| {
+                self.mel_extractor
+                    .extract(inputs[index].samples, self.device)
+                    .map_err(|error| {
+                        AppError::Transcription(format!(
+                            "Failed to compute forced aligner audio features: {error}"
+                        ))
+                    })
+            })
+            .collect::<AppResult<Vec<_>>>()?;
+        let mut prompts = Vec::with_capacity(spoken.len());
+        for (index, audio_embeds) in spoken
+            .into_iter()
+            .zip(self.audio_encoder.forward_batch(&mels))
+        {
+            let (input_ids, audio_positions) =
+                self.build_prompt(&units[index], audio_embeds.size()[0] as usize)?;
+            if input_ids.len() > MAX_POSITION_EMBEDDINGS {
+                results[index] = Err(AppError::ForcedAlignmentTooLong {
+                    tokens: input_ids.len(),
+                    max_tokens: MAX_POSITION_EMBEDDINGS,
+                });
+                continue;
+            }
+            prompts.push(AlignmentPrompt {
+                index,
+                input_ids,
+                audio_positions,
+                audio_embeds,
             });
         }
 
-        let input_tensor = Tensor::from_slice_i64(&input_ids).to_device(self.device);
-        let token_embeds = self.text_decoder.embed(&input_tensor).unsqueeze(0);
-        let prefix = token_embeds.narrow(1, 0, audio_positions.start as i64);
-        let compute_dtype = self.text_decoder.dtype();
-        let audio = audio_embeds.to_dtype(compute_dtype).unsqueeze(0);
-        let suffix = token_embeds.narrow(
-            1,
-            audio_positions.end as i64,
-            (seq_len - audio_positions.end) as i64,
-        );
-        let hidden_states = Tensor::cat(&[prefix, audio, suffix], 1);
+        prompts.sort_by_key(|prompt| std::cmp::Reverse(prompt.input_ids.len()));
+        let lengths: Vec<usize> = prompts
+            .iter()
+            .map(|prompt| prompt.input_ids.len())
+            .collect();
+        let mut start = 0;
+        while start < prompts.len() {
+            let end = start + prefill_group_len(&lengths[start..], prefill_batch());
+            let group = &prompts[start..end];
+            for (prompt, timestamps_ms) in group.iter().zip(self.predict_timestamps(group)) {
+                results[prompt.index] =
+                    Ok(parse_aligned_units(&units[prompt.index], &timestamps_ms));
+            }
+            start = end;
+        }
+        Ok(results)
+    }
 
-        let positions = (0..seq_len as i64).collect::<Vec<_>>();
+    /// Each prompt's timestamps in milliseconds. Prompts are right-padded to
+    /// the first, which must be the longest; the causal mask already hides
+    /// that padding from every real token.
+    fn predict_timestamps(&self, prompts: &[AlignmentPrompt]) -> Vec<Vec<u64>> {
+        let longest = prompts[0].input_ids.len();
+        let compute_dtype = self.text_decoder.dtype();
+        let rows: Vec<Tensor> = prompts
+            .iter()
+            .map(|prompt| {
+                let seq_len = prompt.input_ids.len();
+                let audio = &prompt.audio_positions;
+                let input_ids = Tensor::from_slice_i64(&prompt.input_ids).to_device(self.device);
+                let tokens = self.text_decoder.embed(&input_ids);
+                let mut parts = vec![
+                    tokens.narrow(0, 0, audio.start as i64),
+                    prompt.audio_embeds.to_dtype(compute_dtype),
+                    tokens.narrow(0, audio.end as i64, (seq_len - audio.end) as i64),
+                ];
+                if seq_len < longest {
+                    let shape = [(longest - seq_len) as i64, tokens.size()[1]];
+                    parts.push(Tensor::zeros(&shape, compute_dtype, self.device));
+                }
+                Tensor::cat(&parts, 0)
+            })
+            .collect();
+
+        let positions = (0..longest as i64).collect::<Vec<_>>();
         let position_ids = [positions.clone(), positions.clone(), positions];
         let text_config = &self.config.thinker_config.text_config;
         let (cos, sin) = compute_mrope_cos_sin(
@@ -177,25 +264,32 @@ impl ForcedAlignerInference {
         );
         let cos = cos.to_dtype(compute_dtype);
         let sin = sin.to_dtype(compute_dtype);
-        let mask = create_causal_mask(seq_len as i64, 0, self.device).to_dtype(compute_dtype);
+        let mask = create_causal_mask(longest as i64, 0, self.device).to_dtype(compute_dtype);
         let mut cache = KvCache::new(text_config.num_hidden_layers);
-        let logits = self
-            .text_decoder
-            .forward(&hidden_states, &cos, &sin, &mut cache, Some(&mask));
+        let logits = self.text_decoder.forward(
+            &Tensor::stack(&rows, 0),
+            &cos,
+            &sin,
+            &mut cache,
+            Some(&mask),
+        );
         // Read every position's bin in one transfer instead of one GPU sync per timestamp.
         let bins = logits.argmax(-1, false).to_vec_i64();
-        let timestamp_bins = input_ids
+        prompts
             .iter()
-            .zip(bins)
-            .filter(|(token_id, _)| **token_id == self.config.timestamp_token_id)
-            .map(|(_, bin)| bin)
-            .collect::<Vec<_>>();
-        let timestamp_ms = timestamp_bins
-            .into_iter()
-            .map(|bin| (bin as f64 * self.config.timestamp_segment_time).round() as u64)
-            .collect::<Vec<_>>();
-
-        Ok(parse_aligned_units(&units, &timestamp_ms))
+            .zip(bins.chunks(longest))
+            .map(|(prompt, bins)| {
+                prompt
+                    .input_ids
+                    .iter()
+                    .zip(bins)
+                    .filter(|(token_id, _)| **token_id == self.config.timestamp_token_id)
+                    .map(|(_, bin)| {
+                        (*bin as f64 * self.config.timestamp_segment_time).round() as u64
+                    })
+                    .collect()
+            })
+            .collect()
     }
 
     fn build_prompt(

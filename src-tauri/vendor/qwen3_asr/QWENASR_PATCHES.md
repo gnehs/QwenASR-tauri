@@ -188,6 +188,9 @@ one prompt already fills the GPU: on an M3 Pro, batched 1.7B prefill took 3 to
 reads the Metal architecture name and applies MLX's own NAX rule; other GPUs
 prefill with `max_rows` of 1.
 
+`prefill_batch` and `prefill_group_len` are public because the app's forced
+aligner groups its prompts by the same rules.
+
 ## Typed scalar reads
 
 MLX's `item` and `data` accessors reinterpret the buffer as the requested type

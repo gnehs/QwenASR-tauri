@@ -24,7 +24,9 @@ use crate::asr_batch::asr_batch_size_for_model;
 use crate::audio;
 use crate::diarization::{self, SpeakerTurn};
 use crate::error::{AppError, AppResult};
-use crate::forced_alignment::{tokenize_alignment_units, AlignedUnit, ForcedAlignerInference};
+use crate::forced_alignment::{
+    tokenize_alignment_units, AlignedUnit, AlignmentInput, ForcedAlignerInference,
+};
 use crate::models::{
     AsrPrecision, TranscribeBatchRequest, TranscribeFileRequest, TranscribeOptions,
     TranscriptSegment, TranscriptWord, TranscriptionProgress, TranscriptionResult,
@@ -62,6 +64,10 @@ const STREAM_PROGRESS_TOKEN_SCALE: f64 = 16.0;
 const STREAM_PROGRESS_MAX_RATIO: f64 = 0.9;
 const ASR_ENGINE_IDLE_TTL: Duration = Duration::from_secs(120);
 #[cfg(target_os = "macos")]
+/// Most chunks aligned per batch. Sixteen 30-second chunks fill one audio
+/// encoder batch of 64 windows; the batch is also the progress and
+/// cancellation step.
+const ALIGNMENT_BATCH: usize = 16;
 const MLX_CACHE_LIMIT_BYTES: usize = 1024 * 1024 * 1024;
 static S2TW_CONVERTER: OnceLock<OpenCC> = OnceLock::new();
 static T2S_CONVERTER: OnceLock<OpenCC> = OnceLock::new();
@@ -2228,6 +2234,92 @@ fn unflushed_work_ms(
     waiting.saturating_add(decoding as u64)
 }
 
+/// Word timings per chunk, or `None` for a chunk whose language the aligner
+/// does not cover or whose prompt exceeds its context.
+fn align_chunks(
+    app: &dyn ProgressEmitter,
+    progress_started: Instant,
+    aligner: &ForcedAlignerInference,
+    pending: &PendingTranscription,
+    cancel: &CancellationToken,
+) -> AppResult<Vec<Option<Vec<AlignedUnit>>>> {
+    let started = Instant::now();
+    let alignable: Vec<(usize, &PendingChunk, &'static str)> = pending
+        .chunks
+        .iter()
+        .enumerate()
+        .filter_map(|(index, chunk)| Some((index, chunk, chunk.alignment_language?)))
+        .collect();
+    let total_ms = alignable
+        .iter()
+        .map(|(_, chunk, _)| chunk.range.duration_ms())
+        .sum::<u64>()
+        .max(1);
+    let mut processed_ms = 0u64;
+    let mut alignments: Vec<Option<Vec<AlignedUnit>>> =
+        pending.chunks.iter().map(|_| None).collect();
+
+    // The ASR batch size already reflects this machine's memory.
+    let batch_size = pending.timings.asr_batch_size.clamp(1, ALIGNMENT_BATCH);
+    for batch in alignable.chunks(batch_size) {
+        check_cancelled(cancel)?;
+        let (_, last, _) = batch[batch.len() - 1];
+        emit_chunk_progress(
+            app,
+            progress_started,
+            &pending.audio_path,
+            pending.file_index,
+            pending.total_files,
+            last.chunk_index,
+            pending.total_chunks,
+            last.range,
+            processed_ms,
+            pending.total_speech_ms,
+            pending.skipped_silence_ms,
+            progress_between(
+                pending.range_start,
+                pending.range_end,
+                processed_ms as f64 / total_ms as f64,
+            ),
+            estimate_remaining_ms(started, processed_ms, total_ms),
+            "aligningTimestamps",
+            &format!(
+                "對齊第 {} / {} 個片段的時間戳",
+                last.chunk_index, pending.total_chunks
+            ),
+            None,
+            None,
+            Some(pending.timings.clone()),
+        );
+        let samples = batch
+            .iter()
+            .map(|(_, chunk, _)| {
+                audio::read_normalized_i16_range(
+                    pending.prepared_audio.inference_path(),
+                    chunk.range.start_sample..chunk.range.end_sample,
+                )
+                .map(|samples| normalized_i16_to_f32(&samples))
+            })
+            .collect::<AppResult<Vec<_>>>()?;
+        let inputs: Vec<AlignmentInput> = batch
+            .iter()
+            .zip(&samples)
+            .map(|((_, chunk, language), samples)| AlignmentInput {
+                samples,
+                text: &chunk.raw_text,
+                language,
+            })
+            .collect();
+        for ((index, chunk, _), result) in batch.iter().zip(aligner.align_batch(&inputs)?) {
+            alignments[*index] =
+                forced_alignment_or_fallback(result, chunk.chunk_index, pending.total_chunks)?;
+            processed_ms = processed_ms.saturating_add(chunk.range.duration_ms());
+        }
+    }
+    release_mlx_cache("ForcedAligner chunks completed");
+    Ok(alignments)
+}
+
 fn finalize_transcription_with_context(
     app: &dyn ProgressEmitter,
     progress_started: Instant,
@@ -2247,85 +2339,41 @@ fn finalize_transcription_with_context(
         .iter()
         .map(|chunk| chunk.range.duration_ms())
         .sum::<u64>();
-    let total_alignment_ms = total_alignment_audio_ms.max(1);
-    let mut processed_alignment_ms = 0u64;
     let mut segments = Vec::new();
     let mut words = Vec::new();
     let mut aligned_audio_ms = 0u64;
+    let mut alignments = match aligner {
+        Some(aligner) => align_chunks(app, progress_started, aligner, &pending, cancel)?,
+        None => pending.chunks.iter().map(|_| None).collect(),
+    }
+    .into_iter();
 
     for chunk in pending.chunks {
-        check_cancelled(cancel)?;
-        let before_ratio = processed_alignment_ms as f64 / total_alignment_ms as f64;
-        let before_percent = progress_between(pending.range_start, pending.range_end, before_ratio);
-        let before_eta_ms = estimate_remaining_ms(
-            alignment_started,
-            processed_alignment_ms,
-            total_alignment_ms,
-        );
-        let aligned_segments =
-            if let (Some(aligner), Some(language)) = (aligner, chunk.alignment_language) {
-                emit_chunk_progress(
-                    app,
-                    progress_started,
-                    &pending.audio_path,
-                    pending.file_index,
-                    pending.total_files,
-                    chunk.chunk_index,
-                    pending.total_chunks,
-                    chunk.range,
-                    processed_alignment_ms,
-                    pending.total_speech_ms,
-                    pending.skipped_silence_ms,
-                    before_percent,
-                    before_eta_ms,
-                    "aligningTimestamps",
-                    &format!(
-                        "對齊第 {} / {} 個片段的時間戳",
-                        chunk.chunk_index, pending.total_chunks
-                    ),
-                    None,
-                    None,
-                    Some(pending.timings.clone()),
-                );
-                let chunk_samples = audio::read_normalized_i16_range(
-                    pending.prepared_audio.inference_path(),
-                    chunk.range.start_sample..chunk.range.end_sample,
-                )?;
-                let chunk_samples_f32 = normalized_i16_to_f32(&chunk_samples);
-                let alignment_result =
-                    aligner.align_samples(&chunk_samples_f32, &chunk.raw_text, language);
-                release_mlx_cache("ForcedAligner chunk completed");
-                let aligned_units = forced_alignment_or_fallback(
-                    alignment_result,
-                    chunk.chunk_index,
-                    pending.total_chunks,
-                )?;
-                if let Some(aligned_units) = aligned_units {
-                    check_cancelled(cancel)?;
-                    let aligned_segments = build_aligned_segments_with_offset(
-                        &chunk.raw_text,
-                        &aligned_units,
-                        language,
-                        &output_converter,
-                        chunk.range.start_ms(),
-                        chunk.range.duration_ms(),
-                        pending.options.segment_by_punctuation,
-                    )?;
-                    if pending.options.write_json && aligned_segments.is_some() {
-                        words.extend(aligned_words_with_offset(
-                            &aligned_units,
-                            &output_converter,
-                            chunk.range.start_ms(),
-                            chunk.range.duration_ms(),
-                        )?);
-                    }
-                    aligned_segments
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
+        let aligned_units = alignments.next().expect("one alignment per chunk");
+        let aligned_segments = if let (Some(aligned_units), Some(language)) =
+            (aligned_units, chunk.alignment_language)
+        {
+            let aligned_segments = build_aligned_segments_with_offset(
+                &chunk.raw_text,
+                &aligned_units,
+                language,
+                &output_converter,
+                chunk.range.start_ms(),
+                chunk.range.duration_ms(),
+                pending.options.segment_by_punctuation,
+            )?;
+            if pending.options.write_json && aligned_segments.is_some() {
+                words.extend(aligned_words_with_offset(
+                    &aligned_units,
+                    &output_converter,
+                    chunk.range.start_ms(),
+                    chunk.range.duration_ms(),
+                )?);
+            }
+            aligned_segments
+        } else {
+            None
+        };
 
         if aligned_segments.is_some() {
             aligned_audio_ms = aligned_audio_ms.saturating_add(chunk.range.duration_ms());
@@ -2340,7 +2388,6 @@ fn finalize_transcription_with_context(
                 chunk.punctuation_profile,
             )
         }));
-        processed_alignment_ms = processed_alignment_ms.saturating_add(chunk.range.duration_ms());
     }
 
     pending.timings.alignment_ms = alignment_started.elapsed().as_millis();
