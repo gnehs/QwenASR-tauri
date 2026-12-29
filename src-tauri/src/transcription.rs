@@ -1762,6 +1762,85 @@ fn token_limit_error(chunk_index: usize, total_chunks: usize) -> AppError {
     ))
 }
 
+/// A verbatim context run this long in a chunk's output is suspicious; shorter
+/// matches are ordinary terms the context is there to help with.
+const MIN_CONTEXT_ECHO_CHARS: usize = 32;
+
+/// How many characters of `text` belong to verbatim runs of `context` at
+/// least `MIN_CONTEXT_ECHO_CHARS` long.
+fn echoed_context_chars(text: &str, context: &str) -> usize {
+    let chars = text.chars().collect::<Vec<_>>();
+    let mut echoed = 0;
+    let mut counted_to = 0;
+    for (start, window) in chars.windows(MIN_CONTEXT_ECHO_CHARS).enumerate() {
+        if context.contains(&window.iter().collect::<String>()) {
+            let end = start + MIN_CONTEXT_ECHO_CHARS;
+            echoed += end - counted_to.max(start);
+            counted_to = end;
+        }
+    }
+    echoed
+}
+
+/// Settles a chunk's decode, replacing it with `decode_without_context` when
+/// the model recited the context instead of transcribing. With a forced
+/// language it does this over noise or silence, because it cannot answer
+/// "no speech". A long context then runs into the token limit; a shorter one
+/// ends normally and would land in the transcript.
+fn settled_chunk_result_with_context(
+    result: StreamingTranscribeResult,
+    context: &str,
+    decode_without_context: impl FnOnce() -> AppResult<StreamingTranscribeResult>,
+    cancel: &CancellationToken,
+    chunk_index: usize,
+    total_chunks: usize,
+) -> AppResult<QwenTranscribeResult> {
+    let raw_output = &result.transcription.raw_output;
+    let echoed = echoed_context_chars(raw_output, context);
+    let truncated = result.status == StreamingStatus::ReachedTokenLimit
+        && strip_repetition_loop(raw_output).is_none();
+    let suspect = truncated || (result.status == StreamingStatus::Completed && echoed > 0);
+    if context.trim().is_empty() || !suspect {
+        return settled_chunk_result(result, cancel, chunk_index, total_chunks);
+    }
+
+    let retried = decode_without_context()?;
+    // Someone may really be reading the context aloud. The retry then comes
+    // out about as long, and the first decode has the better spelling.
+    let was_spoken = !truncated
+        && retried.status != StreamingStatus::StoppedByCallback
+        && retried.transcription.raw_output.chars().count() + echoed / 2
+            >= raw_output.chars().count();
+    if was_spoken {
+        return settled_chunk_result(result, cancel, chunk_index, total_chunks);
+    }
+    eprintln!("Qwen3-ASR retried chunk {chunk_index}/{total_chunks} without context");
+    settled_chunk_result(retried, cancel, chunk_index, total_chunks)
+}
+
+fn decode_chunk_without_context(
+    engine: &AsrInference,
+    samples: &[f32],
+    language: Option<&str>,
+    cancel: &CancellationToken,
+    chunk_index: usize,
+    total_chunks: usize,
+) -> AppResult<StreamingTranscribeResult> {
+    engine
+        .transcribe_samples_with_context_streaming(samples, "", language, |_| {
+            if cancel.load(Ordering::Acquire) {
+                StreamingControl::Stop
+            } else {
+                StreamingControl::Continue
+            }
+        })
+        .map_err(|error| {
+            AppError::Transcription(format!(
+                "Qwen3-ASR failed to transcribe chunk {chunk_index}/{total_chunks}: {error}"
+            ))
+        })
+}
+
 /// Resolves how a chunk's decode ended. A decode that used up its tokens
 /// because the model looped on one phrase (common over music or silence)
 /// keeps the text before the loop; any other cutoff is real truncation.
@@ -1975,7 +2054,23 @@ fn transcribe_chunk(
                 ))
             })?
     };
-    let raw_result = settled_chunk_result(raw_result, cancel, chunk_index, total_chunks)?;
+    let raw_result = settled_chunk_result_with_context(
+        raw_result,
+        context,
+        || {
+            decode_chunk_without_context(
+                engine,
+                &chunk_samples_f32,
+                asr_language,
+                cancel,
+                chunk_index,
+                total_chunks,
+            )
+        },
+        cancel,
+        chunk_index,
+        total_chunks,
+    )?;
     check_cancelled(cancel)?;
     let asr_chunk_elapsed_ms = asr_chunk_started.elapsed().as_millis();
     stage.timings.asr_ms = stage.timings.asr_ms.saturating_add(asr_chunk_elapsed_ms);
@@ -2006,15 +2101,16 @@ fn transcribe_chunks_continuous(
     let mut last_emit = None::<Instant>;
     let mut in_flight_rows: Vec<RowProgress> = Vec::new();
     let asr_language = stage.asr_language.clone();
+    let chunk_samples = |index: usize| {
+        let chunk = chunks[index];
+        normalized_i16_to_f32(&normalized_samples[chunk.start_sample..chunk.end_sample])
+    };
 
     let timings = engine
         .transcribe_samples_continuous(
             chunks.len(),
             slots,
-            |index| {
-                let chunk = chunks[index];
-                normalized_i16_to_f32(&normalized_samples[chunk.start_sample..chunk.end_sample])
-            },
+            chunk_samples,
             context,
             asr_language.as_deref(),
             |event| {
@@ -2024,23 +2120,39 @@ fn transcribe_chunks_continuous(
                 match event {
                     ContinuousEvent::Finished { index, result } => {
                         in_flight_rows.retain(|row| row.index != index);
-                        let settled = settled_chunk_result(result, cancel, index + 1, total_chunks)
-                            .and_then(|transcription| {
-                                finished.insert(index, transcription);
-                                while let Some(transcription) = finished.remove(&next_in_order) {
-                                    stage.unflushed_asr_work_ms =
-                                        unflushed_work_ms(chunks, &finished, &in_flight_rows);
-                                    stage.finish_chunk(
-                                        next_in_order + 1,
-                                        chunks[next_in_order],
-                                        &transcription,
-                                    )?;
-                                    next_in_order += 1;
-                                }
+                        let settled = settled_chunk_result_with_context(
+                            result,
+                            context,
+                            || {
+                                decode_chunk_without_context(
+                                    engine,
+                                    &chunk_samples(index),
+                                    asr_language.as_deref(),
+                                    cancel,
+                                    index + 1,
+                                    total_chunks,
+                                )
+                            },
+                            cancel,
+                            index + 1,
+                            total_chunks,
+                        )
+                        .and_then(|transcription| {
+                            finished.insert(index, transcription);
+                            while let Some(transcription) = finished.remove(&next_in_order) {
                                 stage.unflushed_asr_work_ms =
                                     unflushed_work_ms(chunks, &finished, &in_flight_rows);
-                                Ok(())
-                            });
+                                stage.finish_chunk(
+                                    next_in_order + 1,
+                                    chunks[next_in_order],
+                                    &transcription,
+                                )?;
+                                next_in_order += 1;
+                            }
+                            stage.unflushed_asr_work_ms =
+                                unflushed_work_ms(chunks, &finished, &in_flight_rows);
+                            Ok(())
+                        });
                         if let Err(error) = settled {
                             failure = Some(error);
                             return StreamingControl::Stop;
@@ -3138,6 +3250,88 @@ mod tests {
             None
         );
         assert_eq!(strip_repetition_loop("はい。はい。はい。"), None);
+    }
+
+    const CONTEXT: &str = "紅蘋果、黃香蕉、綠葡萄、紫葡萄、水蜜桃、哈密瓜、火龍果、百香果、奇異果、小番茄、大西瓜、甜柳丁";
+
+    fn decoded(text: &str, status: StreamingStatus) -> StreamingTranscribeResult {
+        StreamingTranscribeResult {
+            transcription: QwenTranscribeResult {
+                text: text.into(),
+                language: "forced".into(),
+                raw_output: text.into(),
+                duration_seconds: 5.0,
+                timings: Default::default(),
+            },
+            status,
+        }
+    }
+
+    /// Settles `first`, with `retry` as what decoding without context gives.
+    /// No `retry` means decoding again is a test failure.
+    fn settle(
+        first: StreamingTranscribeResult,
+        context: &str,
+        retry: Option<StreamingTranscribeResult>,
+    ) -> AppResult<String> {
+        settled_chunk_result_with_context(
+            first,
+            context,
+            || Ok(retry.expect("unexpected retry")),
+            &CancellationToken::default(),
+            1,
+            1,
+        )
+        .map(|result| result.text)
+    }
+
+    #[test]
+    fn retries_a_truncated_chunk_without_context() {
+        use StreamingStatus::{Completed, ReachedTokenLimit};
+        let retried = settle(
+            decoded(CONTEXT, ReachedTokenLimit),
+            CONTEXT,
+            Some(decoded("嗯。", Completed)),
+        );
+        assert_eq!(retried.unwrap(), "嗯。");
+
+        assert!(settle(decoded(CONTEXT, ReachedTokenLimit), "", None).is_err());
+        assert!(settle(
+            decoded(CONTEXT, ReachedTokenLimit),
+            CONTEXT,
+            Some(decoded(CONTEXT, ReachedTokenLimit)),
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn drops_a_context_echo_that_ended_normally() {
+        use StreamingStatus::Completed;
+        let speech = "今天早上天氣很好，我們先去公園散步，然後到市場買菜，中午再回家一起煮飯。";
+        let retried = settle(
+            decoded(&format!("{speech}{CONTEXT}"), Completed),
+            CONTEXT,
+            Some(decoded(speech, Completed)),
+        );
+        assert_eq!(retried.unwrap(), speech);
+    }
+
+    #[test]
+    fn keeps_context_terms_that_were_spoken() {
+        use StreamingStatus::Completed;
+        let term = "我買了紅蘋果、黃香蕉、綠葡萄。";
+        assert_eq!(
+            settle(decoded(term, Completed), CONTEXT, None).unwrap(),
+            term
+        );
+
+        let misspelled = CONTEXT.replace('蜜', "密").replace('柳', "留");
+        let read_aloud = settle(
+            decoded(CONTEXT, Completed),
+            CONTEXT,
+            Some(decoded(&misspelled, Completed)),
+        );
+        assert_eq!(read_aloud.unwrap(), CONTEXT);
     }
 
     fn assert_roughly_eq(actual: f64, expected: f64) {
