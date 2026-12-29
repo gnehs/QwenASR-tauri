@@ -35,19 +35,22 @@ fn build_mlx() {
         );
     }
 
-    // Build mlx-c via CMake
-    let mut config = cmake::Config::new(&mlx_c_dir);
-    config
-        .define("MLX_BUILD_TESTS", "OFF")
-        .define("MLX_BUILD_EXAMPLES", "OFF")
-        .define("MLX_BUILD_BENCHMARKS", "OFF")
-        .define("MLX_C_BUILD_EXAMPLES", "OFF")
-        .define("BUILD_SHARED_LIBS", "OFF");
     let persistent_dir = persistent_mlx_build_dir();
-    if let Some(dir) = &persistent_dir {
-        config.out_dir(dir);
-    }
-    let dst = config.build();
+    let dst = match &persistent_dir {
+        Some(dir) => {
+            let stamp = dir.join("lib").join("mlx-inputs.hash");
+            let inputs = mlx_inputs_hash(&mlx_c_dir);
+            // Even with nothing to compile, CMake takes seconds to find out.
+            if std::fs::read_to_string(&stamp).ok().as_ref() != Some(&inputs) {
+                let _ = std::fs::remove_file(&stamp);
+                // Stamp only a usable build, so a newer SDK gets another try.
+                require_nax_kernels(&cmake_build(&mlx_c_dir, Some(dir)));
+                std::fs::write(&stamp, inputs).expect("write the MLX build stamp");
+            }
+            dir.clone()
+        }
+        None => cmake_build(&mlx_c_dir, None),
+    };
     require_nax_kernels(&dst);
     if persistent_dir.is_some() {
         expose_metallib_in_out_dir(&dst);
@@ -79,6 +82,56 @@ fn build_mlx() {
     // Rerun if mlx-c sources change
     println!("cargo:rerun-if-changed=mlx-c/CMakeLists.txt");
     println!("cargo:rerun-if-changed=mlx-c/mlx/c/");
+}
+
+/// Builds mlx-c via CMake and returns the install directory.
+#[cfg(feature = "mlx")]
+fn cmake_build(
+    mlx_c_dir: &std::path::Path,
+    out_dir: Option<&std::path::PathBuf>,
+) -> std::path::PathBuf {
+    let mut config = cmake::Config::new(mlx_c_dir);
+    config
+        .define("MLX_BUILD_TESTS", "OFF")
+        .define("MLX_BUILD_EXAMPLES", "OFF")
+        .define("MLX_BUILD_BENCHMARKS", "OFF")
+        .define("MLX_C_BUILD_EXAMPLES", "OFF")
+        .define("BUILD_SHARED_LIBS", "OFF");
+    if let Some(dir) = out_dir {
+        config.out_dir(dir);
+    }
+    config.build()
+}
+
+/// Hashes what decides the MLX build within one build directory: the mlx-c
+/// sources, which pin the MLX version, and this script, which sets the options.
+#[cfg(feature = "mlx")]
+fn mlx_inputs_hash(mlx_c_dir: &std::path::Path) -> String {
+    use std::hash::{Hash, Hasher};
+
+    let mut files = Vec::new();
+    let mut dirs = vec![mlx_c_dir.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(&dir).expect("list the mlx-c sources") {
+            let path = entry.expect("list the mlx-c sources").path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    include_str!("build.rs").hash(&mut hasher);
+    for path in files {
+        path.hash(&mut hasher);
+        std::fs::read(&path)
+            .expect("read the mlx-c sources")
+            .hash(&mut hasher);
+    }
+    format!("{:016x}", hasher.finish())
 }
 
 /// MLX compiles its M5 neural-accelerator (NAX) kernels only when the SDK and

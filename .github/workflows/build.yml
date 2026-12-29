@@ -77,7 +77,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # rust-cache leaves out MLX: it is built by a workspace crate, outside
-      # `target`. The toolchain is in the key because CMake records its paths.
+      # `target`. The build script skips CMake when `lib` matches the sources,
+      # but does not check the toolchain, so the key does.
       - name: Get native toolchain version
         id: native-toolchain
         run: echo "hash=$({ xcodebuild -version; cmake --version; } | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
@@ -86,14 +87,8 @@ jobs:
         id: mlx-cache
         uses: actions/cache/restore@v6
         with:
-          path: src-tauri/mlx-build
+          path: src-tauri/mlx-build/*/lib
           key: mlx-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-toolchain.outputs.hash }}-${{ hashFiles('src-tauri/vendor/qwen3_asr/mlx-c/**', 'src-tauri/vendor/qwen3_asr/build.rs', '.cargo/config.toml') }}
-
-      # Checkout stamps the sources with the current time, which makes them look
-      # newer than the restored objects. The key guarantees they are unchanged.
-      - name: Mark MLX sources as unchanged
-        if: ${{ steps.mlx-cache.outputs.cache-hit == 'true' }}
-        run: find src-tauri/vendor/qwen3_asr/mlx-c -type f -exec touch -t 200001010000 {} +
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -109,7 +104,7 @@ jobs:
         if: ${{ steps.mlx-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@v6
         with:
-          path: src-tauri/mlx-build
+          path: src-tauri/mlx-build/*/lib
           key: ${{ steps.mlx-cache.outputs.cache-primary-key }}
 
       # Match `tauri build`'s profile and features to reuse its artifacts.
