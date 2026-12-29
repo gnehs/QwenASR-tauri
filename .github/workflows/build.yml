@@ -71,12 +71,26 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           prefix-key: v2-rust-macos26
-          # The capabilities decide which commands `tauri` and its plugins compile.
-          key: ${{ hashFiles('src-tauri/capabilities/**') }}
           workspaces: ./src-tauri -> target
+          cache-directories: ~/.cache/tauri-inputs
           cache-on-failure: false
           # Other refs restore main's cache; what a tag saves, no other ref can read.
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # `tauri` and its plugins compile only the commands that these files allow, so
+      # Cargo rebuilds them when the files look newer than the cache, as they do
+      # after every checkout. Backdate them when the cache was built from the same
+      # content. Releases change the version, which those crates do not read.
+      - name: Reuse Tauri crates when their config is unchanged
+        working-directory: src-tauri
+        run: |
+          stamp=~/.cache/tauri-inputs/hash
+          hash=$({ git ls-files -s capabilities; jq 'del(.version)' tauri*.conf.json; } | shasum -a 256)
+          if [[ -f "$stamp" && "$(< "$stamp")" == "$hash" ]]; then
+            find capabilities tauri*.conf.json -exec touch -t 200001010000 {} +
+          fi
+          mkdir -p "$(dirname "$stamp")"
+          echo "$hash" > "$stamp"
 
       # rust-cache leaves out MLX: it is built by a workspace crate, outside
       # `target`. The build script skips CMake when `lib` matches the sources,
