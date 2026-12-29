@@ -70,7 +70,9 @@ jobs:
       - name: Cache Rust
         uses: swatinem/rust-cache@v2
         with:
-          prefix-key: v1-rust-macos14
+          prefix-key: v2-rust-macos26
+          # The capabilities decide which commands `tauri` and its plugins compile.
+          key: ${{ hashFiles('src-tauri/capabilities/**') }}
           workspaces: ./src-tauri -> target
           cache-on-failure: false
           # Other refs restore main's cache; what a tag saves, no other ref can read.
